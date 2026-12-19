@@ -1,4 +1,4 @@
-﻿// <copyright file="ChaosCastleContext.cs" company="MUnique">
+// <copyright file="ChaosCastleContext.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -242,10 +242,11 @@ public sealed class ChaosCastleContext : MiniGameContext
     protected override async ValueTask ShowScoreAsync(Player player)
     {
         if (this._highScoreTable is { } table
-            && this._gameStates.TryGetValue(player.Name, out var state))
+            && this._gameStates.TryGetValue(player.Name, out var state)
+            && table.FirstOrDefault(t => t.Name == player.Name) is { Name: not null } entry)
         {
             var isWinner = this._winner == player;
-            var (name, _, bonusExp, _) = table.First(t => t.Name == player.Name);
+            var (name, _, bonusExp, _) = entry;
             await player.InvokeViewPlugInAsync<IChaosCastleScoreTableViewPlugin>(p => p.ShowScoreTableAsync(isWinner, name, state.MonsterKillCount, state.PlayerKillCount, bonusExp)).ConfigureAwait(false);
         }
     }

@@ -242,12 +242,20 @@ public sealed class BuffHandler
     /// <returns>True if the buff was applied to a party member.</returns>
     private async ValueTask<bool> TryApplyPartyBuffAsync(SkillEntry skillEntry)
     {
-        if (this._config is not { SupportParty: true } || this._player.Party is not { } party)
+        if (this._config is not { SupportParty: true })
         {
             return false;
         }
 
-        foreach (var member in party.PartyList.OfType<IAttackable>())
+        IEnumerable<IPartyMember>? members = this._player is PlugIns.Bodyguard.IVeyloraBodyguard bodyguard
+            ? (bodyguard.Owner.Party?.PartyList ?? (IEnumerable<IPartyMember>)[bodyguard.Owner])
+            : this._player.Party?.PartyList;
+        if (members is null)
+        {
+            return false;
+        }
+
+        foreach (var member in members.OfType<IAttackable>())
         {
             if (member == this._player)
             {
@@ -284,7 +292,7 @@ public sealed class BuffHandler
     /// </summary>
     private bool NeedsBuff(IAttackable target, SkillEntry skillEntry)
     {
-        if (!this.IsTargetReachable(target))
+        if (!this.IsTargetReachable(target, skillEntry))
         {
             return false;
         }
@@ -304,7 +312,7 @@ public sealed class BuffHandler
     /// </summary>
     private bool NeedsPartyBuff(IAttackable target, SkillEntry skillEntry)
     {
-        if (!this.IsTargetReachable(target))
+        if (!this.IsTargetReachable(target, skillEntry))
         {
             return false;
         }
@@ -338,12 +346,14 @@ public sealed class BuffHandler
                || skill.TargetRestriction == SkillTargetRestriction.Self;
     }
 
-    private bool IsTargetReachable(IAttackable target)
+    private bool IsTargetReachable(IAttackable target, SkillEntry skillEntry)
     {
+        var range = Math.Max(this._config!.HuntingRange, (skillEntry.Skill?.Range ?? 6) + 2);
+
         // The range only compares the coordinates, so a party member on another map could be in range, too.
         return target.IsActive()
                && target.CurrentMap == this._player.CurrentMap
-               && this._player.IsInRange(target, this._config!.HuntingRange);
+               && this._player.IsInRange(target, range);
     }
 
     private bool IsEffectActive(IAttackable target, SkillEntry skillEntry)

@@ -1,4 +1,4 @@
-﻿// <copyright file="LogOutByCheatDetectionHandlerPlugIn.cs" company="MUnique">
+// <copyright file="LogOutByCheatDetectionHandlerPlugIn.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -8,6 +8,7 @@ using System.Runtime.InteropServices;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlayerActions;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views.Login;
 using MUnique.OpenMU.Network.Packets.ClientToServer;
 using MUnique.OpenMU.PlugIns;
@@ -32,7 +33,27 @@ public class LogOutByCheatDetectionHandlerPlugIn : ISubPacketHandlerPlugIn
     /// <inheritdoc/>
     public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
     {
-        player.Logger.LogError("Logged out by detected cheat on client side. Player: {player}", player);
+        byte reasonCode = 0;
+        byte detectType = 0;
+        if (packet.Length >= LogOutByCheatDetection.Length)
+        {
+            LogOutByCheatDetection msg = packet;
+            detectType = msg.Type;
+            reasonCode = msg.Param;
+        }
+
+        var reasonName = reasonCode switch
+        {
+            1 => "CheatToolDetected",
+            2 => "DebuggerDetected",
+            3 => "ClockSpeedHackDetected",
+            4 => "FileIntegrityViolation",
+            5 => "ApiHookDetected",
+            _ => $"UnknownClientCheat({reasonCode})",
+        };
+
+        player.Logger.LogError("Logged out by detected cheat on client side. Player: {player}, Reason: {reason} (Type={type}, Param={param})", player, reasonName, detectType, reasonCode);
+        VeyloraGuardService.LogSecurityEvent(player, "CLIENT_CHEAT", "CRITICAL", $"{reasonName} (type={detectType}, param={reasonCode})");
         await this._logoutAction.LogoutAsync(player, LogoutType.CloseGame).ConfigureAwait(false);
     }
 }

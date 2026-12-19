@@ -207,7 +207,7 @@ public class OfflinePlayer : Player
     /// <param name="loginName">The account login name.</param>
     /// <param name="characterName">The character name to continue with.</param>
     /// <returns><c>true</c> if successfully started.</returns>
-    public async ValueTask<bool> InitializeAsync(string loginName, string characterName)
+    public async ValueTask<bool> InitializeAsync(string loginName, string characterName, bool startIntelligence = true)
     {
         try
         {
@@ -237,7 +237,10 @@ public class OfflinePlayer : Player
 
             this.HuntingOrigin = this.Position;
 
-            this.StartIntelligence();
+            if (startIntelligence)
+            {
+                this.StartIntelligence();
+            }
 
             this.Logger.LogDebug(
                 "Offline player started for character {CharacterName} on map {Map} at {Position}.",
@@ -250,6 +253,39 @@ public class OfflinePlayer : Player
         catch (Exception ex)
         {
             this.Logger.LogError(ex, "Failed to initialize offline player for {LoginName}.", loginName);
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Initializes an offline player using pure in-memory template entities without DB queries.
+    /// </summary>
+    /// <param name="account">The template account.</param>
+    /// <param name="character">The in-memory character.</param>
+    /// <param name="startIntelligence">Whether to start MU Helper AI immediately.</param>
+    protected async ValueTask<bool> InitializeInMemoryAsync(Account account, Character character, bool startIntelligence = true)
+    {
+        try
+        {
+            this.StartTimestamp = DateTime.UtcNow;
+            this.Account = account;
+
+            await this.AdvanceToCharacterSelectionStateAsync().ConfigureAwait(false);
+            await this.SetupCharacterAsync(character).ConfigureAwait(false);
+            await this.ClientReadyAfterMapChangeAsync().ConfigureAwait(false);
+
+            this.HuntingOrigin = this.Position;
+
+            if (startIntelligence)
+            {
+                this.StartIntelligence();
+            }
+
+            return true;
+        }
+        catch (Exception ex)
+        {
+            this.Logger.LogError(ex, "Failed to initialize in-memory offline player {CharacterName}.", character.Name);
             return false;
         }
     }

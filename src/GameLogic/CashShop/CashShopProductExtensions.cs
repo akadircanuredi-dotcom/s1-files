@@ -26,7 +26,7 @@ public static class CashShopProductExtensions
     public static bool CanBeDelivered(this CashShopProduct product)
     {
         return product.ItemDefinition is { } definition
-               && (product.Duration == TimeSpan.Zero || definition.CanBeTimeLimited());
+               && (product.Duration == TimeSpan.Zero || definition.CanBeTimeLimited() || definition.ConsumeEffect is not null);
     }
 
     /// <summary>

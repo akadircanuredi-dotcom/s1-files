@@ -89,6 +89,15 @@ internal sealed class SpeedHackViolationRecorder
             {
                 player.Logger.LogError("Player {0} exceeded speedhack warning limit. Banning account {1} and disconnecting.", player.Name, account.LoginName);
                 account.State = AccountState.Banned;
+                VeyloraGuardService.LogSecurityEvent(player, "SPEEDHACK", "CRITICAL", $"Exceeded max warnings ({state.AlertTimes.Count}); account banned.");
+            }
+            else if (sanction.DisconnectPlayer)
+            {
+                VeyloraGuardService.LogSecurityEvent(player, "SPEEDHACK", "HIGH", $"Exceeded max warnings ({state.AlertTimes.Count}); disconnected.");
+            }
+            else if (sanction.WarnPlayer && state.AlertTimes.Count >= 3)
+            {
+                VeyloraGuardService.LogSecurityEvent(player, "SPEEDHACK", "WARN", $"Speedhack warnings reached {state.AlertTimes.Count}/{config.MaxWarnings}.");
             }
         }
 

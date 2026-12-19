@@ -81,8 +81,24 @@ internal sealed class InventoryProductDelivery : ICashShopProductDeliveryPlugIn
             item.Level = level;
             var count = item.IsStackable() ? Math.Min(remaining, (int)definition.Durability) : 1;
             item.Durability = item.IsStackable() ? count : definition.Durability;
+            if (IsWingOrCapeWithCashShopLuck(definition)
+                && definition.PossibleItemOptions
+                    .SelectMany(o => o.PossibleOptions)
+                    .FirstOrDefault(o => o.OptionType == ItemOptionTypes.Luck) is { } luckOption)
+            {
+                var luckLink = player.PersistenceContext.CreateNew<ItemOptionLink>();
+                luckLink.ItemOption = luckOption;
+                item.ItemOptions.Add(luckLink);
+            }
+
             remaining -= count;
             yield return item;
         }
+    }
+
+    private static bool IsWingOrCapeWithCashShopLuck(ItemDefinition definition)
+    {
+        return (definition.Group == 12 && definition.Number is 3 or 4 or 5 or 6 or 42 or 49)
+            || (definition.Group == 13 && definition.Number == 30);
     }
 }

@@ -1,4 +1,4 @@
-﻿// <copyright file="BloodCastleContext.cs" company="MUnique">
+// <copyright file="BloodCastleContext.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -244,10 +244,11 @@ public sealed class BloodCastleContext : MiniGameContext
     /// <inheritdoc />
     protected override async ValueTask ShowScoreAsync(Player player)
     {
-        if (this._highScoreTable is { } table)
+        if (this._highScoreTable is { } table
+            && table.FirstOrDefault(t => t.Name == player.Name) is { Name: not null } entry)
         {
             var isSuccessful = this._winner is not null;
-            var (name, score, bonusExp, bonusMoney) = table.First(t => t.Name == player.Name);
+            var (name, score, bonusExp, bonusMoney) = entry;
             await player.InvokeViewPlugInAsync<IBloodCastleScoreTableViewPlugin>(p => p.ShowScoreTableAsync(isSuccessful, name, score, bonusExp, bonusMoney)).ConfigureAwait(false);
         }
     }

@@ -1,4 +1,4 @@
-﻿// <copyright file="MonsterAttributeHolder.cs" company="MUnique">
+// <copyright file="MonsterAttributeHolder.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -76,16 +76,13 @@ public class MonsterAttributeHolder : IAttributeSystem
     /// <inheritdoc/>
     public float GetValueOfAttribute(AttributeDefinition attributeDefinition)
     {
-        IDictionary<AttributeDefinition, IComposableAttribute>? attributes;
         lock (this._attributesLock)
         {
-            attributes = this._attributes;
-        }
-
-        if (attributes is not null
-            && attributes.TryGetValue(attributeDefinition, out var attribute))
-        {
-            return attribute.Value;
+            if (this._attributes is { } attributes
+                && attributes.TryGetValue(attributeDefinition, out var attribute))
+            {
+                return attribute.Value;
+            }
         }
 
         // A spawn area can override the maximum health of its npc (e.g. the blood castle gate
@@ -115,46 +112,44 @@ public class MonsterAttributeHolder : IAttributeSystem
     /// <inheritdoc/>
     public void AddElement(IElement element, AttributeDefinition targetAttribute)
     {
-        var attributeDictionary = this.GetAttributeDictionary();
-        if (!attributeDictionary.TryGetValue(targetAttribute, out var attribute))
+        lock (this._attributesLock)
         {
-            attribute = new ComposableAttribute(targetAttribute);
-            var attrValue = this.GetValueOfAttribute(targetAttribute);
-            var nullValue = element.AggregateType == AggregateType.Multiplicate ? 1 : 0;
-            attrValue = Math.Abs(attrValue) < 0.01f ? nullValue : attrValue;
-            attribute.AddElement(new SimpleElement { Value = attrValue });
-            attributeDictionary.Add(targetAttribute, attribute);
-        }
+            var attributeDictionary = this.GetAttributeDictionary();
+            if (!attributeDictionary.TryGetValue(targetAttribute, out var attribute))
+            {
+                attribute = new ComposableAttribute(targetAttribute);
+                var attrValue = this.GetValueOfAttribute(targetAttribute);
+                var nullValue = element.AggregateType == AggregateType.Multiplicate ? 1 : 0;
+                attrValue = Math.Abs(attrValue) < 0.01f ? nullValue : attrValue;
+                attribute.AddElement(new SimpleElement { Value = attrValue });
+                attributeDictionary.Add(targetAttribute, attribute);
+            }
 
-        attribute.AddElement(element);
+            attribute.AddElement(element);
+        }
     }
 
     /// <inheritdoc/>
     public void RemoveElement(IElement element, AttributeDefinition targetAttribute)
     {
-        IDictionary<AttributeDefinition, IComposableAttribute>? attributes;
         lock (this._attributesLock)
         {
-            attributes = this._attributes;
-        }
-
-        if (attributes is null)
-        {
-            return;
-        }
-
-        if (attributes.TryGetValue(targetAttribute, out var attribute))
-        {
-            attribute.RemoveElement(element);
-            if (!attribute.Elements.Skip(1).Any())
+            var attributes = this._attributes;
+            if (attributes is null)
             {
-                attributes.Remove(targetAttribute);
+                return;
             }
-        }
 
-        if (attributes.Count == 0)
-        {
-            lock (this._attributesLock)
+            if (attributes.TryGetValue(targetAttribute, out var attribute))
+            {
+                attribute.RemoveElement(element);
+                if (!attribute.Elements.Skip(1).Any())
+                {
+                    attributes.Remove(targetAttribute);
+                }
+            }
+
+            if (attributes.Count == 0)
             {
                 this._attributes = null;
             }
@@ -178,15 +173,12 @@ public class MonsterAttributeHolder : IAttributeSystem
     /// </remarks>
     public IElement GetOrCreateAttribute(AttributeDefinition attributeDefinition)
     {
-        IDictionary<AttributeDefinition, IComposableAttribute>? attributes;
         lock (this._attributesLock)
         {
-            attributes = this._attributes;
-        }
-
-        if (attributes is not null && attributes.TryGetValue(attributeDefinition, out var attribute))
-        {
-            return attribute;
+            if (this._attributes is { } attributes && attributes.TryGetValue(attributeDefinition, out var attribute))
+            {
+                return attribute;
+            }
         }
 
         return new ConstantElement(this.GetValueOfAttribute(attributeDefinition));

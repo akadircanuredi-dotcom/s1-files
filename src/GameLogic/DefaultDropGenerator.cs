@@ -13,10 +13,7 @@ using Nito.AsyncEx;
 /// </summary>
 public class DefaultDropGenerator : IDropGenerator
 {
-    /// <summary>
-    /// The amount of money which is dropped at least, and added to the gained experience.
-    /// </summary>
-    private const int BaseMoneyDrop = 7;
+    // BaseMoneyDrop deprecated - money drops now scale realistically by monster level.
 
     /// <summary>
     /// The maximum difference between the level of a monster and the drop level of a randomly
@@ -100,16 +97,37 @@ public class DefaultDropGenerator : IDropGenerator
         }
 
         uint money = 0;
-        var itemDropRate = 1.0 + (player.Attributes?[Stats.BonusItemDropRate] ?? 0);
+        var isBcOrDs = map.Number is 9 or 32 or (>= 11 and <= 17) or 52;
+        var itemDropRate = (1.0 + (player.Attributes?[Stats.BonusItemDropRate] ?? 0)) * (isBcOrDs ? 1.25 : 1.0);
         var (droppedItems, moneyResult) = this.GenerateDrops(monster, gainedExperience, itemDropRate);
         if (moneyResult > 0)
         {
-            money = moneyResult;
+            var zenMultiplier = map.Number == 6 ? 1.8 : 3.2;
+            money = (uint)Math.Round(moneyResult * zenMultiplier);
+        }
+
+        if (map.Number == 6 && droppedItems is not null)
+        {
+            droppedItems = droppedItems.Where(item => !IsArenaBlockedDrop(item)).ToList();
         }
 
         this._guaranteedDropGroups.Clear();
         this._chanceDropGroups.Clear();
         return (droppedItems ?? Enumerable.Empty<Item>(), money > 0 ? money : null);
+    }
+
+    private static bool IsArenaBlockedDrop(Item item)
+    {
+        if (item.Definition is not { } def)
+        {
+            return false;
+        }
+
+        // Block Jewels (Chaos 12:15; Bless 14:13, Soul 14:14, Life 14:16, Creation 14:22, Guardian 14:31, Gemstone 14:41, Harmony 14:42)
+        // and Loch's Feather / Crest of Monarch (13:14) on Arena only.
+        return (def.Group == 12 && def.Number == 15)
+               || (def.Group == 14 && def.Number is 13 or 14 or 16 or 22 or 31 or 41 or 42)
+               || (def.Group == 13 && def.Number == 14);
     }
 
     /// <inheritdoc/>
@@ -568,10 +586,58 @@ public class DefaultDropGenerator : IDropGenerator
 
         if (item is null && selectedGroup.ItemType == SpecialItemType.Money)
         {
-            droppedMoney = (uint)(gainedExperience + BaseMoneyDrop);
+            droppedMoney = this.CalculateMoneyDrop(monster);
         }
 
         return item;
+    }
+
+    private uint CalculateMoneyDrop(MonsterDefinition monster)
+    {
+        var monsterLevel = 0;
+        try
+        {
+            var levelAttr = monster.Attributes?.FirstOrDefault(a => a.AttributeDefinition == Stats.Level);
+            monsterLevel = levelAttr is not null ? (int)levelAttr.Value : (int)monster[Stats.Level];
+        }
+        catch
+        {
+            monsterLevel = 1;
+        }
+
+        if (monsterLevel <= 0)
+        {
+            monsterLevel = 1;
+        }
+
+        double baseZen;
+        if (monsterLevel <= 10)
+        {
+            baseZen = 10 + (monsterLevel * 2);
+        }
+        else if (monsterLevel <= 30)
+        {
+            baseZen = 30 + ((monsterLevel - 10) * 5);
+        }
+        else if (monsterLevel <= 60)
+        {
+            baseZen = 130 + ((monsterLevel - 30) * 12);
+        }
+        else if (monsterLevel <= 90)
+        {
+            baseZen = 490 + ((monsterLevel - 60) * 20);
+        }
+        else if (monsterLevel <= 120)
+        {
+            baseZen = 1090 + ((monsterLevel - 90) * 35);
+        }
+        else
+        {
+            baseZen = 2140 + ((monsterLevel - 120) * 50);
+        }
+
+        var variance = 0.80 + (this._randomizer.NextDouble() * 0.40);
+        return (uint)Math.Max(1, Math.Round(baseZen * 4.0 * variance));
     }
 
     private Item? GenerateItemFromGroup(MonsterDefinition monster, DropItemGroup selectedGroup)

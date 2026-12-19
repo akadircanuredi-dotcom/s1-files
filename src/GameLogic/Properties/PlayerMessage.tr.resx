@@ -1,0 +1,1258 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <!-- 
+    Microsoft ResX Schema 
+    
+    Version 2.0
+    
+    The primary goals of this format is to allow a simple XML format 
+    that is mostly human readable. The generation and parsing of the 
+    various data types are done through the TypeConverter classes 
+    associated with the data types.
+    
+    Example:
+    
+    ... ado.net/XML headers & schema ...
+    <resheader name="resmimetype">text/microsoft-resx</resheader>
+    <resheader name="version">2.0</resheader>
+    <resheader name="reader">System.Resources.ResXResourceReader, System.Windows.Forms, ...</resheader>
+    <resheader name="writer">System.Resources.ResXResourceWriter, System.Windows.Forms, ...</resheader>
+    <data name="Name1"><value>this is my long string</value><comment>this is a comment</comment></data>
+    <data name="Color1" type="System.Drawing.Color, System.Drawing">Blue</data>
+    <data name="Bitmap1" mimetype="application/x-microsoft.net.object.binary.base64">
+        <value>[base64 mime encoded serialized .NET Framework object]</value>
+    </data>
+    <data name="Icon1" type="System.Drawing.Icon, System.Drawing" mimetype="application/x-microsoft.net.object.bytearray.base64">
+        <value>[base64 mime encoded string representing a byte array form of the .NET Framework object]</value>
+        <comment>This is a comment</comment>
+    </data>
+                
+    There are any number of "resheader" rows that contain simple 
+    name/value pairs.
+    
+    Each data row contains a name, and value. The row also contains a 
+    type or mimetype. Type corresponds to a .NET class that support 
+    text/value conversion through the TypeConverter architecture. 
+    Classes that don't support this are serialized and stored with the 
+    mimetype set.
+    
+    The mimetype is used for serialized objects, and tells the 
+    ResXResourceReader how to depersist the object. This is currently not 
+    extensible. For a given mimetype the value must be set accordingly:
+    
+    Note - application/x-microsoft.net.object.binary.base64 is the format 
+    that the ResXResourceWriter will generate, however the reader can 
+    read any of the formats listed below.
+    
+    mimetype: application/x-microsoft.net.object.binary.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Binary.BinaryFormatter
+            : and then encoded with base64 encoding.
+    
+    mimetype: application/x-microsoft.net.object.soap.base64
+    value   : The object must be serialized with 
+            : System.Runtime.Serialization.Formatters.Soap.SoapFormatter
+            : and then encoded with base64 encoding.
+
+    mimetype: application/x-microsoft.net.object.bytearray.base64
+    value   : The object must be serialized into a byte array 
+            : using a System.ComponentModel.TypeConverter
+            : and then encoded with base64 encoding.
+    -->
+  <xsd:schema id="root" xmlns="" xmlns:xsd="http://www.w3.org/2001/XMLSchema" xmlns:msdata="urn:schemas-microsoft-com:xml-msdata">
+    <xsd:import namespace="http://www.w3.org/XML/1998/namespace" />
+    <xsd:element name="root" msdata:IsDataSet="true">
+      <xsd:complexType>
+        <xsd:choice maxOccurs="unbounded">
+          <xsd:element name="metadata">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" />
+              </xsd:sequence>
+              <xsd:attribute name="name" use="required" type="xsd:string" />
+              <xsd:attribute name="type" type="xsd:string" />
+              <xsd:attribute name="mimetype" type="xsd:string" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="assembly">
+            <xsd:complexType>
+              <xsd:attribute name="alias" type="xsd:string" />
+              <xsd:attribute name="name" type="xsd:string" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="data">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+                <xsd:element name="comment" type="xsd:string" minOccurs="0" msdata:Ordinal="2" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" msdata:Ordinal="1" />
+              <xsd:attribute name="type" type="xsd:string" msdata:Ordinal="3" />
+              <xsd:attribute name="mimetype" type="xsd:string" msdata:Ordinal="4" />
+              <xsd:attribute ref="xml:space" />
+            </xsd:complexType>
+          </xsd:element>
+          <xsd:element name="resheader">
+            <xsd:complexType>
+              <xsd:sequence>
+                <xsd:element name="value" type="xsd:string" minOccurs="0" msdata:Ordinal="1" />
+              </xsd:sequence>
+              <xsd:attribute name="name" type="xsd:string" use="required" />
+            </xsd:complexType>
+          </xsd:element>
+        </xsd:choice>
+      </xsd:complexType>
+    </xsd:element>
+  </xsd:schema>
+  <resheader name="resmimetype">
+    <value>text/microsoft-resx</value>
+  </resheader>
+  <resheader name="version">
+    <value>2.0</value>
+  </resheader>
+  <resheader name="reader">
+    <value>System.Resources.ResXResourceReader, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <resheader name="writer">
+    <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
+  </resheader>
+  <data name="PlayerEnteredGameMessage" xml:space="preserve">
+    <value>{0} oyuna girdi.</value>
+  </data>
+  <data name="CommandNeedsArguments" xml:space="preserve">
+    <value>Komut {0} arguman gerektiriyor, {1} adet verildi.</value>
+  </data>
+  <data name="RequiredArgumentNotUsed" xml:space="preserve">
+    <value>Gerekli '{0}' argumani kullanilmadi.</value>
+  </data>
+  <data name="ArgumentInvalidType" xml:space="preserve">
+    <value>'{0}' argumani gecersiz tipte, beklenen tip: {1}.</value>
+  </data>
+  <data name="CharacterNameRequired" xml:space="preserve">
+    <value>Karakter adi gerekli.</value>
+  </data>
+  <data name="CharacterNotFound" xml:space="preserve">
+    <value>'{0}' karakteri bulunamadi.</value>
+  </data>
+  <data name="GuildNotFound" xml:space="preserve">
+    <value>'{0}' loncasi bulunamadi.</value>
+  </data>
+  <data name="NameRequired" xml:space="preserve">
+    <value>Isim gerekli.</value>
+  </data>
+  <data name="LoginNameRequired" xml:space="preserve">
+    <value>Kullanici adi gerekli.</value>
+  </data>
+  <data name="AccountNotFound" xml:space="preserve">
+    <value>Hesap bulunamadi.</value>
+  </data>
+  <data name="AccountPropertyNotFound" xml:space="preserve">
+    <value>Hesap ozelligi bulunamadi.</value>
+  </data>
+  <data name="CommandDoesNotExist" xml:space="preserve">
+    <value>'{0}' komutu mevcut degil.</value>
+  </data>
+  <data name="MapNotFound" xml:space="preserve">
+    <value>{0} haritasi bulunamadi.</value>
+  </data>
+  <data name="CharacterNameAlreadyExists" xml:space="preserve">
+    <value>Bu isimde bir karakter zaten var.</value>
+  </data>
+  <data name="AwardMoneyFailByFullInventory" xml:space="preserve">
+    <value>Odul Zen verilemedi, envanter dolu.</value>
+  </data>
+  <data name="CantEnterEventWithItem" xml:space="preserve">
+    <value>'{0}' esyasi takiliyken etkinlige girilemez.</value>
+  </data>
+  <data name="MuHelperAlreadyRunning" xml:space="preserve">
+    <value>MU Helper zaten calisiyor.</value>
+  </data>
+  <data name="MuHelperMinimumLevel" xml:space="preserve">
+    <value>MU Helper {0}. seviyeden sonra kullanilabilir.</value>
+  </data>
+  <data name="MuHelperMaximumLevel" xml:space="preserve">
+    <value>MU Helper {0}. seviyeden sonra kullanilamaz.</value>
+  </data>
+  <data name="MuHelperRequiresMoney" xml:space="preserve">
+    <value>MU Helper icin {0} Zen gerekli.</value>
+  </data>
+  <data name="AlreadyInDuel" xml:space="preserve">
+    <value>Zaten bir duellodasiniz.</value>
+  </data>
+  <data name="OtherPlayerAlreadyInDuel" xml:space="preserve">
+    <value>Diger oyuncu zaten bir duelloda.</value>
+  </data>
+  <data name="DuelChannelIsFull" xml:space="preserve">
+    <value>Duello kanali dolu.</value>
+  </data>
+  <data name="DuelRequestMustBeOnSameMap" xml:space="preserve">
+    <value>Yalnizca ayni haritadaki oyuncularla duello yapabilirsiniz.</value>
+  </data>
+  <data name="NoDuelDuringMiniGame" xml:space="preserve">
+    <value>Etkinlik sirasinda duello baslatilamaz.</value>
+  </data>
+  <data name="NoDuelWhileBeingPlayerKiller" xml:space="preserve">
+    <value>PK durumundayken duello baslatilamaz.</value>
+  </data>
+  <data name="NoDuelWithPlayerKiller" xml:space="preserve">
+    <value>PK oyuncusu ile duello baslatilamaz.</value>
+  </data>
+  <data name="NoDuelDuringGuildWar" xml:space="preserve">
+    <value>Lonca savasi sirasinda duello baslatilamaz.</value>
+  </data>
+  <data name="NoDuelDuringSelfDefense" xml:space="preserve">
+    <value>Mesru mudafaa aktifken duello baslatilamaz.</value>
+  </data>
+  <data name="NoDuelWithOpenedNpcDialog" xml:space="preserve">
+    <value>NPC penceresi acikken duello baslatilamaz.</value>
+  </data>
+  <data name="NoDuelWithWrongState" xml:space="preserve">
+    <value>Oyunculardan birinin durumu uygun olmadigi icin duello baslatilamaz.</value>
+  </data>
+  <data name="ItemEffectNotFound" xml:space="preserve">
+    <value>Esya efekti bulunamadi.</value>
+  </data>
+  <data name="InvalidLostMap" xml:space="preserve">
+    <value>Gecersiz Lost Map.</value>
+  </data>
+  <data name="NoKalimaGateOnEventMap" xml:space="preserve">
+    <value>Etkinlik haritasinda Kalima kapisi acilamaz.</value>
+  </data>
+  <data name="NoKalimaGateInKalima" xml:space="preserve">
+    <value>Kalima icinde Kalima kapisi acilamaz.</value>
+  </data>
+  <data name="NoKalimaGateInSafezone" xml:space="preserve">
+    <value>Guvenli bolgede Kalima kapisi acilamaz.</value>
+  </data>
+  <data name="UndefinedGateNpc" xml:space="preserve">
+    <value>Kapi NPC'si tanimli degil.</value>
+  </data>
+  <data name="KalimaEntranceNotFound" xml:space="preserve">
+    <value>Kalima girisi bulunamadi.</value>
+  </data>
+  <data name="EventMapCreatedOnEntranceWithoutTimetable" xml:space="preserve">
+    <value>Etkinlik haritasi giriste olusturulur. Sabit zaman cizelgesi yoktur.</value>
+  </data>
+  <data name="EventNotImplementedYet" xml:space="preserve">
+    <value>Bu etkinlik henuz eklenmedi.</value>
+  </data>
+  <data name="AddingMultiplePointsWhileMiniGameNotAllowed" xml:space="preserve">
+    <value>Etkinlik sirasinda toplu stat verilemez.</value>
+  </data>
+  <data name="LoginAttemptWarning" xml:space="preserve">
+    <value>Baska bir kullanici hesabiniza girmeye calisti. Siz degilseniz sifrenizi degistirmenizi oneririz.</value>
+  </data>
+  <data name="RequestedLanguageNotFound" xml:space="preserve">
+    <value>'{0}' dili bulunamadi.</value>
+  </data>
+  <data name="LanguageChanged" xml:space="preserve">
+    <value>Diliniz {0} ({1}) olarak degistirildi.</value>
+  </data>
+  <data name="AvailableLanguagesCaption" xml:space="preserve">
+    <value>Kullanilabilir diller:</value>
+  </data>
+  <data name="AccountHasBeenBanned" xml:space="preserve">
+    <value>[{0}] {1} hesabi banlandi.</value>
+  </data>
+  <data name="AccountOfHasBeenBanned" xml:space="preserve">
+    <value>[{0}] {1} oyuncusunun hesabi banlandi.</value>
+  </data>
+  <data name="AccountChatBannedResult" xml:space="preserve">
+    <value>[{0}] {1} oyuncusuna {2} dakika sohbet bani verildi.</value>
+  </data>
+  <data name="YouAreChatBanned" xml:space="preserve">
+    <value>{0} dakika boyunca sohbet baniniz var.</value>
+  </data>
+  <data name="YourChatBanRemovedByGameMaster" xml:space="preserve">
+    <value>Sohbet baniniz GM tarafindan kaldirildi.</value>
+  </data>
+  <data name="ChatBanRemoved" xml:space="preserve">
+    <value>[{0}] {1} hesabi icin sohbet bani kaldirildi.</value>
+  </data>
+  <data name="MonsterNotFoundByNumber" xml:space="preserve">
+    <value>{0} numarali canavar bulunamadi.</value>
+  </data>
+  <data name="MonsterCreatedByGameMaster" xml:space="preserve">
+    <value>{0} numarali canavar olusturuldu, id: {1}.</value>
+  </data>
+  <data name="CommandResultPlayerDisconnected" xml:space="preserve">
+    <value>[{0}] {1} oyundan cikarildi.</value>
+  </data>
+  <data name="LevelInformation" xml:space="preserve">
+    <value>'{0}' Seviyesi: {1}.</value>
+  </data>
+  <data name="LevelUpPointsInfo" xml:space="preserve">
+    <value>'{0}' Stat Puani: {1}.</value>
+  </data>
+  <data name="MasterLevelInfo" xml:space="preserve">
+    <value>'{0}' Master Seviyesi: {1}.</value>
+  </data>
+  <data name="MasterLevelUpPointsInfo" xml:space="preserve">
+    <value>'{0}' Master Puani: {1}.</value>
+  </data>
+  <data name="MoneyInfo" xml:space="preserve">
+    <value>'{0}' Zen: {1}.</value>
+  </data>
+  <data name="ResetsInfo" xml:space="preserve">
+    <value>'{0}' Reset Sayisi: {1}.</value>
+  </data>
+  <data name="ResetSystemInactive" xml:space="preserve">
+    <value>Bu sunucuda reset sistemi aktif degil.</value>
+  </data>
+  <data name="StatPointInfo" xml:space="preserve">
+    <value>'{0}' Degeri: {1}.</value>
+  </data>
+  <data name="GuildDisconnectResult" xml:space="preserve">
+    <value>[{0}] {1} baglantisi kesildi.</value>
+  </data>
+  <data name="MovedByGameMaster" xml:space="preserve">
+    <value>GM tarafindan isinlandiniz.</value>
+  </data>
+  <data name="MovedPlayerResult" xml:space="preserve">
+    <value>[{0}] {1} -&gt; {2} ({3}, {4}) konumuna tasindi.</value>
+  </data>
+  <data name="ItemCreatedResult" xml:space="preserve">
+    <value>[{0}] {1} olusturuldu.</value>
+  </data>
+  <data name="ItemGroupNumberNotExists" xml:space="preserve">
+    <value>{0} {1} bulunamadi.</value>
+  </data>
+  <data name="ItemLevelExceeded" xml:space="preserve">
+    <value>Seviye {0} degerinden buyuk olamaz.</value>
+  </data>
+  <data name="MonsterNotFoundById" xml:space="preserve">
+    <value>{0} ID'li canavar bulunamadi.</value>
+  </data>
+  <data name="InvalidMerchantId" xml:space="preserve">
+    <value>Gecersiz NPC ID "{0}". Gecerli bir tuccar ID girin.</value>
+  </data>
+  <data name="NpcIsNotMerchant" xml:space="preserve">
+    <value>Gecerli bir tuccar NPC degil.</value>
+  </data>
+  <data name="OnlineCountInfo" xml:space="preserve">
+    <value>[{0}] Cevrimici: {1} GM ve {2} oyuncu</value>
+  </data>
+  <data name="NoWarehouseNpcFound" xml:space="preserve">
+    <value>Depo NPC'si bulunamadi.</value>
+  </data>
+  <data name="PlayerKillLevelRangeError" xml:space="preserve">
+    <value>PK seviyesi {0} ile {1} arasinda olmalidir.</value>
+  </data>
+  <data name="PlayerKillCountMustBePositive" xml:space="preserve">
+    <value>PK sayisi sifirdan buyuk olmalidir.</value>
+  </data>
+  <data name="PlayerKillStateChangeResult" xml:space="preserve">
+    <value>[{0}] {1} durumu {2} ({3} kill, {4} dk) olarak degistirildi.</value>
+  </data>
+  <data name="PkStatusClearedByGameMaster" xml:space="preserve">
+    <value>PK durumunuz GM tarafindan temizlendi.</value>
+  </data>
+  <data name="PkClearedResult" xml:space="preserve">
+    <value>[{0}] {1} PK durumu temizlendi.</value>
+  </data>
+  <data name="NpcNotFoundById" xml:space="preserve">
+    <value>{0} ID'li NPC bulunamadi.</value>
+  </data>
+  <data name="NpcRemovedById" xml:space="preserve">
+    <value>{0} ID'li NPC kaldirildi.</value>
+  </data>
+  <data name="InvalidCharacterLevel" xml:space="preserve">
+    <value>Gecersiz seviye - 1 ile {0} arasinda olmalidir.</value>
+  </data>
+  <data name="SetLevelResult" xml:space="preserve">
+    <value>Seviye {0} olarak ayarlandi.</value>
+  </data>
+  <data name="InvalidLevelUpPoints" xml:space="preserve">
+    <value>Gecersiz stat puani - 0 veya buyuk olmalidir.</value>
+  </data>
+  <data name="SetLevelUpPointsResult" xml:space="preserve">
+    <value>Stat puani {0} olarak ayarlandi.</value>
+  </data>
+  <data name="SetMasterLevelResult" xml:space="preserve">
+    <value>Master seviyesi {0} olarak ayarlandi.</value>
+  </data>
+  <data name="InvalidMasterLevelUpPoints" xml:space="preserve">
+    <value>Gecersiz master puani - 0 veya buyuk olmalidir.</value>
+  </data>
+  <data name="SetMasterLevelUpPointsResult" xml:space="preserve">
+    <value>Master puani {0} olarak ayarlandi.</value>
+  </data>
+  <data name="InvalidMoneyAmount" xml:space="preserve">
+    <value>Gecersiz Zen miktari - 0 ile {0} arasinda olmalidir.</value>
+  </data>
+  <data name="SetMoneyResult" xml:space="preserve">
+    <value>Zen {0} olarak ayarlandi.</value>
+  </data>
+  <data name="InvalidResetsAmount" xml:space="preserve">
+    <value>Gecersiz reset - 0'dan buyuk olmalidir.</value>
+  </data>
+  <data name="InvalidResetsWithLimits" xml:space="preserve">
+    <value>Gecersiz reset - 0 ile {0} arasinda olmalidir.</value>
+  </data>
+  <data name="SetResetsResult" xml:space="preserve">
+    <value>Reset {0} olarak ayarlandi.</value>
+  </data>
+  <data name="InvalidStatValue" xml:space="preserve">
+    <value>Gecersiz {0} - 1'den buyuk olmalidir.</value>
+  </data>
+  <data name="InvalidStatValueRange" xml:space="preserve">
+    <value>Gecersiz {0} - 0 ile {1} arasinda olmalidir.</value>
+  </data>
+  <data name="SetStatResult" xml:space="preserve">
+    <value>{2} oyuncusunun {0} degeri {1} yapildi.</value>
+  </data>
+  <data name="UnbanAccountResult" xml:space="preserve">
+    <value>[{0}] {1} hesabinin bani kaldirildi.</value>
+  </data>
+  <data name="UnbanAccountOfCharacterResult" xml:space="preserve">
+    <value>[{0}] {1} oyuncusunun hesap bani kaldirildi.</value>
+  </data>
+  <data name="KanturuMayaRises" xml:space="preserve">
+    <value>Maya, Refinery Tower derinliklerinden yukseliyor!</value>
+  </data>
+  <data name="KanturuPhase1Start" xml:space="preserve">
+    <value>Asama 1: Maya'nin muhrunu acmak icin canavarlari yenin!</value>
+  </data>
+  <data name="KanturuMayaLeftHandAppeared" xml:space="preserve">
+    <value>Maya (Sol El) belirdi! Onu yok edin!</value>
+  </data>
+  <data name="KanturuPhase1Cleared" xml:space="preserve">
+    <value>Asama 1 temizlendi! Asama 2, 2 dakika icinde basliyor...</value>
+  </data>
+  <data name="KanturuPhase2Start" xml:space="preserve">
+    <value>Asama 2: Maya'nin daha fazla hizmetkari geldi!</value>
+  </data>
+  <data name="KanturuMayaRightHandAppeared" xml:space="preserve">
+    <value>Maya (Sag El) belirdi! Onu yok edin!</value>
+  </data>
+  <data name="KanturuPhase2Cleared" xml:space="preserve">
+    <value>Asama 2 temizlendi! Asama 3, 2 dakika icinde basliyor...</value>
+  </data>
+  <data name="KanturuPhase3Start" xml:space="preserve">
+    <value>Asama 3: Son dalga yaklasiyor!</value>
+  </data>
+  <data name="KanturuBothMayaHandsAppeared" xml:space="preserve">
+    <value>Maya'nin iki eli de belirdi! Ikisini de yenin!</value>
+  </data>
+  <data name="KanturuMayaHandsFallen" xml:space="preserve">
+    <value>Maya'nin elleri dustu! Ganimetleri toplayin - Nightmare 10 saniye sonra uyaniyor...</value>
+  </data>
+  <data name="KanturuNightmareGuardiansAppeared" xml:space="preserve">
+    <value>Nightmare muhafizlari belirdi! NIGHTMARE 3 saniye sonra uyaniyor!</value>
+  </data>
+  <data name="KanturuNightmareAppeared" xml:space="preserve">
+    <value>NIGHTMARE belirdi! Zafer icin onu yenin!</value>
+  </data>
+  <data name="KanturuNightmareTeleport2" xml:space="preserve">
+    <value>Nightmare isinlandi! Kacmasina izin vermeyin!</value>
+  </data>
+  <data name="KanturuNightmareTeleport3" xml:space="preserve">
+    <value>Nightmare tekrar isinlandi! Saldiriya devam!</value>
+  </data>
+  <data name="KanturuNightmareTeleport4" xml:space="preserve">
+    <value>Nightmare son nefesini veriyor! Isini bitirin!</value>
+  </data>
+  <data name="KanturuVictory" xml:space="preserve">
+    <value>Nightmare yenildi! Kanturu Refinery Tower artik sizin!</value>
+  </data>
+  <data name="KanturuRequiredItemDestroyed" xml:space="preserve">
+    <value>{0} esyaniz yok oldu! Kanturu Kulesi'nden dusuyorsunuz.</value>
+  </data>
+  <data name="KanturuBarrierOpening" xml:space="preserve">
+    <value>Bariyer aciliyor - Kule sizi bekliyor!</value>
+  </data>
+  <data name="KanturuTowerConquered" xml:space="preserve">
+    <value>Kanturu Refinery Tower fethedildi! Kule artik acik.</value>
+  </data>
+  <data name="KanturuTowerClosingWarning" xml:space="preserve">
+    <value>Kanturu Kulesi 5 dakika icinde kapanacak!</value>
+  </data>
+  <data name="KanturuTowerClosed" xml:space="preserve">
+    <value>Kanturu Kulesi kapandi.</value>
+  </data>
+  <data name="KanturuDefeat" xml:space="preserve">
+    <value>Kanturu Etkinligi sona erdi. Bir dahaki sefere bol sans!</value>
+  </data>
+  <data name="BloodCastleArchangelAquiredMessageFormat" xml:space="preserve">
+    <value>{0}, {1} esyasini ele gecirdi!</value>
+  </data>
+  <data name="PickupLimitReached" xml:space="preserve">
+    <value>'{0}' icin sinira ulasildi.</value>
+  </data>
+  <data name="MoneyPickupLimitReached" xml:space="preserve">
+    <value>Daha fazla Zen tasiyamazsiniz.</value>
+  </data>
+  <data name="NotEnoughMoneyToEnter" xml:space="preserve">
+    <value>{0} girisi icin yeterli Zen yok.</value>
+  </data>
+  <data name="MiniGameStartsInMinutesFormat" xml:space="preserve">
+    <value>{0} etkinligi {1} dakika icinde basliyor.</value>
+  </data>
+  <data name="MiniGameCantStartWithLessThanPlayers" xml:space="preserve">
+    <value>{0} oyuncudan az kisiyle baslatilamaz.</value>
+  </data>
+  <data name="SkipWaitNotInMiniGame" xml:space="preserve">
+    <value>Beklemeyi atlamak icin bir etkinlik icinde olmalisiniz.</value>
+  </data>
+  <data name="SkipWaitRequested" xml:space="preserve">
+    <value>Mevcut bekleme suresi atlandi.</value>
+  </data>
+  <data name="SkipWaitAnnouncedFormat" xml:space="preserve">
+    <value>Bekleme suresi {0} tarafindan atlandi. Etkinlik basliyor!</value>
+  </data>
+  <data name="SkipWaitNothingToSkip" xml:space="preserve">
+    <value>Atlanacak bekleme suresi yok. Etkinlik zaten basladi.</value>
+  </data>
+  <data name="MiniGameForceRestartFormat" xml:space="preserve">
+    <value>Devam eden {0} etkinligi durduruldu. Yenisi yakinda baslayacak.</value>
+  </data>
+  <data name="MiniGameForceStartInitiatedFormat" xml:space="preserve">
+    <value>{0} yakinda baslayacak.</value>
+  </data>
+  <data name="MiniGameForceStartUnavailableFormat" xml:space="preserve">
+    <value>{0} etkinligi bu oyun sunucusunda mevcut degil.</value>
+  </data>
+  <data name="KillAllMonstersFormat" xml:space="preserve">
+    <value>{0} canavar olduruldu.</value>
+  </data>
+  <data name="TalkingNotImplementedFormat" xml:space="preserve">
+    <value>Bu NPC ({0}, {1}) ile konusma henuz eklenmedi.</value>
+  </data>
+  <data name="IllusionTempleRelicPickedUpFormat" xml:space="preserve">
+    <value>{0} kutsal emaneti aldi!</value>
+  </data>
+  <data name="IllusionTempleRelicDroppedFormat" xml:space="preserve">
+    <value>{0} kutsal emaneti dusurdu!</value>
+  </data>
+  <data name="IllusionTempleScoreFormat" xml:space="preserve">
+    <value>Skor - Muttefikler: {0} | Illuzyon: {1}</value>
+  </data>
+  <data name="IllusionTempleStatueSpawnedMessage" xml:space="preserve">
+    <value>Yeni bir kutsal emanet belirdi!</value>
+  </data>
+  <data name="MiniGameEnterFailed" xml:space="preserve">
+    <value>Bu etkinlige giremezsiniz.</value>
+  </data>
+  <data name="MiniGameNotConfigured" xml:space="preserve">
+    <value>Bu etkinlik sunucuda yapilandirilmamis ve baslatilamiyor.</value>
+  </data>
+  <data name="MiniGameCharacterLevelTooLowFormat" xml:space="preserve">
+    <value>Seviyeniz cok dusuk. Giris icin en az {0}. seviye gerekli.</value>
+  </data>
+  <data name="MiniGameCharacterLevelTooHighFormat" xml:space="preserve">
+    <value>Seviyeniz cok yuksek. Giris icin en fazla {0}. seviye olabilirsiniz.</value>
+  </data>
+  <data name="MiniGameTicketRequired" xml:space="preserve">
+    <value>Bu etkinlige girmek icin bilet gereklidir.</value>
+  </data>
+  <data name="MiniGameEntranceFeeRequiredFormat" xml:space="preserve">
+    <value>Bu etkinlige girmek icin {0} Zen gereklidir.</value>
+  </data>
+  <data name="MiniGamePlayerKillersCantEnter" xml:space="preserve">
+    <value>PK oyuncular giremez!</value>
+  </data>
+  <data name="MiniGameNotDuringGuildWar" xml:space="preserve">
+    <value>Lonca savasi sirasinda bu etkinlige giremezsiniz.</value>
+  </data>
+  <data name="MiniGameNotOpenFormat" xml:space="preserve">
+    <value>{0} su anda acik degil.</value>
+  </data>
+  <data name="IllusionTempleBattleStartedMessage" xml:space="preserve">
+    <value>Savas basladi!</value>
+  </data>
+  <data name="BloodCastleCrystalStatusDestroyed" xml:space="preserve">
+    <value>{0} Kristal Heykeli yok etti!</value>
+  </data>
+  <data name="CharacterWithNameAlreadyExists" xml:space="preserve">
+    <value>Bu isimde bir karakter zaten var.</value>
+  </data>
+  <data name="CantDeleteGuildMember" xml:space="preserve">
+    <value>Lonca uyesi silinemez. Once karakteri loncadan cikarin.</value>
+  </data>
+  <data name="NotEnoughLevelUpPointsAvailable" xml:space="preserve">
+    <value>Yeterli stat puani yok.</value>
+  </data>
+  <data name="MaximumAttributeValueReachedFormat" xml:space="preserve">
+    <value>{0} icin maksimum sinira ({1}) ulasildi.</value>
+  </data>
+  <data name="AttributeNotAvailable" xml:space="preserve">
+    <value>Ozellik kullanilabilir degil.</value>
+  </data>
+  <data name="ChatBanMinutesRemaining" xml:space="preserve">
+    <value>Sohbet Bani: {0} dakika kaldi.</value>
+  </data>
+  <data name="ChatBanSecondsRemaining" xml:space="preserve">
+    <value>Sohbet Bani: {0} saniye kaldi.</value>
+  </data>
+  <data name="WrongSecurityCode" xml:space="preserve">
+    <value>Hatali Guvenlik Kodu.</value>
+  </data>
+  <data name="UsingThisItemNotImplemented" xml:space="preserve">
+    <value>Bu esyanin kullanimi henuz eklenmedi.</value>
+  </data>
+  <data name="ItemUnknown" xml:space="preserve">
+    <value>Bilinmeyen Esya</value>
+  </data>
+  <data name="InventoryFull" xml:space="preserve">
+    <value>Envanter dolu</value>
+  </data>
+  <data name="NotEnoughMoney" xml:space="preserve">
+    <value>Yeterli Zen yok</value>
+  </data>
+  <data name="NoItemToRepair" xml:space="preserve">
+    <value>Onarilacak esya yok.</value>
+  </data>
+  <data name="NotEnoughMoneyToRepair" xml:space="preserve">
+    <value>Onarmak icin yeterli Zen yok.</value>
+  </data>
+  <data name="YouLackOfJewels" xml:space="preserve">
+    <value>Yeterli Jewel tasiniz yok.</value>
+  </data>
+  <data name="StackedJewelNotFound" xml:space="preserve">
+    <value>Birlestirilmis Jewel bulunamadi.</value>
+  </data>
+  <data name="SelectedItemIsNotStackedJewel" xml:space="preserve">
+    <value>Secilen esya birlestirilmis bir Jewel degil.</value>
+  </data>
+  <data name="InventoryNotEnoughSpace" xml:space="preserve">
+    <value>Envanterde yeterli yer yok.</value>
+  </data>
+  <data name="TheVaultIsLocked" xml:space="preserve">
+    <value>Depo kilitli.</value>
+  </data>
+  <data name="CantEquipItemDuringEvent" xml:space="preserve">
+    <value>Etkinlik sirasinda bu esyayi takamazsiniz.</value>
+  </data>
+  <data name="YouCantWearThisItem" xml:space="preserve">
+    <value>Bu esyayi giyemezsiniz.</value>
+  </data>
+  <data name="ItemIsBoundToInventoryOfCharacter" xml:space="preserve">
+    <value>Bu esya bu karakterin envanterine baglidir.</value>
+  </data>
+  <data name="ItemCannotBeDropped" xml:space="preserve">
+    <value>Bu esya yere atilamaz.</value>
+  </data>
+  <data name="ItemCannotBeRepaired" xml:space="preserve">
+    <value>Bu esya onarilamaz.</value>
+  </data>
+  <data name="ItemCannotBeSoldInPersonalStore" xml:space="preserve">
+    <value>Bu esya kisisel pazarda satilamaz.</value>
+  </data>
+  <data name="ItemCannotBeSoldToNpc" xml:space="preserve">
+    <value>Bu esya NPC'ye satilamaz.</value>
+  </data>
+  <data name="ItemCannotBeStored" xml:space="preserve">
+    <value>Bu esya depoya konulamaz.</value>
+  </data>
+  <data name="ItemCannotBeTraded" xml:space="preserve">
+    <value>Bu esya takas edilemez.</value>
+  </data>
+  <data name="NotEnoughMoneyToSendLetter" xml:space="preserve">
+    <value>Mektup gondermek icin yeterli Zen yok.</value>
+  </data>
+  <data name="ErrorDuringSendingLetter" xml:space="preserve">
+    <value>Mektup gonderilirken bir hata olustu.</value>
+  </data>
+  <data name="MuHelperIsDisabled" xml:space="preserve">
+    <value>MU Helper devre disi</value>
+  </data>
+  <data name="MuHelperCantHandleStatus" xml:space="preserve">
+    <value>MU Helper bu durumu yonetemiyor: {0}</value>
+  </data>
+  <data name="PartyNotPossibleDuringEvent" xml:space="preserve">
+    <value>Bu etkinlik sirasinda parti kurulamaz.</value>
+  </data>
+  <data name="PlayerIsAlreadyInParty" xml:space="preserve">
+    <value>{0} zaten bir partide.</value>
+  </data>
+  <data name="YouAreNotPartyMaster" xml:space="preserve">
+    <value>Parti lideri degilsiniz.</value>
+  </data>
+  <data name="RequestedPlayerForParty" xml:space="preserve">
+    <value>{0} oyuncusuna parti daveti gonderildi.</value>
+  </data>
+  <data name="SellerInventoryFull" xml:space="preserve">
+    <value>Saticinin envanteri dolu.</value>
+  </data>
+  <data name="PlayerStoreNotOpen" xml:space="preserve">
+    <value>Oyuncunun pazari acik degil.</value>
+  </data>
+  <data name="CharacterTooStrongMessage" xml:space="preserve">
+    <value>Tek basiniza zaten yeterince guclusunuz.</value>
+  </data>
+  <data name="NotEnoughMoneyToProceed" xml:space="preserve">
+    <value>Devam etmek icin yeterli Zen yok</value>
+  </data>
+  <data name="MissingMapRequirement" xml:space="preserve">
+    <value>Haritaya giris kosulu eksik: {0}</value>
+  </data>
+  <data name="MissingWarpRequirement" xml:space="preserve">
+    <value>Isinlanma kosulu eksik: {0}</value>
+  </data>
+  <data name="UnexpectedErrorDuringClosingTrade" xml:space="preserve">
+    <value>Takas kapatilirken beklenmeyen bir hata olustu.</value>
+  </data>
+  <data name="UncheckTradeAcceptButtonFirst" xml:space="preserve">
+    <value>Once takas onay isaretini kaldirin</value>
+  </data>
+  <data name="LevelTooLowToEnterMap" xml:space="preserve">
+    <value>Bu haritaya girmek icin seviyeniz cok dusuk.</value>
+  </data>
+  <data name="HappyHourEventHasBeenStarted" xml:space="preserve">
+    <value>Happy Hour etkinligi basladi!</value>
+  </data>
+  <data name="SelfDefenseInitiatedFormat" xml:space="preserve">
+    <value>{0} saldirisi ile {1} icin mesru mudafaa basladi!</value>
+  </data>
+  <data name="SelfDefenseDiminishesFormat" xml:space="preserve">
+    <value>{0} oyuncusunun {1} karsisindaki mesru mudafaasi sona erdi.</value>
+  </data>
+  <data name="ResetNotEnabled" xml:space="preserve">
+    <value>Reset aktif degil.</value>
+  </data>
+  <data name="CantResetWithOpenedWindows" xml:space="preserve">
+    <value>Acik pencereler varken reset atilamaz.</value>
+  </data>
+  <data name="NotEnteredTheGame" xml:space="preserve">
+    <value>Oyuna giris yapilmadi.</value>
+  </data>
+  <data name="ResetNotConfigured" xml:space="preserve">
+    <value>Reset yapilandirilmamis.</value>
+  </data>
+  <data name="NextResetInfoCompactWithItem" xml:space="preserve">
+    <value>Reset #{0}: Seviye {1}, {2} Zen, {3} x {4} gerekli; odul {5} puan (toplam {6})</value>
+  </data>
+  <data name="NextResetInfoCompactNoItem" xml:space="preserve">
+    <value>Reset #{0}: Seviye {1}, {2} Zen gerekli; odul {3} puan (toplam {4})</value>
+  </data>
+  <data name="RequiredLevelForReset" xml:space="preserve">
+    <value>Reset icin gereken seviye: {0}.</value>
+  </data>
+  <data name="MaximumResetsReached" xml:space="preserve">
+    <value>Maksimum reset sinirina ({0}) ulastiniz.</value>
+  </data>
+  <data name="NotEnoughItemsForReset" xml:space="preserve">
+    <value>Reset icin yeterli esya yok, gerekli: {0} x {1}.</value>
+  </data>
+  <data name="NotEnoughMoneyForReset" xml:space="preserve">
+    <value>Reset icin {0} Zen gereklidir.</value>
+  </data>
+  <data name="DuelBattleBeginsInSecondsFormat" xml:space="preserve">
+    <value>Savas {0} saniye icinde basliyor</value>
+  </data>
+  <data name="LetterInvalid" xml:space="preserve">
+    <value>Gecersiz mektup.</value>
+  </data>
+  <data name="OpenStorePlayerNotFound" xml:space="preserve">
+    <value>Pazar Ac: Oyuncu bulunamadi.</value>
+  </data>
+  <data name="PlayerNamesDontMatch" xml:space="preserve">
+    <value>Oyuncu isimleri uyusmuyor: {0} &lt;&gt; {1}</value>
+  </data>
+  <data name="TradePartnerNotFound" xml:space="preserve">
+    <value>Takas ortagi bulunamadi.</value>
+  </data>
+  <data name="UnknownWarpIndex" xml:space="preserve">
+    <value>Bilinmeyen isinlanma indeksi: {0}</value>
+  </data>
+  <data name="LevelUpCongrats" xml:space="preserve">
+    <value>Tebrikler, artik {0}. seviyesiniz.</value>
+  </data>
+  <data name="MasterLevelUpCongrats" xml:space="preserve">
+    <value>Tebrikler, artik {0}. Master Seviyesindesiniz.</value>
+  </data>
+  <data name="YouGotKilledBy" xml:space="preserve">
+    <value>{0} tarafindan olduruldunuz</value>
+  </data>
+  <data name="DisconnectedByGameMaster" xml:space="preserve">
+    <value>GM tarafindan oyundan cikarildiniz.</value>
+  </data>
+  <data name="DisconnectedByAdmin" xml:space="preserve">
+    <value>Yonetici tarafindan oyundan cikarildiniz.</value>
+  </data>
+  <data name="TemporaryBanByGameMaster" xml:space="preserve">
+    <value>Hesabiniz GM tarafindan gecici olarak banlandi.</value>
+  </data>
+  <data name="CommandExtensions_RequiredArgumentMissing" xml:space="preserve">
+    <value>Gerekli '{0}' argumani kullanilmadi.</value>
+  </data>
+  <data name="CommandExtensionsArgumentInvalidType" xml:space="preserve">
+    <value>'{0}' argumani gecersiz tipte, beklenen tip: {1}.</value>
+  </data>
+  <data name="CommandExtensionsInvalidArgumentCount" xml:space="preserve">
+    <value>Komut {0} arguman gerektiriyor, {1} adet verildi.</value>
+  </data>
+  <data name="CharacterNameIsRequired" xml:space="preserve">
+    <value>Karakter adi gerekli.</value>
+  </data>
+  <data name="DurationMustBeLongerThan0" xml:space="preserve">
+    <value>Sure 0 dakikadan uzun olmalidir.</value>
+  </data>
+  <data name="UnknownAttribute" xml:space="preserve">
+    <value>Bilinmeyen ozellik: '{0}'.</value>
+  </data>
+  <data name="CharacterHasNoStatAttribute" xml:space="preserve">
+    <value>Karakterde '{0}' ozelligi bulunmuyor.</value>
+  </data>
+  <data name="OfflineLevelingStarted" xml:space="preserve">
+    <value>Offline kasma baslatildi. Istediginiz zaman giris yapip durdurabilirsiniz.</value>
+  </data>
+  <data name="OfflineLevelingFailed" xml:space="preserve">
+    <value>Offline kasma baslatilamadi. Guvenli bir noktada tekrar deneyin.</value>
+  </data>
+  <data name="OfflineLevelingAlreadyActive" xml:space="preserve">
+    <value>Bu hesapta zaten aktif bir offline oturum var.</value>
+  </data>
+  <data name="OfflineLevelingMustBeAlive" xml:space="preserve">
+    <value>Oluyken offline kasma baslatilamaz.</value>
+  </data>
+  <data name="OfflineLevelingNotOnMap" xml:space="preserve">
+    <value>Offline kasma baslatmak icin bir haritada olmalisiniz.</value>
+  </data>
+  <data name="OfflineLevelingInMiniGame" xml:space="preserve">
+    <value>Etkinlik sirasinda offline kasma baslatilamaz.</value>
+  </data>
+  <data name="OfflineLevelingNoCharacterSelected" xml:space="preserve">
+    <value>Karakter secili degil.</value>
+  </data>
+  <data name="OfflineLevelingMuHelperNotRunning" xml:space="preserve">
+    <value>Offline kasma baslatilmadan once MU Helper (Z) acik olmalidir.</value>
+  </data>
+  <data name="StatResetNotEnabled" xml:space="preserve">
+    <value>Stat sifirlama aktif degil.</value>
+  </data>
+  <data name="StatResetNotConfigured" xml:space="preserve">
+    <value>Stat sifirlama yapilandirilmamis.</value>
+  </data>
+  <data name="RequiredLevelForStatReset" xml:space="preserve">
+    <value>Stat sifirlama icin gereken seviye: {0}.</value>
+  </data>
+  <data name="NotEnoughMoneyForStatReset" xml:space="preserve">
+    <value>Stat sifirlama icin {0} Zen gereklidir.</value>
+  </data>
+  <data name="NotEnoughItemsForStatReset" xml:space="preserve">
+    <value>Stat sifirlama icin yeterli esya yok, gerekli: {0} x {1}.</value>
+  </data>
+  <data name="CantResetStatsNotInSafezone" xml:space="preserve">
+    <value>Stat sifirlama sadece guvenli bolgede yapilabilir.</value>
+  </data>
+  <data name="CantResetStatsWithOpenedWindows" xml:space="preserve">
+    <value>Acik pencereler varken stat sifirlanamaz.</value>
+  </data>
+  <data name="StatResetChatCommandDisabled" xml:space="preserve">
+    <value>/resetstats komutu devre disi.</value>
+  </data>
+  <data name="StatsResetSuccessfully" xml:space="preserve">
+    <value>Statlariniz sifirlandi. {0} adet serbest stat puaniniz var.</value>
+  </data>
+  <data name="InvasionMonsterDefeated" xml:space="preserve">
+    <value>{0}, {1} {2} canavarini yendi!</value>
+  </data>
+  <data name="PkClearCommandOnlyForGameMasters" xml:space="preserve">
+    <value>Bu komut yalnizca GM'ler icindir.</value>
+  </data>
+  <data name="PkClearOnlyClearOwnPk" xml:space="preserve">
+    <value>Sadece kendi PK durumunuzu temizleyebilirsiniz.</value>
+  </data>
+  <data name="PkClearTargetNotPlayerKiller" xml:space="preserve">
+    <value>{0} bir PK degil.</value>
+  </data>
+  <data name="PkClearYouAreNotPlayerKiller" xml:space="preserve">
+    <value>PK durumunda degilsiniz.</value>
+  </data>
+  <data name="ItemDoesNotBelongToYou" xml:space="preserve">
+    <value>Bu esya size ait degil.</value>
+  </data>
+  <data name="CharacterNotStrongEnoughMessage" xml:space="preserve">
+    <value>Bunun icin henuz yeterince guclu degilsiniz.</value>
+  </data>
+  <data name="DoppelgangerIceWalkerAppeared" xml:space="preserve">
+    <value>Ice Walker belirdi! 1 dakika icinde oldurun, yoksa sonraki canavarlar guclenir.</value>
+  </data>
+  <data name="DoppelgangerIceWalkerEscaped" xml:space="preserve">
+    <value>Ice Walker kacti! Sonraki canavarlar daha guclu olacak.</value>
+  </data>
+  <data name="DoppelgangerIceWalkerKilled" xml:space="preserve">
+    <value>Ice Walker yenildi!</value>
+  </data>
+  <data name="RaklionSelupanAppeared" xml:space="preserve">
+    <value>Selupan belirdi. Kulucka Kapilari {0} dakika icinde kapanacak.</value>
+  </data>
+  <data name="RaklionHatcheryClosed" xml:space="preserve">
+    <value>Kulucka Kapisi kapandi.</value>
+  </data>
+  <data name="RaklionHatcheryOpensIn" xml:space="preserve">
+    <value>Kulucka Kapilari {0} icinde acilacak.</value>
+  </data>
+  <data name="RaklionHatcheryIsClosed" xml:space="preserve">
+    <value>Kulucka Kapisi kapali, giremezsiniz.</value>
+  </data>
+  <data name="RaklionHatcheryOpened" xml:space="preserve">
+    <value>Kulucka Kapisi acildi.</value>
+  </data>
+  <data name="RaklionSelupanDefeated" xml:space="preserve">
+    <value>{0}, Selupan'i yendi! Kulucka Kapilari {1} icinde acilacak.</value>
+  </data>
+  <data name="RaklionBattleFailed" xml:space="preserve">
+    <value>Selupan savasi basarisiz oldu. Kulucka Kapilari {0} icinde acilacak.</value>
+  </data>
+  <data name="RaklionDurationHoursMinutes" xml:space="preserve">
+    <value>{0} saat {1} dakika</value>
+  </data>
+  <data name="RaklionDurationMinutes" xml:space="preserve">
+    <value>{0} dakika</value>
+  </data>
+  <data name="ImperialGuardianLevelTooLow" xml:space="preserve">
+    <value>Imperial Guardian kalesine girmek icin en az {0}. seviye gerekli.</value>
+  </data>
+  <data name="GensBattleZoneMembersOnly" xml:space="preserve">
+    <value>Savas bolgesine yalnizca Gens uyeleri girebilir.</value>
+  </data>
+  <data name="GensContributionGainedFormat" xml:space="preserve">
+    <value>{0} katki puani kazandiniz.</value>
+  </data>
+  <data name="GensContributionLostFormat" xml:space="preserve">
+    <value>{0} katki puani kaybettiniz.</value>
+  </data>
+  <data name="GensKillAbuseWarningFormat" xml:space="preserve">
+    <value>Yakin zamanda {0} oyuncusunu {1} kez oldurdunuz. {2}. oldurmeden sonra {0} icin puan kazanamazsiniz.</value>
+  </data>
+  <data name="GensKillAbuseLimitFormat" xml:space="preserve">
+    <value>Yakin zamanda {0} oyuncusunu cok sik oldurdunuz, artik katki puani alamiyorsunuz.</value>
+  </data>
+  <data name="GensNoPartyWithOtherGens" xml:space="preserve">
+    <value>Karsi Gens uyesi ile parti kuramazsiniz.</value>
+  </data>
+  <data name="GensNoPartyInBattleZone" xml:space="preserve">
+    <value>Savas bolgesi icinde parti kuramazsiniz.</value>
+  </data>
+  <data name="GensPartyLeftInBattleZone" xml:space="preserve">
+    <value>Savas bolgesinde partiler kapali oldugu icin partiden ayrildiniz.</value>
+  </data>
+  <data name="GensRequiredToCreateGuild" xml:space="preserve">
+    <value>Lonca kurmak icin bir Gens uyesi olmalisiniz.</value>
+  </data>
+  <data name="EquipmentHasChangedMessage" xml:space="preserve">
+    <value>Ekipman degisti.</value>
+  </data>
+  <data name="SpeedHackWarning" xml:space="preserve">
+    <value>Uyari: Olagan disi etkinlik algilandi (hiz kontrolu). Tekrari hesap kisitlamasina yol acar.</value>
+  </data>
+  <data name="SummonPartyCountdownFormat" xml:space="preserve">
+    <value>{0} saniye icinde cagriliyor...</value>
+  </data>
+  <data name="SummonPartyCanceled" xml:space="preserve">
+    <value>Cagirma iptal edildi.</value>
+  </data>
+  <data name="CharacterInfoAccountNameFormat" xml:space="preserve">
+    <value>Hesap Adi: {0}</value>
+  </data>
+  <data name="CharacterInfoFormat" xml:space="preserve">
+    <value>Id: {0}
+Isim: {1}
+Sinif: {2}
+Slot: {3}
+Olusturma: {4}
+Exp: {5}
+Stat Puani: {6}
+Master Exp: {7}
+Master Puan: {8}
+Konum: {9}({10}, {11})
+Kill Sayisi: {12}
+Durum Suresi: {13}
+Durum: {14}
+Statu: {15}
+Fruit +: {16}
+Fruit -: {17}
+Envanter Genisletme: {18}</value>
+  </data>
+  <data name="CrywolfNotify1" xml:space="preserve">
+    <value>Balgass, Kundun ordusuyla birlesti ve Crywolf Kalesi'ne saldiriya hazirlaniyor.</value>
+  </data>
+  <data name="CrywolfNotify2" xml:space="preserve">
+    <value>Balgass ordusu Crywolf Kalesi'ne saldirmaya hazir.</value>
+  </data>
+  <data name="CrywolfReady" xml:space="preserve">
+    <value>Balgass ordusu Crywolf Kalesi'ne dogru yuruyor.</value>
+  </data>
+  <data name="CrywolfStart" xml:space="preserve">
+    <value>Balgass ordusu Crywolf Kalesi'ne saldiriyor!</value>
+  </data>
+  <data name="CrywolfContractsStartInMinutes" xml:space="preserve">
+    <value>Kurt sunaklari sozlesmesi {0} dakika icinde basliyor.</value>
+  </data>
+  <data name="CrywolfContractsStartInSeconds" xml:space="preserve">
+    <value>Kurt sunaklari sozlesmesi {0} saniye icinde basliyor.</value>
+  </data>
+  <data name="CrywolfAttackStartsInMinutes" xml:space="preserve">
+    <value>Balgass ordusu {0} dakika icinde saldiriyor.</value>
+  </data>
+  <data name="CrywolfAttackStartsInSeconds" xml:space="preserve">
+    <value>Balgass ordusu {0} saniye icinde saldiriyor.</value>
+  </data>
+  <data name="CrywolfNoAltarContracted" xml:space="preserve">
+    <value>Elf'lerin (Muse) korumasi olmadan kutsal kurt heykeli calinacak.</value>
+  </data>
+  <data name="CrywolfStatueAttack" xml:space="preserve">
+    <value>Balgass ordusu kutsal kurt heykeline saldirmaya basladi!</value>
+  </data>
+  <data name="CrywolfBalgassAppeared" xml:space="preserve">
+    <value>Balgass geliyor! Kutsal kurt heykelini koruyun!</value>
+  </data>
+  <data name="CrywolfBalgassDefeated" xml:space="preserve">
+    <value>Balgass kahramanlarin yardimiyla yenildi!</value>
+  </data>
+  <data name="CrywolfBalgassAlive" xml:space="preserve">
+    <value>Balgass savasin sonuna kadar hayatta kaldi.</value>
+  </data>
+  <data name="CrywolfDefenseSucceeded" xml:space="preserve">
+    <value>Savunma basarili! Kutsal kurt heykeli korundu.</value>
+  </data>
+  <data name="CrywolfDefenseFailed" xml:space="preserve">
+    <value>Savunma basarisiz! Kutsal kurt heykeli Balgass tarafindan ele gecirildi.</value>
+  </data>
+  <data name="CrywolfRankResult" xml:space="preserve">
+    <value>MvP siralamaniz: {0}. {1} tecrube puani kazandiniz.</value>
+  </data>
+  <data name="CrywolfCurrentScore" xml:space="preserve">
+    <value>Mevcut MvP skorunuz: {0}.</value>
+  </data>
+  <data name="CrywolfBalgassKilled" xml:space="preserve">
+    <value>Balgass, {0} tarafindan olduruldu!</value>
+  </data>
+  <data name="CrywolfDarkElfKilled" xml:space="preserve">
+    <value>Balgass ordusunun Dark Elf lideri ({0}), {1} tarafindan olduruldu!</value>
+  </data>
+  <data name="CrywolfContractAttempt" xml:space="preserve">
+    <value>{0}, sunak ({1}) ile sozlesme yapmaya calisiyor!</value>
+  </data>
+  <data name="CrywolfContractAttemptInfo" xml:space="preserve">
+    <value>Sozlesme {0} saniye sonra onaylanacak. Tamamlanana kadar hareket etmeyin.</value>
+  </data>
+  <data name="CrywolfContractValid" xml:space="preserve">
+    <value>Kutsal kurdun sunagina ({0}) baglandiniz.</value>
+  </data>
+  <data name="CrywolfContractValidToOthers" xml:space="preserve">
+    <value>{0}, Muse'u kutsal kurdun sunagina ({1}) bagladi.</value>
+  </data>
+  <data name="CrywolfContractCancelled" xml:space="preserve">
+    <value>Sunak ({0}) baglantisi iptal edildi.</value>
+  </data>
+  <data name="CrywolfAltarCooldown" xml:space="preserve">
+    <value>Kutsal kurdun sunagi ({0}) ile henuz sozlesme yapilamaz.</value>
+  </data>
+  <data name="CrywolfContractWrongPosition" xml:space="preserve">
+    <value>Sozlesme yapmak icin kutsal kurdun sunaginin ({0}) uzerinde durmalisiniz.</value>
+  </data>
+  <data name="CrywolfContractRequirement" xml:space="preserve">
+    <value>Sunak sozlesmesi icin en az {0}. seviye Muse (Elf) gerekir.</value>
+  </data>
+  <data name="CrywolfBarrierCreated" xml:space="preserve">
+    <value>Kutsal kurt heykelinin bariyeri olusturuldu.</value>
+  </data>
+  <data name="CrywolfBarrierDisappeared" xml:space="preserve">
+    <value>Kutsal kurt heykelinin bariyeri kayboldu.</value>
+  </data>
+  <data name="CrywolfBarrierStatus" xml:space="preserve">
+    <value>Kutsal kurt heykelini koruyan Muse sayisi: {0}, bariyer: %{1}.</value>
+  </data>
+  <data name="CrywolfBattleOnOtherServer" xml:space="preserve">
+    <value>Crywolf Kalesi savasi baska bir sunucuda gerceklesiyor.</value>
+  </data>
+  <data name="CrywolfRunsOnOtherServer" xml:space="preserve">
+    <value>Crywolf etkinligi {0} numarali oyun sunucusunda calisiyor.</value>
+  </data>
+  <data name="CrywolfNotActive" xml:space="preserve">
+    <value>Crywolf etkinligi aktif degil.</value>
+  </data>
+  <data name="CrywolfProceeds" xml:space="preserve">
+    <value>Crywolf etkinligi {0} durumundan devam ediyor.</value>
+  </data>
+  <data name="CrywolfAltarNotAvailable" xml:space="preserve">
+    <value>Kutsal kurdun sunagi ({0}) su anda kullanilamaz.</value>
+  </data>
+  <data name="CrywolfContractMounted" xml:space="preserve">
+    <value>Binek uzerindeyken sunak sozlesmesi yapilamaz.</value>
+  </data>
+  <data name="GoblinPointsForPlayTime" xml:space="preserve">
+    <value>Oyun sureniz icin {0} Goblin Points kazandiniz.</value>
+  </data>
+  <data name="CashShopVaultExtended" xml:space="preserve">
+    <value>Deponuz genisletildi.</value>
+  </data>
+  <data name="CashShopInventoryExtended" xml:space="preserve">
+    <value>Envanteriniz genisletildi. Yeni alani kullanmak icin karakterinizi tekrar secin.</value>
+  </data>
+  <data name="CashShopCharacterClassUnlocked" xml:space="preserve">
+    <value>Artik {0} sinifinda karakter olusturabilirsiniz.</value>
+  </data>
+  <data name="ShopCurrencyZen" xml:space="preserve">
+    <value>Zen</value>
+  </data>
+  <data name="ShopCurrencyWCoinC" xml:space="preserve">
+    <value>WCoin (C)</value>
+  </data>
+  <data name="ShopCurrencyWCoinP" xml:space="preserve">
+    <value>WCoin (P)</value>
+  </data>
+  <data name="ShopCurrencyGoblinPoints" xml:space="preserve">
+    <value>Goblin Points</value>
+  </data>
+  <data name="PlayerShopCurrencyNotAllowed" xml:space="preserve">
+    <value>{0} para birimi kisisel pazarda kullanilamaz.</value>
+  </data>
+  <data name="PlayerShopPriceTooHigh" xml:space="preserve">
+    <value>Fiyat en fazla {0} {1} olabilir.</value>
+  </data>
+  <data name="PlayerShopNotEnoughCurrency" xml:space="preserve">
+    <value>Bu esyayi satin almak icin {0} {1} gereklidir.</value>
+  </data>
+  <data name="PlayerShopItemPriceNotPayableExactly" xml:space="preserve">
+    <value>Esyalariniz tam olarak {0} {1} odeyemiyor. Paketler bolunmez ve para ustu verilmez.</value>
+  </data>
+  <data name="PlayerShopCoinsReceived" xml:space="preserve">
+    <value>Pazarinizdaki bir esya icin {0} {1} aldiniz.</value>
+  </data>
+  <data name="PlayerShopCoinsPaid" xml:space="preserve">
+    <value>{0} {1} odediniz.</value>
+  </data>
+  <data name="PlayerShopPriceCommandUsage" xml:space="preserve">
+    <value>Kullanim: {0} [pozisyon 1-32] [tutar] [para birimi]. Argumansiz pazar fiyatlarini listeler.</value>
+  </data>
+  <data name="PlayerShopUnknownCurrency" xml:space="preserve">
+    <value>Bilinmeyen para birimi '{0}'. Mevcut: {1}.</value>
+  </data>
+  <data name="PlayerShopCloseToChangePrices" xml:space="preserve">
+    <value>Fiyatlari degistirmek icin pazarinizi kapatin.</value>
+  </data>
+  <data name="PlayerShopPriceSet" xml:space="preserve">
+    <value>{0}. pozisyondaki esyanin fiyati {1} {2} olarak ayarlandi.</value>
+  </data>
+  <data name="PlayerShopPriceRemoved" xml:space="preserve">
+    <value>{0}. pozisyondaki esyanin fiyati kaldirildi.</value>
+  </data>
+  <data name="PlayerShopPriceItemNotFound" xml:space="preserve">
+    <value>Pazarinizin {0}. pozisyonunda esya yok.</value>
+  </data>
+  <data name="PlayerShopPriceLevelTooLow" xml:space="preserve">
+    <value>Kisisel pazarda esya satmak icin karakter seviyeniz cok dusuk.</value>
+  </data>
+  <data name="PlayerShopIsEmpty" xml:space="preserve">
+    <value>Pazariniz bos.</value>
+  </data>
+  <data name="PlayerShopPriceListEntry" xml:space="preserve">
+    <value>#{0} {1} - {2} {3}</value>
+  </data>
+  <data name="PlayerShopPriceListEntryWithoutPrice" xml:space="preserve">
+    <value>#{0} {1} - fiyat yok</value>
+  </data>
+  <data name="ItemBoxRequiresLevel" xml:space="preserve">
+    <value>Bu kutuyu acmak icin {0}. seviye olmalisiniz.</value>
+  </data>
+  <data name="DiscordLinkCode" xml:space="preserve">
+    <value>Discord baglama kodunuz: {0}. Discord'da botun /link komutunu secip {1} dakika icinde kodu girin.</value>
+  </data>
+  <data name="DiscordLinked" xml:space="preserve">
+    <value>Hesabiniz {0} ({1}) Discord kullanicisina bagli. Baglantiyi kesmek icin /discord unlink yazin.</value>
+  </data>
+  <data name="DiscordNotLinked" xml:space="preserve">
+    <value>Hesabiniz Discord'a bagli degil. Kod almak icin /discord link yazin.</value>
+  </data>
+  <data name="DiscordUnlinked" xml:space="preserve">
+    <value>Hesabinizin Discord baglantisi kaldirildi.</value>
+  </data>
+  <data name="WorldChatMessage" xml:space="preserve">
+    <value>[Dunya] {0}: {1}</value>
+  </data>
+  <data name="GuildChatMirrored" xml:space="preserve">
+    <value>Lonca sohbeti Discord'a yansitiliyor. Discord baglayan uyeler oradan okuyup yazabilir.</value>
+  </data>
+  <data name="AllianceChatMirrored" xml:space="preserve">
+    <value>Ittifak sohbeti Discord'a yansitiliyor. Discord baglayan uyeler oradan okuyup yazabilir.</value>
+  </data>
+  <data name="DiscordNotifications" xml:space="preserve">
+    <value>Discord ozel mesajlari: {0}. Ac/kapat: /discord notify login, letter veya friend.</value>
+  </data>
+  <data name="MapIsNotActive" xml:space="preserve">
+    <value>Bu harita kullanilabilir degil.</value>
+  </data>
+  <data name="WarpOnlyForGameMasters" xml:space="preserve">
+    <value>Bu isinlanma sadece GM'ler icindir.</value>
+  </data>
+  <data name="ItemCantBeUsedOnThisMap" xml:space="preserve">
+    <value>Bu esya bu haritada kullanilamaz.</value>
+  </data>
+  <data name="ItemsWaitForSpace" xml:space="preserve">
+    <value>Envanterinizde yer bekleyen {0} esya var. Yer acildiginda eklenecek:</value>
+  </data>
+  <data name="NoWaitingItems" xml:space="preserve">
+    <value>Envanterinizde yer bekleyen esya yok.</value>
+  </data>
+  <data name="WaitingItemDelivered" xml:space="preserve">
+    <value>{0} envanterinize eklendi.</value>
+  </data>
+  <data name="MoreWaitingItems" xml:space="preserve">
+    <value>... ve {0} tane daha. Listelemek icin /waiting yazin.</value>
+  </data>
+  <data name="CantDeleteCharacterWithWaitingItems" xml:space="preserve">
+    <value>Envanterinde yer bekleyen esyalar varken karakter silinemez. Once yer acin.</value>
+  </data>
+  <data name="MoreWaitingItemsNotNamed" xml:space="preserve">
+    <value>... ve {0} tane daha.</value>
+  </data>
+  <data name="CantDeleteCharacterWithUndeliverableWaitingItems" xml:space="preserve">
+    <value>Turu artik bulunmayan bekleyen esyalari olan karakter silinemez. Yoneticiye basvurun.</value>
+  </data>
+  <data name="ItemHasExpired" xml:space="preserve">
+    <value>{0} suresi doldu.</value>
+  </data>
+  <data name="TimeLimitedItemCannotBeMixed" xml:space="preserve">
+    <value>Sureli esya burada kullanilamaz.</value>
+  </data>
+  <data name="QuestZenLimitReached" xml:space="preserve">
+    <value>Zen sinirina ulastiniz. Gorev tamamlanamiyor.</value>
+  </data>
+  <data name="SameItemAlreadyInUse" xml:space="preserve">
+    <value>Ayni turden bir esya zaten kullaniliyor. Once onu durdurup tekrar deneyin.</value>
+  </data>
+  <data name="MobilityTalismanPlaceSaved" xml:space="preserve">
+    <value>Konum kaydedildi. Donmek icin tilsimi tekrar kullanin.</value>
+  </data>
+  <data name="MobilityTalismanNoPlaceSaved" xml:space="preserve">
+    <value>Talisman of Mobility ile kaydedilmis konum yok.</value>
+  </data>
+  <data name="LandOfTrialsClosed" xml:space="preserve">
+    <value>Land of Trials yalnizca kale sahibi ittifaka aciktir.</value>
+  </data>
+  <data name="MobilityTalismanReturnBlocked" xml:space="preserve">
+    <value>Kayitli konuma donus yolu kapali kapi nedeniyle engellendi.</value>
+  </data>
+  <data name="MobilityTalismanReturnPending" xml:space="preserve">
+    <value>Baska bir Talisman of Mobility hala donus bekliyor. Once onu kullanin.</value>
+  </data>
+  <data name="CastleSiegeWarpNotPossible" xml:space="preserve">
+    <value>Savas devam ederken kusatma haritasina isinlanamazsiniz.</value>
+  </data>
+  <data name="LordsMixOnlyForCastleOwner" xml:space="preserve">
+    <value>Lord's Mix'i yalnizca kaleye sahip loncanin lideri kullanabilir.</value>
+  </data>
+  <data name="LordsMixLimitReached" xml:space="preserve">
+    <value>Lord's Mix limitine ulasildi; bir sonraki donemde tekrar kullanilabilir.</value>
+  </data>
+  <data name="TradeZenChangeRefused" xml:space="preserve">
+    <value>Takastaki Zen degistirilemez, penceredeki Zen sinirinizi asiyor. Geri almak icin takasi iptal edin.</value>
+  </data>
+  <data name="TradeZenLimitReached" xml:space="preserve">
+    <value>Takas iptal edildi: alinan Zen sinirinizi asacakti.</value>
+  </data>
+  <data name="TradeZenLimitReachedByPartner" xml:space="preserve">
+    <value>Takas iptal edildi: {0} bu kadar Zen alamaz, siniri asiyor.</value>
+  </data>
+  <data name="MossMerchantHasNoReward" xml:space="preserve">
+    <value>Tuccarin su anda sizin icin bir odulu yok.</value>
+  </data>
+  <data name="MossMerchantRareReward" xml:space="preserve">
+    <value>{0}, Moss the Gambler'dan nadir bir esya kazandi!</value>
+  </data>
+</root>
