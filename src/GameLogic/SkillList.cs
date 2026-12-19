@@ -106,6 +106,25 @@ public sealed class SkillList : ISkillList, IDisposable
         }
     }
 
+    /// <summary>
+    /// Adds a learned skill entry without creating an EF-tracked entity (used for in-memory template players).
+    /// </summary>
+    /// <param name="skill">The skill definition to add.</param>
+    internal async ValueTask AddInMemorySkillAsync(Skill skill)
+    {
+        if (this.ContainsSkill(skill.Number.ToUnsigned()))
+        {
+            return;
+        }
+
+        var skillEntry = new SkillEntry
+        {
+            Skill = skill,
+            Level = 0,
+        };
+        await this.AddLearnedSkillAsync(skillEntry).ConfigureAwait(false);
+    }
+
     /// <inheritdoc/>
     public async ValueTask<bool> RemoveItemSkillAsync(ushort skillId)
     {
