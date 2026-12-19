@@ -1,0 +1,34 @@
+/* Shared page layout, base typography, links, and highlighted (mark) text. */
+.page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+}
+
+@media (min-width: 768px) {
+  .page {
+    flex-direction: row;
+    min-height: 100vh;
+  }
+}
+
+html, body {
+  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
+}
+
+a, .btn-link {
+  color: var(--omu-link);
+}
+
+mark, .mark {
+  font-weight: bold;
+  background: var(--omu-mark-bg);
+  padding: 0;
+}
+
+/* FocusOnNavigate focuses the page heading after a navigation, so that screen
+   readers announce the new page. The heading isn't interactive, so the browser
+   shouldn't draw a focus outline around it. */
+h1:focus {
+  outline: none;
+}

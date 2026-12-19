@@ -1,0 +1,65 @@
+name: Discord merge notification
+
+# Runs on pushes to master instead of pull_request_target, so that merged pull
+# requests from forks are announced without allowing pull_request_target in the
+# repository's Actions event policy. The merged pull request is looked up by the
+# pushed commit. This workflow never checks out or runs any code.
+on:
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Post to Discord
+        env:
+          DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_MERGE_WEBHOOK_URL }}
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+          COMMIT_SHA: ${{ github.sha }}
+        run: |
+          if [ -z "$DISCORD_WEBHOOK_URL" ]; then
+            echo "::warning::Secret DISCORD_MERGE_WEBHOOK_URL is not set, skipping notification."
+            exit 0
+          fi
+
+          # The association between the merge commit and its pull request may
+          # take a moment to become visible in the API, so retry a few times.
+          pr_number=""
+          for attempt in 1 2 3 4 5; do
+            pr_number=$(gh api "repos/${REPOSITORY}/commits/${COMMIT_SHA}/pulls" \
+              --jq "[.[] | select(.merged_at != null and .merge_commit_sha == \"${COMMIT_SHA}\")] | first | .number // empty")
+            if [ -n "$pr_number" ]; then
+              break
+            fi
+            sleep 10
+          done
+
+          if [ -z "$pr_number" ]; then
+            echo "::notice::No merged pull request found for ${COMMIT_SHA}, skipping notification."
+            exit 0
+          fi
+
+          # The list above lacks some fields (e.g. merged_by), so fetch the full pull request.
+          pr=$(gh api "repos/${REPOSITORY}/pulls/${pr_number}")
+
+          payload=$(jq -n --argjson pr "$pr" --arg repo "$REPOSITORY" \
+            '{
+              username: "GitHub",
+              allowed_mentions: { parse: [] },
+              embeds: [{
+                title: ("#" + ($pr.number | tostring) + ": " + $pr.title | .[0:256]),
+                url: $pr.html_url,
+                color: 8540383,
+                author: { name: $pr.user.login, url: $pr.user.html_url, icon_url: $pr.user.avatar_url },
+                description: ("Merged into `" + $pr.base.ref + "` of " + $repo + " by " + ($pr.merged_by.login // "unknown")),
+                timestamp: $pr.merged_at
+              }]
+            }')
+
+          curl --fail-with-body -sS -H "Content-Type: application/json" -d "$payload" "$DISCORD_WEBHOOK_URL"

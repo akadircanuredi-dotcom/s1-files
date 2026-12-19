@@ -1,0 +1,17 @@
+.badge {
+  top: 1px;
+}
+
+.language-toggle {
+  width: 6rem;
+  display: flex;
+  align-items: center;
+  justify-content: left;
+  box-shadow: none;
+}
+
+.language-badge {
+  width: 6rem;
+  justify-content: center;
+}
+

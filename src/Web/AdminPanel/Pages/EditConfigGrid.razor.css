@@ -1,0 +1,30 @@
+﻿.col-title {
+    min-width: 0px;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+    flex-grow: 1;
+    padding: 0.25rem 0.5rem;
+    border: none;
+    border-radius: var(--bs-border-radius);
+    background: none;
+    cursor: pointer;
+    color: inherit;
+    transition: background-color 0.15s;
+}
+
+.col-title:hover {
+    background-color: rgba(128, 128, 128, 0.15);
+}
+
+.col-title-text {
+    font-weight: bold;
+}
+
+.grid-search {
+    max-width: 24rem;
+}
+
+.sticky-footer {
+    margin: 1rem -1.5rem -1rem -1.5rem;
+}
