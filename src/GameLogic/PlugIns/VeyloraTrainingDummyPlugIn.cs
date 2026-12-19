@@ -22,11 +22,11 @@ public class VeyloraTrainingDummyPlugIn : IAttackableGotHitPlugIn
     private readonly ConcurrentDictionary<ushort, long> _lastNoticeMs = new();
 
     /// <inheritdoc />
-    public void AttackableGotHit(IAttackable attackable, IAttacker attacker, HitInfo hitInfo)
+    public ValueTask AttackableGotHitAsync(IAttackable attackable, IAttacker attacker, HitInfo hitInfo)
     {
         if (attackable is not Monster monster || monster.Definition.Designation != DummyDesignation)
         {
-            return;
+            return ValueTask.CompletedTask;
         }
 
         // Keep dummy immortal
@@ -34,14 +34,14 @@ public class VeyloraTrainingDummyPlugIn : IAttackableGotHitPlugIn
 
         if (attacker is not Player player || hitInfo.TotalDamage == 0)
         {
-            return;
+            return ValueTask.CompletedTask;
         }
 
         var now = Environment.TickCount64;
         var prev = this._lastNoticeMs.GetOrAdd(player.Id, 0);
         if (now - prev < 500)
         {
-            return;
+            return ValueTask.CompletedTask;
         }
 
         this._lastNoticeMs[player.Id] = now;
@@ -72,6 +72,6 @@ public class VeyloraTrainingDummyPlugIn : IAttackableGotHitPlugIn
             "pt" => $"[Training Dummy] Dano: {hitInfo.TotalDamage:N0}{suffix}",
             _ => $"[Training Dummy] Damage: {hitInfo.TotalDamage:N0}{suffix}",
         };
-        _ = player.ShowBlueMessageAsync(msg);
+        return player.ShowBlueMessageAsync(msg);
     }
 }
