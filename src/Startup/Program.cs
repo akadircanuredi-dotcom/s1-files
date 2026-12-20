@@ -1,4 +1,4 @@
-﻿// <copyright file="Program.cs" company="MUnique">
+// <copyright file="Program.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -171,6 +171,7 @@ internal sealed class Program : IDisposable
 
         this._logger.Information("Creating host...");
         VeyloraJewelBankWiring.Configure();
+        VeyloraSpotWiring.Configure();
         this._serverHost = await this.CreateHostAsync(args).ConfigureAwait(false);
 
         var autoStart = _systemConfiguration?.AutoStart is true

@@ -1,4 +1,4 @@
-﻿// <copyright file="Gates.cs" company="MUnique">
+// <copyright file="Gates.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -203,9 +203,9 @@ public class Gates : InitializerBase
 
         // Exile
         // Arena
-        targetGates.Add(50, this.CreateExitGate(maps[6], 101, 115, 103, 117, 0, true));
-        targetGates.Add(51, this.CreateExitGate(maps[6], 107, 115, 107, 115, 0, true));
-        targetGates.Add(52, this.CreateExitGate(maps[6], 107, 114, 107, 114, 0, true));
+        targetGates.Add(50, this.CreateExitGate(maps[6], 62, 114, 65, 116, 0, true));
+        targetGates.Add(51, this.CreateExitGate(maps[6], 63, 115, 63, 115, 0, true));
+        targetGates.Add(52, this.CreateExitGate(maps[6], 64, 115, 64, 115, 0, true));
 
         // Atlans
         targetGates.Add(49, this.CreateExitGate(maps[7], 15, 11, 27, 23, 0, true));

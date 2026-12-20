@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.PlugIns;
 
 using System.Runtime.InteropServices;
 using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.Pathfinding;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
@@ -21,17 +22,26 @@ public class VeyloraArenaRespawnInPlacePlugIn : IPlayerSpawnGateSelectionPlugIn
     /// <inheritdoc />
     public ValueTask SelectSpawnGateAsync(Player player, SpawnGateSelectionArgs args)
     {
+        var mapDef = player.CurrentMap?.Definition ?? player.SelectedCharacter?.CurrentMap;
         if (args.Gate is null
             && !player.IsAlive
-            && player.CurrentMap is { Definition.Number: ArenaMapNumber } map
+            && mapDef?.Number == ArenaMapNumber
             && player.CurrentMiniGame is null
             && player.DuelRoom is null
             && player.GuildWarContext is null)
         {
-            var position = player.Position;
+            var position = player.CurrentMap is null && player.SelectedCharacter is { } character
+                ? new Point(character.PositionX, character.PositionY)
+                : player.Position;
+
+            if (player.CurrentMap is { } map && !map.Terrain.WalkMap[position.X, position.Y])
+            {
+                position = map.Terrain.GetRandomCoordinate(position, 2);
+            }
+
             args.Gate = new ExitGate
             {
-                Map = map.Definition,
+                Map = mapDef,
                 X1 = position.X,
                 X2 = position.X,
                 Y1 = position.Y,
