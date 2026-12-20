@@ -34,7 +34,7 @@ public class DurabilityDecayPlugIn : IPeriodicTaskPlugIn
     /// The durability decrement of a transformation ring per second, multiplied with
     /// <see cref="DataModel.Configuration.GameConfiguration.HitsPerOneItemDurability"/>: 11.28 / 564 = 0.02 per second.
     /// </summary>
-    private const double TransformationRingWeight = 11.28;
+    private const double TransformationRingWeight = 56.4;
 
     /// <inheritdoc />
     public async ValueTask ExecuteTaskAsync(GameContext gameContext)
@@ -70,7 +70,7 @@ public class DurabilityDecayPlugIn : IPeriodicTaskPlugIn
                             {
                                 double wearPerPeriod = identifier switch
                                 {
-                                    var itm when itm == ItemConstants.WizardsRing => 70,
+                                    var itm when itm == ItemConstants.WizardsRing => 210,
                                     var itm when itm == ItemConstants.MoonstonePendant => 63,
                                     _ => 1,
                                 };
