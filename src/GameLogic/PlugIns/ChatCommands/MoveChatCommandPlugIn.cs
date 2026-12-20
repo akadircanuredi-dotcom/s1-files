@@ -1,4 +1,4 @@
-﻿// <copyright file="MoveChatCommandPlugIn.cs" company="MUnique">
+// <copyright file="MoveChatCommandPlugIn.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -15,7 +15,7 @@ using MUnique.OpenMU.PlugIns;
 [Guid("4564AE2B-4819-4155-B5B2-FE2ED0CF7A7F")]
 [PlugIn]
 [Display(Name = nameof(PlugInResources.MoveChatCommandPlugIn_Name), Description = nameof(PlugInResources.MoveChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
-[ChatCommandHelp(Command, typeof(MoveChatCommandArgs), CharacterStatus.Normal)]
+[ChatCommandHelp(Command, typeof(MoveChatCommandArgs), CharacterStatus.GameMaster)]
 public class MoveChatCommandPlugIn : ChatCommandPlugInBase<MoveChatCommandArgs>
 {
     private const string Command = "/move";
@@ -24,7 +24,7 @@ public class MoveChatCommandPlugIn : ChatCommandPlugInBase<MoveChatCommandArgs>
     public override string Key => Command;
 
     /// <inheritdoc/>
-    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.Normal;
+    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
 
     /// <inheritdoc />
     protected override async ValueTask DoHandleCommandAsync(Player player, MoveChatCommandArgs arguments)

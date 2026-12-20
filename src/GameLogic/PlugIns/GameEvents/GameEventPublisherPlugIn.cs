@@ -1,4 +1,4 @@
-﻿// <copyright file="GameEventPublisherPlugIn.cs" company="MUnique">
+// <copyright file="GameEventPublisherPlugIn.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -223,6 +223,26 @@ public class GameEventPublisherPlugIn
     /// <inheritdoc />
     public ValueTask AttackableGotKilledAsync(IAttackable killed, IAttacker? killer)
     {
+        if (killed is Player victim && victim.SelectedCharacter is not null)
+        {
+            var killerPlayer = killer as Player ?? (killer as Monster)?.SummonedBy;
+            if (killerPlayer is not null
+                && killerPlayer != victim
+                && killerPlayer.SelectedCharacter is not null
+                && victim.GameContext is IGameServerContext pvpContext
+                && victim.CurrentMap?.Definition is { } mapDef)
+            {
+                return pvpContext.EventPublisher.GameEventAsync(new PlayerKilledEvent(
+                    pvpContext.Id,
+                    DateTime.UtcNow,
+                    killerPlayer.Name,
+                    victim.Name,
+                    mapDef.Name));
+            }
+
+            return ValueTask.CompletedTask;
+        }
+
         if (killed is not Monster monster
             || this.Configuration is not { PublishBossKills: true } configuration
             || !configuration.BossMonsterNumbers.Contains(monster.Definition.Number))

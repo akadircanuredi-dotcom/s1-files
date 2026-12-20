@@ -1,4 +1,4 @@
-﻿// <copyright file="GameEventWebhookPlugIn.cs" company="MUnique">
+// <copyright file="GameEventWebhookPlugIn.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -73,6 +73,7 @@ public sealed class GameEventWebhookPlugIn
         return gameEvent switch
         {
             BossKilledEvent => configuration.ForwardBossKills,
+            PlayerKilledEvent => configuration.ForwardBossKills,
             CharacterLevelMilestoneEvent => configuration.ForwardLevelMilestones,
             MonsterItemDroppedEvent drop => configuration.ForwardItemDrops
                 && drop.ItemLevel >= configuration.DropMinimumItemLevel

@@ -1,4 +1,4 @@
-﻿// <copyright file="DiscordMessageFormatter.cs" company="MUnique">
+// <copyright file="DiscordMessageFormatter.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -104,6 +104,11 @@ public sealed class DiscordMessageFormatter
                 e,
                 this.Format(nameof(Resources.BossKilled_Title)),
                 this.Format(nameof(Resources.BossKilled_Description), Escape(e.KillerName), this.Translate(e.MonsterName), this.Translate(e.MapName)),
+                BossKillColor)),
+            PlayerKilledEvent e => (DiscordChannelCategory.WorldNews, this.CreateEmbed(
+                e,
+                "PvP Kill",
+                $"**{Escape(e.KillerName)}** defeated **{Escape(e.VictimName)}** in **{this.Translate(e.MapName)}**!",
                 BossKillColor)),
             CharacterLevelMilestoneEvent e => (DiscordChannelCategory.WorldNews, this.CreateEmbed(
                 e,

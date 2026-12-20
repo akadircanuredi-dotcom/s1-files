@@ -1,4 +1,4 @@
-﻿// <copyright file="GameEvent.cs" company="MUnique">
+// <copyright file="GameEvent.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -27,6 +27,7 @@ using System.Text.Json.Serialization;
 [JsonDerivedType(typeof(MonsterItemDroppedEvent), nameof(MonsterItemDroppedEvent))]
 [JsonDerivedType(typeof(GlobalNoticeEvent), nameof(GlobalNoticeEvent))]
 [JsonDerivedType(typeof(BossKilledEvent), nameof(BossKilledEvent))]
+[JsonDerivedType(typeof(PlayerKilledEvent), nameof(PlayerKilledEvent))]
 [JsonDerivedType(typeof(CharacterLevelMilestoneEvent), nameof(CharacterLevelMilestoneEvent))]
 [JsonDerivedType(typeof(AccountUnlinkedEvent), nameof(AccountUnlinkedEvent))]
 [JsonDerivedType(typeof(ChatMessageEvent), nameof(ChatMessageEvent))]

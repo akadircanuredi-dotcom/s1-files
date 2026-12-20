@@ -55,7 +55,8 @@ internal sealed class PlayerItemDurability
 
         // The original implementation decreases a flat 2% per hit, regardless of the configured damage
         // per durability, and scales it with the trainable pet duration increase instead.
-        var decrement = damage * RavenDamageDecrementFactor / (hitsPerOneItemDurability + attributes[Stats.TrainablePetDurationIncrease]);
+        // Reduce Dark Raven durability loss by 5x (Bug #4) so it doesn't die too quickly.
+        var decrement = (damage * RavenDamageDecrementFactor / (hitsPerOneItemDurability + attributes[Stats.TrainablePetDurationIncrease])) * 0.2;
         await this.DecreaseItemDurabilityAsync(item, decrement).ConfigureAwait(false);
 
         if (item.Durability == 0.0)
