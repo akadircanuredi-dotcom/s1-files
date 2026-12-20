@@ -50,7 +50,7 @@ public sealed class SkillList : ISkillList, IDisposable
         this._availableSkills = this.CreateAvailableSkills();
         this._itemSkills = new List<SkillEntry>();
         this._player.Inventory.EquippedItems
-            .Where(item => item.HasSkill && item.HasEffect(DateTime.UtcNow))
+            .Where(item => GrantsItemSkill(item) && item.HasEffect(DateTime.UtcNow))
             .Where(item => (item.Definition ?? throw Error.NotInitializedProperty(item, nameof(item.Definition))).Skill != null)
             .ForEach(item => this.TryAddItemSkill(item.Definition!.Skill!));
         this._inventory = this._player.Inventory;
@@ -332,10 +332,13 @@ public sealed class SkillList : ISkillList, IDisposable
         }
     }
 
+    private static bool GrantsItemSkill(Item item) =>
+        item.HasSkill || item.ItemSlot == InventoryConstants.PetSlot;
+
     private async ValueTask Inventory_WearingItemsChangedAsync(ItemEventArgs eventArgs)
     {
         var item = eventArgs.Item;
-        if (!item.HasSkill || item.Definition?.Skill is null)
+        if (!GrantsItemSkill(item) || item.Definition?.Skill is null)
         {
             return;
         }
