@@ -170,6 +170,7 @@ internal sealed class Program : IDisposable
         JsonConverterRegistry.RegisterConverter(new BinaryAsHexJsonConverter());
 
         this._logger.Information("Creating host...");
+        VeyloraJewelBankWiring.Configure();
         this._serverHost = await this.CreateHostAsync(args).ConfigureAwait(false);
 
         var autoStart = _systemConfiguration?.AutoStart is true

@@ -14,7 +14,7 @@ public class ResetFruitConsumeHandlerConfiguration
     /// The game client calculates the same, when it asks the player to confirm the usage of a fruit
     /// which takes back more points than are invested.
     /// </summary>
-    internal const int DefaultPointsPerDurability = 10;
+    internal const int DefaultPointsPerDurability = 100;
 
     /// <summary>
     /// Gets or sets the number of points which one durability of a reset fruit takes back.
