@@ -236,7 +236,7 @@ public class EnterMiniGameAction
             return true;
         }
 
-        return player.SelectedCharacter?.State < HeroState.PlayerKiller1stStage;
+        return true;
     }
 
     private async ValueTask ConsumeTicketItemAsync(Item? ticketItem, Player player)
