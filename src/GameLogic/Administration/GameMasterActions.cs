@@ -120,7 +120,7 @@ public static class GameMasterActions
         MUnique.OpenMU.GameLogic.PlugIns.VeyloraGuardService.LogGmAuditEvent(
             null,
             "GM_GIVE_ITEM",
-            $"target={player.SelectedCharacter?.Name ?? "-"} acc={player.Account?.LoginName ?? "-"} group={specification.Group} num={specification.Number} lvl={specification.Level} exc={specification.ExcellentNumber} anc={specification.Ancient}");
+            $"target={player.SelectedCharacter?.Name ?? "-"} acc={player.Account?.LoginName ?? "-"} group={specification.Group} num={specification.Number} lvl={specification.Level} exc={specification.ExcellentOptions} anc={specification.AncientSet}");
         return GameServerAdminResult.Success;
     }
 
