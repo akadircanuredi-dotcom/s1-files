@@ -171,7 +171,7 @@ internal static class VeyloraSpotWiring
             var direction = (byte)reader.GetInt32(6);
             var quantity = reader.GetInt16(7);
             var respawnDelay = reader.GetTimeSpan(8);
-            TimeSpan? respawnDelayOverride = reader.IsDBNull(9) ? null : reader.GetTimeSpan(9);
+            TimeSpan? respawnDelayOverride = await reader.IsDBNullAsync(9, cancellationToken).ConfigureAwait(false) ? null : reader.GetTimeSpan(9);
 
             result.Add(new VeyloraRespawnChatCommandPlugIn.RespawnEntry(
                 monsterDefId,
