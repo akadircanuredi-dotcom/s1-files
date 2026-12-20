@@ -77,13 +77,17 @@ internal static class AttackActionValidator
             return await player.IsAttackAllowedAsync(null).ConfigureAwait(false);
         }
 
-        // Skills that move attacker to target (e.g., Twisting Slash, Death Stab) require a weapon
-        if (skill.MovesToTarget && attributes[Stats.EquippedWeaponCount] == 0)
+        if (!await VeyloraValidationService.CheckRequiredWeaponAndClassAsync(player, skill).ConfigureAwait(false))
         {
             return false;
         }
 
         if (attributes[Stats.AmmunitionConsumptionRate] > attributes[Stats.AmmunitionAmount])
+        {
+            return false;
+        }
+
+        if (!await VeyloraValidationService.CheckSkillCooldownAsync(player, skill, DateTime.UtcNow).ConfigureAwait(false))
         {
             return false;
         }

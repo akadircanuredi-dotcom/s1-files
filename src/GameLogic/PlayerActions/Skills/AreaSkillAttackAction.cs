@@ -51,6 +51,16 @@ public class AreaSkillAttackAction
             return;
         }
 
+        var maxRange = skill.Range + VeyloraValidationSettings.SkillRangeToleranceTiles;
+        if (skill.SkillType is not SkillType.Buff && !player.IsInRange(targetAreaCenter, maxRange))
+        {
+            await VeyloraValidationService.RecordOutOfRangeAttackAsync(player, skillId, player.Position.EuclideanDistanceTo(targetAreaCenter), maxRange).ConfigureAwait(false);
+            if (VeyloraPunishmentService.EnforceBans)
+            {
+                return;
+            }
+        }
+
         if (!await AttackActionValidator.CanAttackAsync(player, skill).ConfigureAwait(false))
         {
             return;

@@ -44,6 +44,7 @@ public static class GameMasterActions
         }
 
         await player.ForEachWorldObserverAsync<IShowEffectPlugIn>(p => p.ShowEffectAsync(player, IShowEffectPlugIn.EffectType.LevelUp), true).ConfigureAwait(false);
+        MUnique.OpenMU.GameLogic.PlugIns.VeyloraGuardService.LogGmAuditEvent(null, "GM_SET_LEVEL", $"target={player.SelectedCharacter.Name} acc={player.Account?.LoginName ?? "-"} level={level} master={master}");
         return GameServerAdminResult.Success;
     }
 
@@ -67,6 +68,7 @@ public static class GameMasterActions
             return new(false, "The destination is blocked or not hosted by this game server.");
         }
 
+        MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(10));
         if (map == current)
         {
             await MoveAsync(player, new Point(x, y)).ConfigureAwait(false);
@@ -75,6 +77,8 @@ public static class GameMasterActions
         {
             await player.WarpToAsync(new ExitGate { Map = map.Definition, X1 = x, X2 = x, Y1 = y, Y2 = y }).ConfigureAwait(false);
         }
+
+        MUnique.OpenMU.GameLogic.PlugIns.VeyloraGuardService.LogGmAuditEvent(null, "GM_TELEPORT", $"target={player.SelectedCharacter?.Name ?? "-"} map={mapNumber} x={x} y={y}");
 
         return player.SelectedCharacter?.CurrentMap == map.Definition && player.Position == new Point(x, y)
             ? GameServerAdminResult.Success
@@ -113,6 +117,10 @@ public static class GameMasterActions
         }
 
         await player.InvokeViewPlugInAsync<IItemAppearPlugIn>(p => p.ItemAppearAsync(item)).ConfigureAwait(false);
+        MUnique.OpenMU.GameLogic.PlugIns.VeyloraGuardService.LogGmAuditEvent(
+            null,
+            "GM_GIVE_ITEM",
+            $"target={player.SelectedCharacter?.Name ?? "-"} acc={player.Account?.LoginName ?? "-"} group={specification.Group} num={specification.Number} lvl={specification.Level} exc={specification.ExcellentNumber} anc={specification.Ancient}");
         return GameServerAdminResult.Success;
     }
 

@@ -27,6 +27,17 @@ public class ChatMessageCommandProcessor : IChatMessageProcessor
             return;
         }
 
+        if (commandHandler.MinCharacterStatusRequirement >= CharacterStatus.GameMaster)
+        {
+            var sanitized = content.Message.Replace('\r', ' ').Replace('\n', ' ');
+            if (sanitized.Length > 180)
+            {
+                sanitized = sanitized[..180];
+            }
+
+            MUnique.OpenMU.GameLogic.PlugIns.VeyloraGuardService.LogGmAuditEvent(sender, "GM_COMMAND", $"cmd={commandKey} args={sanitized}");
+        }
+
         await commandHandler.HandleCommandAsync(sender, content.Message).ConfigureAwait(false);
     }
 }

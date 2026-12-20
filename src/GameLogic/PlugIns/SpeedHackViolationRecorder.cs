@@ -62,6 +62,7 @@ internal sealed class SpeedHackViolationRecorder
     {
         var now = this._timeProvider.GetTimestamp();
         ViolationPolicy.Sanction sanction;
+        int warningCount;
         lock (state.Lock)
         {
             // Isolated blips within the debounce window are dropped for every severity, so a
@@ -83,22 +84,32 @@ internal sealed class SpeedHackViolationRecorder
                 state.AlertTimes.Dequeue();
             }
 
-            player.Logger.LogWarning("Speedhack warning issued for player {0}. Total warnings in last hour: {1}", player.Name, state.AlertTimes.Count);
-            sanction = ViolationPolicy.DecideSanction(config, state.AlertTimes.Count, CanPunish(player), player.Account is not null);
+            warningCount = state.AlertTimes.Count;
+            player.Logger.LogWarning("Speedhack warning issued for player {0}. Total warnings in last hour: {1}", player.Name, warningCount);
+            sanction = ViolationPolicy.DecideSanction(config, warningCount, CanPunish(player), player.Account is not null);
             if (sanction.BanAccount && player.Account is { } account)
             {
                 player.Logger.LogError("Player {0} exceeded speedhack warning limit. Banning account {1} and disconnecting.", player.Name, account.LoginName);
                 account.State = AccountState.Banned;
-                VeyloraGuardService.LogSecurityEvent(player, "SPEEDHACK", "CRITICAL", $"Exceeded max warnings ({state.AlertTimes.Count}); account banned.");
+                VeyloraGuardService.LogSecurityEvent(player, "SPEEDHACK", "CRITICAL", $"Exceeded max warnings ({warningCount}); account banned.");
             }
             else if (sanction.DisconnectPlayer)
             {
-                VeyloraGuardService.LogSecurityEvent(player, "SPEEDHACK", "HIGH", $"Exceeded max warnings ({state.AlertTimes.Count}); disconnected.");
+                VeyloraGuardService.LogSecurityEvent(player, "SPEEDHACK", "HIGH", $"Exceeded max warnings ({warningCount}); disconnected.");
             }
-            else if (sanction.WarnPlayer && state.AlertTimes.Count >= 3)
+            else if (sanction.WarnPlayer && warningCount >= 3)
             {
-                VeyloraGuardService.LogSecurityEvent(player, "SPEEDHACK", "WARN", $"Speedhack warnings reached {state.AlertTimes.Count}/{config.MaxWarnings}.");
+                VeyloraGuardService.LogSecurityEvent(player, "SPEEDHACK", "WARN", $"Speedhack warnings reached {warningCount}/{config.MaxWarnings}.");
             }
+        }
+
+        if (VeyloraPunishmentService.EnforceBans)
+        {
+            await VeyloraPunishmentService.ReportAsync(player, "SPEEDHACK", $"Speedhack warning {warningCount}/{config.MaxWarnings} (severity={severity}).").ConfigureAwait(false);
+        }
+        else
+        {
+            VeyloraPunishmentService.Evaluate(player.Account?.LoginName ?? ("ip:" + ((player as IHasIpAddress)?.IpAddress ?? "?")), "SPEEDHACK", this._timeProvider.GetUtcNow().UtcDateTime);
         }
 
         if (sanction.BanAccount)

@@ -85,6 +85,27 @@ public static class VeyloraPunishmentService
     /// </summary>
     public static Func<string, CancellationToken, Task<DateTime?>>? AccountBanChecker { get; set; }
 
+    private static readonly HashSet<string> LogOnlyWhenNotEnforcedCategories = new(StringComparer.Ordinal)
+    {
+        "MOVE_HACK",
+        "TELEPORT_HACK",
+        "ATTACK_RANGE",
+        "ATTACK_INVALID",
+        "SKILL_COOLDOWN",
+        "POTION_RATE",
+    };
+
+    private static readonly HashSet<string> GmAlertCategories = new(StringComparer.Ordinal)
+    {
+        "AUTO_POT",
+        "BOT_HEURISTIC",
+        "ECONOMY_DUPE_DB",
+        "ZEN_ANOMALY",
+        "ZEN_OVERFLOW",
+        "TELEPORT_HACK",
+        "ITEM_DUPE",
+    };
+
     /// <summary>
     /// Gets the points of a category. Negative values mean "jump straight to permanent ban", zero = GM review only.
     /// </summary>
@@ -98,11 +119,22 @@ public static class VeyloraPunishmentService
         ["HEARTBEAT_TIMEOUT"] = 15,
         ["PACKET_FLOOD"] = 20,
         ["MALFORMED_PACKET"] = 15,
+        ["TELEPORT_HACK"] = 20,
+        ["ATTACK_INVALID"] = 15,
         ["SPEEDHACK"] = 10,
         ["SKILL_HACK"] = 10,
+        ["MOVE_HACK"] = 10,
+        ["ATTACK_RANGE"] = 10,
+        ["SKILL_COOLDOWN"] = 10,
+        ["POTION_RATE"] = 10,
         ["SAFEZONE_ATTACK"] = 5,
         ["DUPE_GUARD"] = 5,
         ["ZEN_OVERFLOW"] = 0,
+        ["ZEN_ANOMALY"] = 0,
+        ["ECONOMY_DUPE_DB"] = 0,
+        ["AUTO_POT"] = 0,
+        ["BOT_HEURISTIC"] = 0,
+        ["GM_AUDIT"] = 0,
         ["HWID_LIMIT"] = 0,
         ["ECONOMY_STATE"] = 0,
     };
@@ -196,12 +228,22 @@ public static class VeyloraPunishmentService
             or DataModel.Entities.AccountState.GameMasterInvisible
             or DataModel.Entities.AccountState.Spectator
             || player.SelectedCharacter?.CharacterStatus is DataModel.Entities.CharacterStatus.GameMaster;
-        var severity = action >= PunishmentAction.TempBan && action != PunishmentAction.GmReview ? "CRITICAL" : "HIGH";
-        VeyloraGuardService.LogSecurityEvent(player, category, severity, $"{details} [points={points:0}, action={action}, enforce={EnforceBans}, gm={isPrivileged}]");
+        var logOnlyValidation = !EnforceBans && LogOnlyWhenNotEnforcedCategories.Contains(category);
+        var severity = action >= PunishmentAction.TempBan && action != PunishmentAction.GmReview ? "CRITICAL" : (action == PunishmentAction.GmReview ? "WARN" : "HIGH");
+        VeyloraGuardService.LogSecurityEvent(player, category, severity, $"{details} [points={points:0}, action={action}, enforce={EnforceBans}, logOnly={logOnlyValidation}, gm={isPrivileged}]");
 
-        if (isPrivileged)
+        if (GmAlertCategories.Contains(category))
         {
-            return PunishmentAction.GmReview;
+            var alertKey = $"gm:{key}:{category}";
+            if (VeyloraValidationService.ShouldEmitGlobalAlert(alertKey, DateTime.UtcNow))
+            {
+                await VeyloraGuardService.AlertGameMastersAsync($"[Guard/{category}] {player.SelectedCharacter?.Name ?? key}: {details}").ConfigureAwait(false);
+            }
+        }
+
+        if (isPrivileged || logOnlyValidation || action == PunishmentAction.GmReview)
+        {
+            return isPrivileged || action == PunishmentAction.GmReview ? PunishmentAction.GmReview : PunishmentAction.None;
         }
 
         try

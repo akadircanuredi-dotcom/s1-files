@@ -42,6 +42,16 @@ public class HitAction
             }
         }
 
+        if (!await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.CheckMeleeRangeAsync(player, target).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        if (!await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.CheckLineOfSightAsync(player, target.Position, "melee").ConfigureAwait(false))
+        {
+            return;
+        }
+
         player.Rotation = lookingDirection;
         var hitInfo = await target.AttackByAsync(player, null, false).ConfigureAwait(false);
         if (hitInfo is { SkillEntry.Skill: not null } hit)

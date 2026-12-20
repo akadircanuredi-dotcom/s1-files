@@ -39,6 +39,11 @@ internal class AreaSkillAttackHandlerPlugIn : IPacketHandlerPlugIn
         AreaSkill message = packet;
         if (player.SkillList is null || !player.SkillList.ContainsSkill(message.SkillId))
         {
+            if (player.SkillList is not null)
+            {
+                await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.RecordInvalidSkillAsync(player, message.SkillId, "unlearned_area").ConfigureAwait(false);
+            }
+
             return;
         }
 

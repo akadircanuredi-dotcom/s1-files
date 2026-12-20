@@ -56,6 +56,7 @@ internal sealed class PlayerMapTransitions
         }
 
         player.IsTeleporting = true;
+        VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(5));
         try
         {
             await (player.SkillCancelTokenSource?.CancelAsync() ?? Task.CompletedTask).ConfigureAwait(false);
@@ -102,6 +103,7 @@ internal sealed class PlayerMapTransitions
         }
 
         player.IsTeleporting = true;
+        VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(5));
         try
         {
             await (player.SkillCancelTokenSource?.CancelAsync() ?? Task.CompletedTask).ConfigureAwait(false);
@@ -161,6 +163,7 @@ internal sealed class PlayerMapTransitions
         }
 
         await this.PlaceAtGateAsync(gate).ConfigureAwait(false);
+        VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(15));
         player.CurrentMap = null; // Will be set again, when the client acknowledged the map change by F3 12 packet.
 
         if (!player.PlayerState.CurrentState.IsDisconnectedOrFinished())
@@ -248,6 +251,7 @@ internal sealed class PlayerMapTransitions
 
         await this._summon.AddToMapAsync(player.CurrentMap).ConfigureAwait(false);
         await player.CompleteMapChangeDeathAsync().ConfigureAwait(false);
+        VeyloraValidationService.ResetPositionTracking(player);
     }
 
     /// <summary>
@@ -314,6 +318,7 @@ internal sealed class PlayerMapTransitions
     internal async ValueTask<bool> RespawnWithPreparationAsync(ExitGate gate, ForcedPlacementPlan plan)
     {
         var player = this._player;
+        VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(15));
         if (player.SelectedCharacter is not { } character)
         {
             player.ThrowNotInitializedProperty(plan.ClearsRespawnToken, nameof(player.SelectedCharacter));
@@ -385,6 +390,7 @@ internal sealed class PlayerMapTransitions
     internal async ValueTask PlaceAtGateAsync(ExitGate gate)
     {
         var player = this._player;
+        VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(15));
         if (player.SelectedCharacter is not { } character)
         {
             return;

@@ -59,6 +59,7 @@ internal static class VeyloraGuardWiring
             try
             {
                 await EnsureSchemaAsync(CancellationToken.None).ConfigureAwait(false);
+                VeyloraEconomyAuditor.Start(connStr);
             }
             catch
             {
@@ -139,6 +140,15 @@ internal static class VeyloraGuardWiring
                     reason TEXT NOT NULL,
                     banned_by TEXT NOT NULL,
                     banned_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+                );
+
+                CREATE TABLE IF NOT EXISTS veylora.zen_snapshot (
+                    entity_id UUID PRIMARY KEY,
+                    entity_kind TEXT NOT NULL,
+                    entity_name TEXT NOT NULL,
+                    account_name TEXT,
+                    money BIGINT NOT NULL,
+                    sampled_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
                 );
                 """,
                 conn);

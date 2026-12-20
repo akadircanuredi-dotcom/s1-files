@@ -134,8 +134,18 @@ internal sealed class PlayerMovement : IDisposable
             return;
         }
 
+        if (!this._player.IsAlive)
+        {
+            await VeyloraValidationService.RecordIncapacitatedWalkAsync(this._player, "dead").ConfigureAwait(false);
+            await this.ResynchronizeClientAsync().ConfigureAwait(false);
+            return;
+        }
+
         if (attributes[Stats.IsFrozen] > 0 || attributes[Stats.IsStunned] > 0 || attributes[Stats.IsAsleep] > 0)
         {
+            var reason = attributes[Stats.IsFrozen] > 0 ? "frozen" : attributes[Stats.IsStunned] > 0 ? "stunned" : "asleep";
+            await VeyloraValidationService.RecordIncapacitatedWalkAsync(this._player, reason).ConfigureAwait(false);
+            await this.ResynchronizeClientAsync().ConfigureAwait(false);
             return;
         }
 
@@ -165,6 +175,7 @@ internal sealed class PlayerMovement : IDisposable
             this._player.Logger.LogDebug(
                 "WalkToAsync: Player requested to walk to {0}, but the first path step is blocked. Keeping the server position.",
                 requestedTarget);
+            await VeyloraValidationService.RecordBlockedWalkAsync(this._player, steps.Span[0].To).ConfigureAwait(false);
             await this.RejectWalkAndResynchronizeClientAsync().ConfigureAwait(false);
             return;
         }
@@ -180,6 +191,12 @@ internal sealed class PlayerMovement : IDisposable
         }
 
         if (!await this.TrySynchronizeServerWithClientPositionAsync(steps.Span[0].From).ConfigureAwait(false))
+        {
+            await this.RejectWalkAndResynchronizeClientAsync().ConfigureAwait(false);
+            return;
+        }
+
+        if (await VeyloraValidationService.CheckSafezoneEntryAbuseAsync(this._player, target, DateTime.UtcNow).ConfigureAwait(false))
         {
             await this.RejectWalkAndResynchronizeClientAsync().ConfigureAwait(false);
             return;
@@ -213,6 +230,8 @@ internal sealed class PlayerMovement : IDisposable
         {
             this.MarkPositionChanged();
         }
+
+        VeyloraValidationService.RecordPositionAccepted(this._player, target);
     }
 
     /// <summary>
@@ -570,6 +589,12 @@ internal sealed class PlayerMovement : IDisposable
     {
         await this._walker.StopAsync().ConfigureAwait(false);
         await this.ResetMovementStateAsync().ConfigureAwait(false);
+        if (this._player.CurrentMap is { } map && VeyloraValidationService.GetLastValidPosition(this._player) is { } lastValid && lastValid != this._player.Position && map.Terrain.WalkMap[lastValid.X, lastValid.Y])
+        {
+            await this.MoveOnMapAsync(map, lastValid, MoveType.Instant).ConfigureAwait(false);
+            return;
+        }
+
         await this.ResynchronizeClientAsync().ConfigureAwait(false);
     }
 

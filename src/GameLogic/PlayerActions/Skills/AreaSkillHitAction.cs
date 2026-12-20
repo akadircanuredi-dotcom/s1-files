@@ -30,6 +30,12 @@ public class AreaSkillHitAction
 
         if (!player.SkillHitValidator.IsTargetInArea((ushort)usedSkill.Number, target.Position, animationCounter))
         {
+            await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.RecordOutOfRangeAttackAsync(player, (ushort)usedSkill.Number, player.Position.EuclideanDistanceTo(target.Position), usedSkill.Range).ConfigureAwait(false);
+            return;
+        }
+
+        if (!await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.CheckLineOfSightAsync(player, target.Position, $"area_hit_{usedSkill.Number}").ConfigureAwait(false))
+        {
             return;
         }
 

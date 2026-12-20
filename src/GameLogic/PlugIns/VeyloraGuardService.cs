@@ -200,6 +200,66 @@ public static class VeyloraGuardService
 
         /// <summary>Gets the per-player economy lock which serializes trade, shop, mix, vault and item moves.</summary>
         public SemaphoreSlim EconomyLock { get; } = new(1, 1);
+
+        /// <summary>Gets or sets a value indicating whether a valid position has been recorded.</summary>
+        internal bool HasLastValidPosition { get; set; }
+
+        /// <summary>Gets or sets the map ID corresponding to <see cref="LastValidPosition"/>.</summary>
+        internal ushort? LastValidMapId { get; set; }
+
+        /// <summary>Gets or sets the last validated walkable position.</summary>
+        internal MUnique.OpenMU.Pathfinding.Point LastValidPosition { get; set; }
+
+        /// <summary>Gets or sets the UTC timestamp until which legitimate teleport/warp jumps are allowed.</summary>
+        internal DateTime AuthorizedTeleportUntilUtc { get; set; }
+
+        /// <summary>Gets or sets the start of the current walk-packet distance window.</summary>
+        internal DateTime WalkPacketWindowStartUtc { get; set; }
+
+        /// <summary>Gets or sets accumulated walk-packet distance inside the current window.</summary>
+        internal double WalkPacketDistanceInWindow { get; set; }
+
+        /// <summary>Gets or sets the start of the safezone entry tracking window.</summary>
+        internal DateTime SafezoneEntryWindowStartUtc { get; set; }
+
+        /// <summary>Gets or sets safezone entries inside the current window.</summary>
+        internal int SafezoneEntryCount { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether the player was last observed in a safezone.</summary>
+        internal bool LastWasInSafezone { get; set; }
+
+        /// <summary>Gets the last accepted cast timestamp per skill identifier.</summary>
+        internal Dictionary<ushort, DateTime> SkillLastUsedUtc { get; } = new();
+
+        /// <summary>Gets per-consumable-type rate and auto-pot cadence trackers.</summary>
+        internal Dictionary<string, ConsumeTracker> ConsumeTrackers { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>Gets per-check validation alert debounce timestamps.</summary>
+        internal Dictionary<string, DateTime> ValidationDebounceUtc { get; } = new(StringComparer.Ordinal);
+
+        /// <summary>Gets or sets the start timestamp of the uninterrupted action session for bot heuristics.</summary>
+        internal DateTime BotSessionStartUtc { get; set; }
+
+        /// <summary>Gets or sets the timestamp of the last recorded action for bot heuristics.</summary>
+        internal DateTime BotLastActionUtc { get; set; }
+
+        /// <summary>Gets recent inter-action intervals (ms) for bot cadence analysis.</summary>
+        internal Queue<double> BotActionIntervalsMs { get; } = new();
+    }
+
+    /// <summary>
+    /// Tracks consumable timestamps and intervals for one item category.
+    /// </summary>
+    internal sealed class ConsumeTracker
+    {
+        /// <summary>Gets timestamps within the current 1-second rate window.</summary>
+        public Queue<DateTime> Timestamps { get; } = new();
+
+        /// <summary>Gets recent inter-use intervals in milliseconds for cadence detection.</summary>
+        public Queue<double> IntervalsMs { get; } = new();
+
+        /// <summary>Gets or sets the UTC timestamp of the last use.</summary>
+        public DateTime LastUseUtc { get; set; }
     }
 
     /// <summary>
@@ -617,6 +677,78 @@ public static class VeyloraGuardService
                     // Ignore logging failures to protect server uptime.
                 }
             });
+        }
+    }
+
+    /// <summary>
+    /// Logs a GM audit event (command execution, item creation, zen grant, etc.) into <c>veylora.security_log</c>.
+    /// </summary>
+    /// <param name="gm">The game master player, if applicable.</param>
+    /// <param name="action">The action subtype.</param>
+    /// <param name="details">The audit details.</param>
+    public static void LogGmAuditEvent(Player? gm, string action, string details)
+    {
+        var accountName = gm?.Account?.LoginName;
+        var charName = gm?.SelectedCharacter?.Name;
+        var ip = (gm as IHasIpAddress)?.IpAddress;
+        string? hwid = null;
+        if (gm is not null && PlayerStates.TryGetValue(gm, out var st))
+        {
+            lock (st.SyncLock)
+            {
+                hwid = st.Hwid;
+            }
+        }
+
+        var message = $"[{action}] {details}";
+        gm?.Logger.LogInformation("[VeyloraAudit] GM={Char} Acc={Account} IP={Ip} -> {Details}", charName ?? "-", accountName ?? "-", ip ?? "-", message);
+
+        if (SecurityLogger is { } logger)
+        {
+            _ = Task.Run(async () =>
+            {
+                try
+                {
+                    await logger(accountName, charName, ip, hwid, "GM_AUDIT", "INFO", message).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Ignore audit logging failures to protect server uptime.
+                }
+            });
+        }
+    }
+
+    /// <summary>
+    /// Sends a live blue alert message to all connected game masters.
+    /// </summary>
+    /// <param name="message">The alert message.</param>
+    /// <returns>A task representing the notification broadcast.</returns>
+    public static async ValueTask AlertGameMastersAsync(string message)
+    {
+        var trimmed = message.Length > 180 ? message[..180] : message;
+        foreach (var p in TrackedPlayers.Keys.ToList())
+        {
+            if (!p.IsConnected)
+            {
+                continue;
+            }
+
+            var isGm = p.SelectedCharacter?.CharacterStatus is DataModel.Entities.CharacterStatus.GameMaster
+                || p.Account?.State is DataModel.Entities.AccountState.GameMaster or DataModel.Entities.AccountState.GameMasterInvisible;
+            if (!isGm)
+            {
+                continue;
+            }
+
+            try
+            {
+                await p.ShowBlueMessageAsync(trimmed).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Ignore transient send errors.
+            }
         }
     }
 

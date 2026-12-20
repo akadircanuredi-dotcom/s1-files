@@ -40,8 +40,9 @@ internal sealed class AttackSpeedCheck
     {
         var attackLimit = AttackSpeedModel.Resolve(config, player, skill);
         var now = this._timeProvider.GetTimestamp();
-
-        var minIntervalMs = attackLimit.IntervalMs;
+        var tolerancePct = Math.Max(0.0, VeyloraValidationSettings.AttackSpeedTolerancePercent);
+        var minIntervalMs = attackLimit.IntervalMs * (100.0 / (100.0 + tolerancePct));
+        _ = VeyloraValidationService.RecordActionForBotHeuristicAsync(player, this._timeProvider.GetUtcNow().UtcDateTime);
         bool shouldRecordViolation = false;
         double elapsedMs = 0;
         double remainingTokens = 0;

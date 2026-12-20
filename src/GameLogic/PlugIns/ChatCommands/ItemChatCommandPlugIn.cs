@@ -44,6 +44,10 @@ public class ItemChatCommandPlugIn : ChatCommandPlugInBase<ItemChatCommandArgs>
             var dropCoordinates = player.CurrentMap.Terrain.GetRandomCoordinate(player.Position, 1);
             var droppedItem = new DroppedItem(item, dropCoordinates, player.CurrentMap, player);
             await player.CurrentMap.AddAsync(droppedItem).ConfigureAwait(false);
+            VeyloraGuardService.LogGmAuditEvent(
+                player,
+                "GM_ITEM_CREATE",
+                $"group={arguments.Group} num={arguments.Number} lvl={arguments.Level} skill={arguments.Skill} luck={arguments.Luck} opt={arguments.Opt} exc={arguments.ExcellentNumber} anc={arguments.Ancient} map={player.CurrentMap.MapId} pos={dropCoordinates}");
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.ItemCreatedResult), this.Key, item).ConfigureAwait(false);
         }
     }

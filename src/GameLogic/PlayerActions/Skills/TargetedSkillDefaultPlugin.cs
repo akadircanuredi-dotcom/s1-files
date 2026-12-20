@@ -84,14 +84,22 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
             return;
         }
 
-        if (!player.IsInRange(target.Position, skill.Range + 2))
+        var maxRange = skill.Range + VeyloraValidationSettings.SkillRangeToleranceTiles;
+        if (!player.IsInRange(target.Position, maxRange))
         {
+            await VeyloraValidationService.RecordOutOfRangeAttackAsync(player, skillId, player.Position.EuclideanDistanceTo(target.Position), maxRange).ConfigureAwait(false);
+
             // target position might be out of sync so we send the current coordinates to the client again.
             if (!(target is ISupportWalk { IsWalking: true }))
             {
                 await player.InvokeViewPlugInAsync<IObjectMovedPlugIn>(p => p.ObjectMovedAsync(target, MoveType.Instant)).ConfigureAwait(false);
             }
 
+            return;
+        }
+
+        if (isAttackSkill && !await VeyloraValidationService.CheckLineOfSightAsync(player, target.Position, $"skill_{skillId}").ConfigureAwait(false))
+        {
             return;
         }
 
@@ -114,6 +122,7 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
 
         if (skill.MovesToTarget)
         {
+            VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(2));
             await player.MoveAsync(target.Position).ConfigureAwait(false);
         }
 

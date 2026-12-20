@@ -31,6 +31,12 @@ public class ItemConsumeAction
             return;
         }
 
+        if (!await VeyloraValidationService.CheckConsumeRequestAsync(player, item, DateTime.UtcNow).ConfigureAwait(false))
+        {
+            await player.InvokeViewPlugInAsync<IRequestedItemConsumptionFailedPlugIn>(p => p.RequestedItemConsumptionFailedAsync()).ConfigureAwait(false);
+            return;
+        }
+
         var consumeHandler = player.GameContext.PlugInManager.GetStrategy<ItemIdentifier, IItemConsumeHandlerPlugIn>(new ItemIdentifier(item.Definition.Number, item.Definition.Group))
                       ?? player.GameContext.PlugInManager.GetStrategy<ItemIdentifier, IItemConsumeHandlerPlugIn>(new ItemIdentifier(null, item.Definition.Group));
 
