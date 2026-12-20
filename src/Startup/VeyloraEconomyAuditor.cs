@@ -210,7 +210,7 @@ internal static class VeyloraEconomyAuditor
             var dur = Convert.ToDouble(reader.GetValue(4));
             var optsSig = reader.GetString(5);
             var storageCount = Convert.ToInt64(reader.GetValue(6));
-            var owners = reader.IsDBNull(7) ? "-" : reader.GetString(7);
+            var owners = await reader.IsDBNullAsync(7, ct).ConfigureAwait(false) ? "-" : reader.GetString(7);
             if (owners.Length > 120)
             {
                 owners = owners[..120];
@@ -259,7 +259,7 @@ internal static class VeyloraEconomyAuditor
                     reader.GetGuid(0),
                     reader.GetString(1),
                     reader.GetString(2),
-                    reader.IsDBNull(3) ? null : reader.GetString(3),
+                    await reader.IsDBNullAsync(3, ct).ConfigureAwait(false) ? null : reader.GetString(3),
                     reader.GetInt64(4)));
             }
         }
