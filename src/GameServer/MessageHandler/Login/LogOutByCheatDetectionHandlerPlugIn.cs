@@ -49,11 +49,13 @@ public class LogOutByCheatDetectionHandlerPlugIn : ISubPacketHandlerPlugIn
             3 => "ClockSpeedHackDetected",
             4 => "FileIntegrityViolation",
             5 => "ApiHookDetected",
+            6 => "InjectedModuleDetected",
+            7 => "CodeTamperedDetected",
             _ => $"UnknownClientCheat({reasonCode})",
         };
 
         player.Logger.LogError("Logged out by detected cheat on client side. Player: {player}, Reason: {reason} (Type={type}, Param={param})", player, reasonName, detectType, reasonCode);
-        VeyloraGuardService.LogSecurityEvent(player, "CLIENT_CHEAT", "CRITICAL", $"{reasonName} (type={detectType}, param={reasonCode})");
+        await VeyloraPunishmentService.ReportAsync(player, "CLIENT_DETECTION", $"{reasonName} (type={detectType}, param={reasonCode})").ConfigureAwait(false);
         await this._logoutAction.LogoutAsync(player, LogoutType.CloseGame).ConfigureAwait(false);
     }
 }

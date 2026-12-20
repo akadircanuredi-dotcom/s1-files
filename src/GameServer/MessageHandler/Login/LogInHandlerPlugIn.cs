@@ -9,6 +9,7 @@ using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.ClientSerialCheck;
 using MUnique.OpenMU.GameLogic.PlayerActions;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views.Login;
 using MUnique.OpenMU.GameServer.RemoteView;
 using MUnique.OpenMU.Network;
@@ -50,11 +51,52 @@ public class LogInHandlerPlugIn : ISubPacketHandlerPlugIn
     /// <inheritdoc/>
     public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
     {
-        if (!ClientSerialCheckFeaturePlugIn.IsAccepted(player, GetClientSerial(packet)))
+        var serial = GetClientSerial(packet);
+        if (!ClientSerialCheckFeaturePlugIn.IsAccepted(player, serial))
         {
             player.Logger.LogInformation("Login refused, because the client serial isn't the required one.");
             await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.WrongVersion)).ConfigureAwait(false);
             return;
+        }
+
+        string? parsedHwid = null;
+        if (VeyloraGuardService.TryParseClientSerial(serial, out var hwidHex, out var rawHwidBytes))
+        {
+            parsedHwid = hwidHex;
+            var guardState = VeyloraGuardService.GetState(player);
+            lock (guardState.SyncLock)
+            {
+                guardState.Hwid = hwidHex;
+                guardState.RawHwidBytes = rawHwidBytes;
+                guardState.HasValidClientSerial = true;
+            }
+
+            if (await VeyloraGuardService.IsHwidBannedAsync(hwidHex).ConfigureAwait(false))
+            {
+                VeyloraGuardService.LogSecurityEvent(player, "HWID_BAN", "HIGH", $"Banned HWID {hwidHex} attempted login.");
+                await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.AccountBlocked)).ConfigureAwait(false);
+                return;
+            }
+
+            var activeForHwid = VeyloraGuardService.CountPlayersWithHwid(hwidHex, player);
+            if (activeForHwid >= VeyloraGuardService.MaxClientsPerHwid)
+            {
+                VeyloraGuardService.LogSecurityEvent(player, "HWID_LIMIT", "WARN", $"HWID {hwidHex} exceeded max clients ({activeForHwid}/{VeyloraGuardService.MaxClientsPerHwid}).");
+                if (VeyloraGuardService.EnforceClientGuard)
+                {
+                    await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.ServerIsFull)).ConfigureAwait(false);
+                    return;
+                }
+            }
+        }
+        else
+        {
+            VeyloraGuardService.LogSecurityEvent(player, "CLIENT_SERIAL_MISSING", "WARN", "Login packet lacked a valid VeyloraGuard client serial.");
+            if (VeyloraGuardService.EnforceClientGuard)
+            {
+                await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.WrongVersion)).ConfigureAwait(false);
+                return;
+            }
         }
 
         if (packet.Length < 42)
@@ -62,19 +104,19 @@ public class LogInHandlerPlugIn : ISubPacketHandlerPlugIn
             if (packet.Length > 28 + 3)
             {
                 LoginShortPassword message = packet;
-                await this.HandleLoginAsync(player, this.Decrypt(message.Username), this.Decrypt(message.Password), message.TickCount, ClientVersionResolver.Resolve(message.ClientVersion)).ConfigureAwait(false);
+                await this.HandleLoginAsync(player, this.Decrypt(message.Username), this.Decrypt(message.Password), message.TickCount, ClientVersionResolver.Resolve(message.ClientVersion), parsedHwid).ConfigureAwait(false);
             }
             else
             {
                 // we have some version like 0.75 which just uses three bytes as version identifier
                 Login075 message = packet;
-                await this.HandleLoginAsync(player, this.Decrypt(message.Username), this.Decrypt(message.Password), message.TickCount, ClientVersionResolver.Resolve(message.ClientVersion)).ConfigureAwait(false);
+                await this.HandleLoginAsync(player, this.Decrypt(message.Username), this.Decrypt(message.Password), message.TickCount, ClientVersionResolver.Resolve(message.ClientVersion), parsedHwid).ConfigureAwait(false);
             }
         }
         else
         {
             LoginLongPassword message = packet;
-            await this.HandleLoginAsync(player, this.Decrypt(message.Username), this.Decrypt(message.Password), message.TickCount, ClientVersionResolver.Resolve(message.ClientVersion)).ConfigureAwait(false);
+            await this.HandleLoginAsync(player, this.Decrypt(message.Username), this.Decrypt(message.Password), message.TickCount, ClientVersionResolver.Resolve(message.ClientVersion), parsedHwid).ConfigureAwait(false);
         }
     }
 
@@ -105,11 +147,20 @@ public class LogInHandlerPlugIn : ISubPacketHandlerPlugIn
         return stringSpan.ExtractString(0, stringSpan.Length, Encoding.UTF8);
     }
 
-    private async ValueTask HandleLoginAsync(Player player, string username, string password, uint tickCount, ClientVersion version)
+    private async ValueTask HandleLoginAsync(Player player, string username, string password, uint tickCount, ClientVersion version, string? parsedHwid)
     {
         if (player.Logger.IsEnabled(LogLevel.Debug))
         {
             player.Logger.LogDebug($"User tries to log in. username:{username}, version:{version}, tickCount:{tickCount} ");
+        }
+
+        var banUntil = await VeyloraPunishmentService.GetAccountBanAsync(username).ConfigureAwait(false);
+        if (banUntil is { } until)
+        {
+            VeyloraGuardService.LogSecurityEvent(player, "ACCOUNT_BAN", "HIGH", $"Banned account {username} attempted login (until={until:u}).");
+            var result = until == DateTime.MaxValue ? LoginResult.AccountBlocked : LoginResult.TemporaryBlocked;
+            await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(result)).ConfigureAwait(false);
+            return;
         }
 
         await this._loginAction.LoginAsync(player, username, password).ConfigureAwait(false);
@@ -117,6 +168,21 @@ public class LogInHandlerPlugIn : ISubPacketHandlerPlugIn
         {
             // Set Version in RemotePlayer so that the right plugins will be selected
             remotePlayer.ClientVersion = version;
+        }
+
+        if (player.Account is { } account)
+        {
+            VeyloraGuardService.Track(player);
+            if (!string.IsNullOrEmpty(parsedHwid))
+            {
+                var ip = (player as IHasIpAddress)?.IpAddress;
+                await VeyloraGuardService.RecordAccountHwidAsync(account.LoginName, parsedHwid, ip).ConfigureAwait(false);
+            }
+
+            if (player is RemotePlayer remote && remote.Connection is { Connected: true })
+            {
+                await remote.SendVeyloraGuardNonceAsync().ConfigureAwait(false);
+            }
         }
     }
 }

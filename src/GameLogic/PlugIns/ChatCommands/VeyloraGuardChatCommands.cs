@@ -174,3 +174,177 @@ public sealed class VeyloraGuardControlChatCommandPlugIn : IChatCommandPlugIn
         await player.ShowBlueMessageAsync($"[VeyloraGuard] EnforceClientGuard={VeyloraGuardService.EnforceClientGuard}, MaxPerHWID={VeyloraGuardService.MaxClientsPerHwid}").ConfigureAwait(false);
     }
 }
+
+/// <summary>
+/// GM chat command to show full VeyloraGuard status: <c>/guardstatus</c>.
+/// </summary>
+[Guid("B8E2C1A4-5F30-4E19-9D82-6A1B2C3D4E13")]
+[PlugIn]
+[Display(Name = "Veylora Guard Status Command", Description = "Shows VeyloraGuard runtime, crypto, punishment, and network stats.")]
+[ChatCommandHelp(Command, CharacterStatus.GameMaster)]
+public sealed class VeyloraGuardStatusChatCommandPlugIn : IChatCommandPlugIn
+{
+    private const string Command = "/guardstatus";
+
+    /// <inheritdoc/>
+    public string Key => Command;
+
+    /// <inheritdoc/>
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+
+    /// <inheritdoc/>
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        var connStats = VeyloraGuardService.ConnectionStatsProvider?.Invoke() ?? "n/a";
+        await player.ShowBlueMessageAsync(
+            $"[VeyloraGuard] Enforce={VeyloraGuardService.EnforceClientGuard}, EnforceBans={VeyloraPunishmentService.EnforceBans}, Keys={VeyloraGuardCrypto.Keys.Count}, Digests={VeyloraGuardCrypto.ExpectedDigests.Count}, Tracked={VeyloraGuardService.TrackedPlayersCount}, HwidBans={VeyloraGuardService.ActiveBanCacheCount}").ConfigureAwait(false);
+        await player.ShowBlueMessageAsync($"[VeyloraGuard Net] {connStats}").ConfigureAwait(false);
+    }
+}
+
+/// <summary>
+/// GM chat command to inspect recent security logs for a character: <c>/guardlog &lt;charName&gt;</c>.
+/// </summary>
+[Guid("B8E2C1A4-5F30-4E19-9D82-6A1B2C3D4E14")]
+[PlugIn]
+[Display(Name = "Veylora Guard Log Command", Description = "Shows recent VeyloraGuard security log entries for a character.")]
+[ChatCommandHelp(Command, CharacterStatus.GameMaster)]
+public sealed class VeyloraGuardLogChatCommandPlugIn : IChatCommandPlugIn
+{
+    private const string Command = "/guardlog";
+
+    /// <inheritdoc/>
+    public string Key => Command;
+
+    /// <inheritdoc/>
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+
+    /// <inheritdoc/>
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        var parts = command.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2)
+        {
+            await player.ShowBlueMessageAsync("Kullanim: /guardlog <karakterAdi>").ConfigureAwait(false);
+            return;
+        }
+
+        if (VeyloraGuardService.SecurityLogReader is not { } reader)
+        {
+            await player.ShowBlueMessageAsync("[VeyloraGuard] SecurityLogReader yapilandirilmamis.").ConfigureAwait(false);
+            return;
+        }
+
+        var charName = parts[1].Trim();
+        var entries = await reader(charName, 8, default).ConfigureAwait(false);
+        if (entries.Count == 0)
+        {
+            await player.ShowBlueMessageAsync($"[VeyloraGuard] '{charName}' icin guvenlik kaydi yok.").ConfigureAwait(false);
+            return;
+        }
+
+        foreach (var line in entries)
+        {
+            await player.ShowBlueMessageAsync(line).ConfigureAwait(false);
+        }
+    }
+}
+
+/// <summary>
+/// GM chat command to temporarily ban an account: <c>/tempban &lt;accountOrChar&gt; &lt;hours&gt; [reason]</c>.
+/// </summary>
+[Guid("B8E2C1A4-5F30-4E19-9D82-6A1B2C3D4E15")]
+[PlugIn]
+[Display(Name = "Veylora Temp Ban Command", Description = "Temporarily bans an account for the specified number of hours.")]
+[ChatCommandHelp(Command, CharacterStatus.GameMaster)]
+public sealed class VeyloraTempBanChatCommandPlugIn : IChatCommandPlugIn
+{
+    private const string Command = "/tempban";
+
+    /// <inheritdoc/>
+    public string Key => Command;
+
+    /// <inheritdoc/>
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+
+    /// <inheritdoc/>
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        var parts = command.Split(' ', 4, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 3 || !double.TryParse(parts[2], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var hours) || hours <= 0)
+        {
+            await player.ShowBlueMessageAsync("Kullanim: /tempban <hesapVeyaKarakter> <saat> [sebep]").ConfigureAwait(false);
+            return;
+        }
+
+        var target = parts[1].Trim();
+        var reason = parts.Length >= 4 ? parts[3].Trim() : "GM Temp Ban";
+        var accountName = target;
+        Player? onlineTarget = null;
+
+        if (player.GameContext is IGameServerContext serverContext)
+        {
+            await serverContext.ForEachPlayerAsync(p =>
+            {
+                if (p.SelectedCharacter?.Name.Equals(target, StringComparison.OrdinalIgnoreCase) == true
+                    || p.Account?.LoginName.Equals(target, StringComparison.OrdinalIgnoreCase) == true)
+                {
+                    onlineTarget = p;
+                }
+
+                return Task.CompletedTask;
+            }).ConfigureAwait(false);
+        }
+
+        if (onlineTarget?.Account is { } acc)
+        {
+            accountName = acc.LoginName;
+        }
+
+        var untilUtc = DateTime.UtcNow.AddHours(hours);
+        await VeyloraPunishmentService.BanAccountAsync(accountName, untilUtc, reason, player.SelectedCharacter?.Name ?? "GM").ConfigureAwait(false);
+        VeyloraGuardService.LogSecurityEvent(onlineTarget ?? player, "TEMP_BAN", "HIGH", $"Account {accountName} temp-banned until {untilUtc:u} by {player.Name}. Reason: {reason}");
+
+        if (onlineTarget is not null)
+        {
+            await onlineTarget.DisconnectAsync().ConfigureAwait(false);
+        }
+
+        await player.ShowBlueMessageAsync($"[VeyloraGuard] {accountName} hesabi {hours:0.##} saat banlandi (bitis: {untilUtc:u}).").ConfigureAwait(false);
+    }
+}
+
+/// <summary>
+/// GM chat command to lift an account ban: <c>/unban &lt;account&gt;</c>.
+/// </summary>
+[Guid("B8E2C1A4-5F30-4E19-9D82-6A1B2C3D4E16")]
+[PlugIn]
+[Display(Name = "Veylora Unban Command", Description = "Removes a temporary or permanent account ban and resets guard score.")]
+[ChatCommandHelp(Command, CharacterStatus.GameMaster)]
+public sealed class VeyloraUnbanChatCommandPlugIn : IChatCommandPlugIn
+{
+    private const string Command = "/unban";
+
+    /// <inheritdoc/>
+    public string Key => Command;
+
+    /// <inheritdoc/>
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+
+    /// <inheritdoc/>
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        var parts = command.Split(' ', 2, StringSplitOptions.RemoveEmptyEntries);
+        if (parts.Length < 2)
+        {
+            await player.ShowBlueMessageAsync("Kullanim: /unban <hesapAdi>").ConfigureAwait(false);
+            return;
+        }
+
+        var accountName = parts[1].Trim();
+        var removed = await VeyloraPunishmentService.UnbanAccountAsync(accountName).ConfigureAwait(false);
+        await player.ShowBlueMessageAsync(removed
+            ? $"[VeyloraGuard] Hesap bani kaldirildi: {accountName}"
+            : $"[VeyloraGuard] Hesap ban listesinde bulunamadi: {accountName}").ConfigureAwait(false);
+    }
+}

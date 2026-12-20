@@ -173,6 +173,7 @@ internal sealed class Program : IDisposable
         VeyloraJewelBankWiring.Configure();
         VeyloraSpotWiring.Configure();
         VeyloraBuffWiring.Configure();
+        VeyloraGuardWiring.Configure();
         this._serverHost = await this.CreateHostAsync(args).ConfigureAwait(false);
 
         var autoStart = _systemConfiguration?.AutoStart is true

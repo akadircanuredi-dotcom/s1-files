@@ -6,12 +6,15 @@ namespace MUnique.OpenMU.GameLogic.PlugIns;
 
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using System.Text;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
+using MUnique.OpenMU.Persistence;
 
 /// <summary>
 /// Central security, HWID, heartbeat, packet rate-limit, and anti-dupe service for Veylora MU.
@@ -27,10 +30,21 @@ public static class VeyloraGuardService
     private const int MaxPacketsPerSecond = 140;
     private const int CriticalEconomyMinIntervalMs = 120;
     private const int SafezoneAttackDisconnectStrikes = 5;
+    private const int MalformedDisconnectStrikes = 5;
+
+    /// <summary>
+    /// Maximum zen a character (inventory + vault) may hold before it is flagged.
+    /// </summary>
+    public const long MaxZen = 2_000_000_000L;
 
     private static readonly byte[] SerialMagic = [0xF3, 0xE2, 0x97, 0x93];
     private static readonly ConditionalWeakTable<Player, PlayerGuardState> PlayerStates = new();
     private static readonly ConcurrentDictionary<string, byte> ActiveBanCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<Player, byte> TrackedPlayers = new(ReferenceEqualityComparer.Instance);
+    private static readonly object TimerLock = new();
+    private static Timer? _periodicTimer;
+    private static int _periodicRunning;
+    private static int _auditTick;
 
     private static volatile bool _enforceClientGuard =
         string.Equals(Environment.GetEnvironmentVariable("VEYLORA_ENFORCE_CLIENT_GUARD"), "true", StringComparison.OrdinalIgnoreCase);
@@ -74,6 +88,32 @@ public static class VeyloraGuardService
     /// Gets or sets the delegate that resolves the most recent account and HWID for a character name.
     /// </summary>
     public static Func<string, CancellationToken, Task<(string? AccountName, string? Hwid)?>>? CharacterHwidLookup { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that reads recent security log lines for a character.
+    /// </summary>
+    public static Func<string, int, CancellationToken, Task<IReadOnlyList<string>>>? SecurityLogReader { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that returns network-layer connection guard statistics.
+    /// </summary>
+    public static Func<string>? ConnectionStatsProvider { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that records a malformed packet or flood event for an IP address.
+    /// </summary>
+    public static Action<string>? IpBadPacketRecorder { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that temporarily blocks an IP address at the listener.
+    /// </summary>
+    public static Action<string, TimeSpan, string>? IpBlocker { get; set; }
+
+    /// <summary>Gets the number of currently tracked connected players.</summary>
+    public static int TrackedPlayersCount => TrackedPlayers.Count;
+
+    /// <summary>Gets the number of HWIDs in the in-memory active ban cache.</summary>
+    public static int ActiveBanCacheCount => ActiveBanCache.Count;
 
     /// <summary>
     /// Result of packet rate-limit inspection.
@@ -136,12 +176,54 @@ public static class VeyloraGuardService
 
         /// <summary>Gets or sets consecutive safezone/incapacitated attack strikes.</summary>
         public int SafezoneAttackStrikes { get; set; }
+
+        /// <summary>Gets or sets the per-session nonce sent to the client.</summary>
+        public byte[]? SessionNonce { get; set; }
+
+        /// <summary>Gets or sets the UTC time the nonce was sent.</summary>
+        public DateTime? NonceSentUtc { get; set; }
+
+        /// <summary>Gets or sets the last accepted secure heartbeat counter.</summary>
+        public long LastSecureCounter { get; set; } = -1;
+
+        /// <summary>Gets or sets the UTC time of the last accepted secure heartbeat.</summary>
+        public DateTime? LastSecureHeartbeatUtc { get; set; }
+
+        /// <summary>Gets or sets the number of secure heartbeats arriving too fast.</summary>
+        public int FastHeartbeatStrikes { get; set; }
+
+        /// <summary>Gets or sets malformed/unknown packet strikes.</summary>
+        public int MalformedStrikes { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether the player is leaving (logout / disconnect window).</summary>
+        public bool IsLeaving { get; set; }
+
+        /// <summary>Gets the per-player economy lock which serializes trade, shop, mix, vault and item moves.</summary>
+        public SemaphoreSlim EconomyLock { get; } = new(1, 1);
     }
 
     /// <summary>
     /// Gets or creates guard state for a player.
     /// </summary>
     public static PlayerGuardState GetState(Player player) => PlayerStates.GetOrCreateValue(player);
+
+    /// <summary>
+    /// Gets the HWID of a player, if known.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <returns>The HWID.</returns>
+    public static string? GetHwid(Player player)
+    {
+        if (!PlayerStates.TryGetValue(player, out var st))
+        {
+            return null;
+        }
+
+        lock (st.SyncLock)
+        {
+            return st.Hwid;
+        }
+    }
 
     /// <summary>
     /// Parses a 16-byte Login ClientSerial sent by the client.
@@ -321,6 +403,17 @@ public static class VeyloraGuardService
             return !EnforceClientGuard;
         }
 
+        if (VeyloraGuardCrypto.IsKeyConfigured)
+        {
+            // The legacy token is forgeable (public salt); with a key configured only the HMAC heartbeat counts.
+            lock (state.SyncLock)
+            {
+                state.LastHeartbeatUtc ??= DateTime.UtcNow;
+            }
+
+            return true;
+        }
+
         uint expected = ComputeTokenForMeta(rawHwid, meta);
         if (token != expected)
         {
@@ -379,6 +472,12 @@ public static class VeyloraGuardService
             if (!state.HasValidClientSerial)
             {
                 return true;
+            }
+
+            if (VeyloraGuardCrypto.IsKeyConfigured)
+            {
+                var reference = state.LastSecureHeartbeatUtc ?? state.NonceSentUtc ?? state.ConnectedAtUtc;
+                return (now - reference).TotalSeconds > (state.LastSecureHeartbeatUtc is null ? 75 : 95);
             }
 
             if (state.LastHeartbeatUtc is null)
@@ -518,6 +617,431 @@ public static class VeyloraGuardService
                     // Ignore logging failures to protect server uptime.
                 }
             });
+        }
+    }
+
+    /// <summary>
+    /// Registers a player for periodic guard checks (heartbeat timeout, item uniqueness audit).
+    /// </summary>
+    /// <param name="player">The player.</param>
+    public static void Track(Player player)
+    {
+        TrackedPlayers[player] = 0;
+        EnsureTimer();
+    }
+
+    /// <summary>
+    /// Removes a player from periodic checks and marks it as leaving, so economy packets are rejected.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    public static void Untrack(Player player)
+    {
+        TrackedPlayers.TryRemove(player, out _);
+        MarkLeaving(player);
+    }
+
+    /// <summary>
+    /// Marks the player as being in the logout / disconnect window.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    public static void MarkLeaving(Player player)
+    {
+        if (PlayerStates.TryGetValue(player, out var st))
+        {
+            lock (st.SyncLock)
+            {
+                st.IsLeaving = true;
+            }
+        }
+    }
+
+    /// <summary>
+    /// Counts tracked, connected players using the given HWID.
+    /// </summary>
+    /// <param name="hwid">The HWID.</param>
+    /// <param name="except">Player to exclude.</param>
+    /// <returns>The count.</returns>
+    public static int CountPlayersWithHwid(string hwid, Player? except = null)
+    {
+        int count = 0;
+        foreach (var p in TrackedPlayers.Keys)
+        {
+            if (!ReferenceEquals(p, except) && p.IsConnected && string.Equals(GetHwid(p), hwid, StringComparison.Ordinal))
+            {
+                count++;
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Creates and stores a new session nonce for the player.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <returns>The nonce.</returns>
+    public static byte[] BeginSecureSession(Player player)
+    {
+        var nonce = VeyloraGuardCrypto.CreateNonce();
+        var st = GetState(player);
+        lock (st.SyncLock)
+        {
+            st.SessionNonce = nonce;
+            st.NonceSentUtc = DateTime.UtcNow;
+            st.LastSecureCounter = -1;
+            st.LastSecureHeartbeatUtc = null;
+            st.FastHeartbeatStrikes = 0;
+        }
+
+        return nonce;
+    }
+
+    /// <summary>
+    /// Result of a secure heartbeat verification.
+    /// </summary>
+    public enum SecureHeartbeatResult
+    {
+        /// <summary>Valid.</summary>
+        Ok = 0,
+
+        /// <summary>Guard not configured or no session; ignored.</summary>
+        Ignored = 1,
+
+        /// <summary>Malformed packet.</summary>
+        Malformed = 2,
+
+        /// <summary>MAC did not verify with any key.</summary>
+        ForgedMac = 3,
+
+        /// <summary>Counter replayed or not increasing.</summary>
+        Replay = 4,
+
+        /// <summary>Heartbeats arrive faster than allowed.</summary>
+        TooFast = 5,
+
+        /// <summary>Files digest not in manifest.</summary>
+        FileMismatch = 6,
+
+        /// <summary>Client reported a detection flag.</summary>
+        ClientDetection = 7,
+    }
+
+    /// <summary>
+    /// Verifies a secure heartbeat payload (<c>counter[4] flags[1] digest[32] mac[16]</c>) without side effects other than guard state.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="payload">The payload after the 4-byte header.</param>
+    /// <param name="nowUtc">The current time.</param>
+    /// <returns>The result.</returns>
+    public static SecureHeartbeatResult VerifySecureHeartbeat(Player player, ReadOnlySpan<byte> payload, DateTime nowUtc)
+    {
+        if (!VeyloraGuardCrypto.IsKeyConfigured)
+        {
+            return SecureHeartbeatResult.Ignored;
+        }
+
+        if (payload.Length < VeyloraGuardCrypto.HeartbeatPacketLength - 4)
+        {
+            return SecureHeartbeatResult.Malformed;
+        }
+
+        var st = GetState(player);
+        byte[]? nonce;
+        byte[]? hwid;
+        lock (st.SyncLock)
+        {
+            nonce = st.SessionNonce;
+            hwid = st.RawHwidBytes;
+        }
+
+        if (nonce is null || hwid is null || hwid.Length != 12)
+        {
+            return SecureHeartbeatResult.Ignored;
+        }
+
+        uint counter = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(payload);
+        byte flags = payload[4];
+        var digest = payload.Slice(5, VeyloraGuardCrypto.DigestLength);
+        var mac = payload.Slice(5 + VeyloraGuardCrypto.DigestLength, VeyloraGuardCrypto.MacLength);
+        if (!VeyloraGuardCrypto.TryVerify(nonce, hwid, counter, flags, digest, mac, out _))
+        {
+            return SecureHeartbeatResult.ForgedMac;
+        }
+
+        lock (st.SyncLock)
+        {
+            if (counter <= st.LastSecureCounter)
+            {
+                return SecureHeartbeatResult.Replay;
+            }
+
+            // Sliding timing window: client sends every ~20 s; anything below 5 s repeatedly is scripted.
+            if (st.LastSecureHeartbeatUtc is { } last && (nowUtc - last).TotalSeconds < 5)
+            {
+                st.FastHeartbeatStrikes++;
+                if (st.FastHeartbeatStrikes >= 3)
+                {
+                    return SecureHeartbeatResult.TooFast;
+                }
+            }
+            else if (st.FastHeartbeatStrikes > 0)
+            {
+                st.FastHeartbeatStrikes--;
+            }
+
+            st.LastSecureCounter = counter;
+            st.LastSecureHeartbeatUtc = nowUtc;
+            st.LastHeartbeatUtc = nowUtc;
+        }
+
+        var f = (VeyloraGuardCrypto.ClientFlags)flags;
+        if (!f.HasFlag(VeyloraGuardCrypto.ClientFlags.FilesOk) || !VeyloraGuardCrypto.IsDigestAccepted(digest))
+        {
+            return SecureHeartbeatResult.FileMismatch;
+        }
+
+        if ((f & ~VeyloraGuardCrypto.ClientFlags.FilesOk) != 0)
+        {
+            return SecureHeartbeatResult.ClientDetection;
+        }
+
+        return SecureHeartbeatResult.Ok;
+    }
+
+    /// <summary>
+    /// Records a malformed / unknown packet strike; returns <c>true</c> if the client should be disconnected.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="details">The details.</param>
+    /// <returns><c>true</c> to disconnect.</returns>
+    public static bool RecordMalformedPacket(Player player, string details)
+    {
+        if ((player as IHasIpAddress)?.IpAddress is { Length: > 0 } ip)
+        {
+            IpBadPacketRecorder?.Invoke(ip);
+        }
+
+        var st = GetState(player);
+        int strikes;
+        lock (st.SyncLock)
+        {
+            strikes = ++st.MalformedStrikes;
+        }
+
+        if (strikes == 1 || strikes % 10 == 0)
+        {
+            LogSecurityEvent(player, "MALFORMED_PACKET", "WARN", $"{details} (strike {strikes}).");
+        }
+
+        return strikes >= MalformedDisconnectStrikes;
+    }
+
+    /// <summary>
+    /// Notifies the network-layer guard of a flood or malformed-packet event for the player's IP.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="blockDuration">If specified, blocks the IP immediately for this duration.</param>
+    /// <param name="reason">The reason.</param>
+    public static void NotifyIpAbuse(Player player, TimeSpan? blockDuration = null, string reason = "abuse")
+    {
+        if ((player as IHasIpAddress)?.IpAddress is not { Length: > 0 } ip)
+        {
+            return;
+        }
+
+        if (blockDuration is { } duration)
+        {
+            IpBlocker?.Invoke(ip, duration, reason);
+        }
+        else
+        {
+            IpBadPacketRecorder?.Invoke(ip);
+        }
+    }
+
+    /// <summary>
+    /// Determines whether a packet is an economy-relevant action which must be serialized and is blocked while leaving.
+    /// </summary>
+    /// <param name="packet">The packet.</param>
+    /// <returns><c>true</c> if economy relevant.</returns>
+    public static bool IsEconomyPacket(ReadOnlySpan<byte> packet)
+    {
+        if (packet.Length < 3)
+        {
+            return false;
+        }
+
+        var headerType = packet[0];
+        byte code = (headerType is 0xC1 or 0xC3) ? packet[2] : (packet.Length >= 4 ? packet[3] : (byte)0);
+        if (IsCriticalEconomyPacket(code, packet, headerType))
+        {
+            return true;
+        }
+
+        // 0x22 pickup, 0x23 drop, 0x24 item move (inventory/vault/trade/shop/chaos), 0x26 consume, 0x32 npc buy, 0x33 npc sell,
+        // 0x34 repair, 0x36 trade request, 0x3A trade money, 0x81 vault money, 0x3F personal shop.
+        return code is 0x22 or 0x23 or 0x24 or 0x26 or 0x32 or 0x33 or 0x34 or 0x3A or 0x81 or 0x3F;
+    }
+
+    /// <summary>
+    /// Returns <c>true</c> if the player is currently in the leaving window.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <returns><c>true</c> if leaving.</returns>
+    public static bool IsLeaving(Player player)
+    {
+        if (!PlayerStates.TryGetValue(player, out var st))
+        {
+            return false;
+        }
+
+        lock (st.SyncLock)
+        {
+            return st.IsLeaving;
+        }
+    }
+
+    /// <summary>
+    /// Audits all tracked players: the same persistent item id in two places is logged as CRITICAL and both holders
+    /// are disconnected (quarantine); zen above <see cref="MaxZen"/> is reported for GM review.
+    /// </summary>
+    /// <returns>The number of duplicates found.</returns>
+    public static async ValueTask<int> AuditItemUniquenessAsync()
+    {
+        var owners = new Dictionary<Guid, Player>();
+        var offenders = new HashSet<Player>();
+        int duplicates = 0;
+        foreach (var p in TrackedPlayers.Keys.ToList())
+        {
+            if (!p.IsConnected || p.SelectedCharacter is null)
+            {
+                continue;
+            }
+
+            try
+            {
+                var seenLocal = new Dictionary<Guid, DataModel.Entities.Item>();
+                var items = new List<DataModel.Entities.Item>();
+                if (p.Inventory is { } inv)
+                {
+                    items.AddRange(inv.Items);
+                }
+
+                if (p.Vault is { } vault)
+                {
+                    items.AddRange(vault.Items);
+                }
+
+                if (p.ShopStorage is { } shop)
+                {
+                    items.AddRange(shop.Items);
+                }
+
+                foreach (var item in items)
+                {
+                    var id = item.GetId();
+                    if (id == Guid.Empty)
+                    {
+                        continue;
+                    }
+
+                    if (seenLocal.TryGetValue(id, out var existingLocal))
+                    {
+                        if (!ReferenceEquals(existingLocal, item))
+                        {
+                            duplicates++;
+                            offenders.Add(p);
+                            LogSecurityEvent(p, "ITEM_DUPE", "CRITICAL", $"Duplicate persistent item id={id} ({item.Definition?.Name}) found in two distinct instances on {p.SelectedCharacter?.Name}.");
+                        }
+
+                        continue;
+                    }
+
+                    seenLocal[id] = item;
+
+                    if (owners.TryGetValue(id, out var other) && !ReferenceEquals(other, p))
+                    {
+                        duplicates++;
+                        offenders.Add(p);
+                        offenders.Add(other);
+                        LogSecurityEvent(p, "ITEM_DUPE", "CRITICAL", $"Item {item.Definition?.Name} id={id} also held by {other.SelectedCharacter?.Name}.");
+                    }
+                    else
+                    {
+                        owners[id] = p;
+                    }
+                }
+
+                var invMoney = p.Money;
+                var vaultMoney = p.Vault?.ItemStorage.Money ?? 0;
+                if (invMoney > MaxZen || vaultMoney > MaxZen)
+                {
+                    LogSecurityEvent(p, "ZEN_OVERFLOW", "HIGH", $"Zen exceeds cap {MaxZen}: inv={invMoney}, vault={vaultMoney}.");
+                }
+            }
+            catch (Exception ex)
+            {
+                p.Logger.LogDebug(ex, "Item uniqueness audit failed for player.");
+            }
+        }
+
+        foreach (var o in offenders)
+        {
+            await VeyloraPunishmentService.ReportAsync(o, "ITEM_DUPE", "Duplicate persistent item instance (quarantine).").ConfigureAwait(false);
+        }
+
+        return duplicates;
+    }
+
+    private static void EnsureTimer()
+    {
+        if (_periodicTimer is not null)
+        {
+            return;
+        }
+
+        lock (TimerLock)
+        {
+            _periodicTimer ??= new Timer(_ => _ = RunPeriodicChecksAsync(), null, TimeSpan.FromSeconds(15), TimeSpan.FromSeconds(15));
+        }
+    }
+
+    private static async Task RunPeriodicChecksAsync()
+    {
+        if (Interlocked.Exchange(ref _periodicRunning, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            foreach (var p in TrackedPlayers.Keys.ToList())
+            {
+                if (!p.IsConnected)
+                {
+                    TrackedPlayers.TryRemove(p, out _);
+                    continue;
+                }
+
+                if (IsHeartbeatTimedOut(p))
+                {
+                    await VeyloraPunishmentService.ReportAsync(p, "HEARTBEAT_TIMEOUT", "No valid heartbeat within window; disconnecting.").ConfigureAwait(false);
+                    await p.DisconnectAsync().ConfigureAwait(false);
+                }
+            }
+
+            if (++_auditTick % 4 == 0)
+            {
+                await AuditItemUniquenessAsync().ConfigureAwait(false);
+            }
+        }
+        catch
+        {
+            // keep timer alive
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _periodicRunning, 0);
         }
     }
 

@@ -37,6 +37,7 @@ internal class VeyloraGuardChecksumHandlerPlugIn : IPacketHandlerPlugIn
         ChecksumResponseRef message = packet.Span;
         if (!VeyloraGuardService.ValidateAndRecordHeartbeat(player, message.Checksum))
         {
+            await VeyloraPunishmentService.ReportAsync(player, "HEARTBEAT_FAIL", $"Legacy heartbeat rejected (0x{message.Checksum:X8}).").ConfigureAwait(false);
             await player.DisconnectAsync().ConfigureAwait(false);
         }
     }

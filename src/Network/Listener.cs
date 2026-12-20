@@ -138,26 +138,62 @@ public class Listener
                 this._clientListener.BeginAcceptSocket(this.OnAccept, null);
             }
 
-            ClientAcceptingEventArgs? cancel = null;
-            if (this.ClientAccepting is { } clientAccepting)
+            if (!VeyloraConnectionGuard.TryAcquire(socket.RemoteEndPoint, out var clientIp, out var rejectReason))
             {
-                cancel = new ClientAcceptingEventArgs(socket);
-                await clientAccepting.Invoke(cancel).ConfigureAwait(false);
+                this._logger.LogDebug("Rejected connection from {RemoteEndPoint}: {Reason}", socket.RemoteEndPoint, rejectReason);
+                socket.Dispose();
+                return;
             }
 
-            if (cancel is null || !cancel.Cancel)
+            var released = 0;
+            void ReleaseSlot()
             {
-                socket.NoDelay = true; // todo: option?
-                var connection = this.CreateConnection(socket);
-
-                if (this.ClientAccepted is { } clientAccepted)
+                if (System.Threading.Interlocked.Exchange(ref released, 1) == 0)
                 {
-                    await clientAccepted.Invoke(new ClientAcceptedEventArgs(connection)).ConfigureAwait(false);
+                    VeyloraConnectionGuard.Release(clientIp);
                 }
             }
-            else
+
+            try
             {
+                ClientAcceptingEventArgs? cancel = null;
+                if (this.ClientAccepting is { } clientAccepting)
+                {
+                    cancel = new ClientAcceptingEventArgs(socket);
+                    await clientAccepting.Invoke(cancel).ConfigureAwait(false);
+                }
+
+                if (cancel is null || !cancel.Cancel)
+                {
+                    socket.NoDelay = true; // todo: option?
+                    var connection = this.CreateConnection(socket);
+                    connection.Disconnected += () =>
+                    {
+                        ReleaseSlot();
+                        return ValueTask.CompletedTask;
+                    };
+
+                    if (this.ClientAccepted is { } clientAccepted)
+                    {
+                        await clientAccepted.Invoke(new ClientAcceptedEventArgs(connection)).ConfigureAwait(false);
+                    }
+
+                    if (!connection.Connected)
+                    {
+                        ReleaseSlot();
+                    }
+                }
+                else
+                {
+                    ReleaseSlot();
+                    socket.Dispose();
+                }
+            }
+            catch
+            {
+                ReleaseSlot();
                 socket.Dispose();
+                throw;
             }
         }
         catch (Exception ex)
