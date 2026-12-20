@@ -151,12 +151,15 @@ public class TalkNpcAction
             case NpcWindow.ChaosMachine:
             case NpcWindow.RemoveJohOption:
             default:
-                await TryShowNpcWindowAsync(session).ConfigureAwait(false);
                 if (session.Npc.Definition is { NpcWindow: NpcWindow.NpcDialog, Buffs.Count: > 0 })
                 {
                     await new Quests.NpcBuffRequestAction().RequestBuffAsync(session.Player).ConfigureAwait(false);
+                    session.Player.OpenedNpc = null;
+                    await session.Player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+                    break;
                 }
 
+                await TryShowNpcWindowAsync(session).ConfigureAwait(false);
                 break;
         }
     }
