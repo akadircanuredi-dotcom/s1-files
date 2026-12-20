@@ -55,6 +55,17 @@ public class PlayerKillerStatePlugIn : IAttackableGotKilledPlugIn
             return true;
         }
 
+        if (killer.CurrentMap?.Definition.Number == 0
+            && killer.Position.X is >= 139 and <= 142
+            && killer.Position.Y is >= 126 and <= 129
+            && killedPlayer.CurrentMap?.Definition.Number == 0
+            && killedPlayer.Position.X is >= 139 and <= 142
+            && killedPlayer.Position.Y is >= 126 and <= 129)
+        {
+            // Lorencia central PvP Ring is PK-free.
+            return true;
+        }
+
         if (killedPlayer.SelectedCharacter is not { } killedCharacter)
         {
             // The character already left the game, so there is nothing to judge.

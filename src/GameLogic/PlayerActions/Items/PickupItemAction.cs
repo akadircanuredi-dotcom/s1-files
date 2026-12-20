@@ -1,4 +1,4 @@
-﻿// <copyright file="PickupItemAction.cs" company="MUnique">
+// <copyright file="PickupItemAction.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -74,6 +74,7 @@ public class PickupItemAction
                 break;
             case DroppedItem droppedItem:
                 {
+                    var pickedQuantity = Math.Max(1, (int)droppedItem.Item.Durability);
                     var (success, stackTarget) = await TryPickupItemAsync(player, droppedItem).ConfigureAwait(false);
                     if (success)
                     {
@@ -81,10 +82,19 @@ public class PickupItemAction
                         {
                             await player.InvokeViewPlugInAsync<IItemPickUpFailedPlugIn>(p => p.ItemPickUpFailedAsync(ItemPickFailReason.ItemStacked)).ConfigureAwait(false);
                             await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(stackTarget, false)).ConfigureAwait(false);
+                            if (player.Account is { IsBot: false })
+                            {
+                                await PlugIns.VeyloraJewelBankService.TryAutoDepositPickedItemAsync(player, stackTarget, pickedQuantity).ConfigureAwait(false);
+                            }
                         }
                         else
                         {
                             await player.InvokeViewPlugInAsync<IItemAppearPlugIn>(p => p.ItemAppearAsync(droppedItem.Item)).ConfigureAwait(false);
+                            if (player.Account is { IsBot: false })
+                            {
+                                var pickedInventoryItem = player.Inventory?.GetItem(droppedItem.Item.ItemSlot) ?? droppedItem.Item;
+                                await PlugIns.VeyloraJewelBankService.TryAutoDepositPickedItemAsync(player, pickedInventoryItem).ConfigureAwait(false);
+                            }
                         }
                     }
                     else

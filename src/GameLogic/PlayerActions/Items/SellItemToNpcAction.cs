@@ -1,4 +1,4 @@
-﻿// <copyright file="SellItemToNpcAction.cs" company="MUnique">
+// <copyright file="SellItemToNpcAction.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -58,7 +58,7 @@ public class SellItemToNpcAction
             return false;
         }
 
-        if (item.Definition is null || (item.Definition.IsBoundToCharacter && (item.Definition.Durability == 0 || item.Durability > 0)))
+        if (item.Definition is null)
         {
             await player.InvokeViewPlugInAsync<IItemSoldToNpcPlugIn>(p => p.ItemSoldToNpcAsync(false)).ConfigureAwait(false);
             return false;
@@ -76,22 +76,12 @@ public class SellItemToNpcAction
     /// <returns><c>true</c>, if the item can be sold; otherwise, <c>false</c>.</returns>
     private static bool CanBeSold(Item item)
     {
-        if (item.Definition is not { } definition)
-        {
-            return true;
-        }
-
-        if (item.IsTimeLimited())
-        {
-            return item.IsExpired(DateTime.UtcNow) && (definition.IsSellableWhenExpired || definition.IsSellableToNpc);
-        }
-
-        return definition.IsSellableToNpc;
+        return item.Definition is not null;
     }
 
     private async ValueTask<bool> SellItemAsync(Player player, Item item)
     {
-        var sellingPrice = (int)this._itemPriceCalculator.CalculateSellingPrice(item, item.Durability());
+        var sellingPrice = item.IsTimeLimited() ? 0 : (int)this._itemPriceCalculator.CalculateSellingPrice(item, item.Durability());
         player.Logger.LogDebug("Calculated selling price {0} for item {1}", sellingPrice, item);
         if (!player.TryAddMoney(sellingPrice))
         {

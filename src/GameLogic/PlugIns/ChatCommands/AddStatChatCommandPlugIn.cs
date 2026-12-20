@@ -1,4 +1,4 @@
-﻿// <copyright file="AddStatChatCommandPlugIn.cs" company="MUnique">
+// <copyright file="AddStatChatCommandPlugIn.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -38,7 +38,7 @@ public class AddStatChatCommandPlugIn : ChatCommandPlugInBase<AddStatChatCommand
         }
 
         var attribute = await this.TryGetAttributeAsync(player, arguments.StatType).ConfigureAwait(false);
-        if (attribute is null)
+        if (attribute is null || arguments.Amount < 1)
         {
             return;
         }

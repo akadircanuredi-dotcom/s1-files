@@ -566,7 +566,8 @@ public sealed class Party : AsyncDisposable
         {
             this._distributionList.AddRange(
                 this._partyMembers.OfType<Player>()
-                    .Where(p => p.Attributes is { }
+                    .Where(p => p is not PlugIns.Bodyguard.IVeyloraBodyguard
+                                && p.Attributes is { }
                                 && (p == killer || killer.Observers.Contains(p))));
         }
 
@@ -600,7 +601,7 @@ public sealed class Party : AsyncDisposable
             try
             {
                 using var l = await player.ObserverLock.ReaderLockAsync().ConfigureAwait(false);
-                attributes[Stats.NearbyPartyMemberCount] = this._partyMembers.Count(player.Observers.Contains);
+                attributes[Stats.NearbyPartyMemberCount] = this._partyMembers.Count(m => m is not PlugIns.Bodyguard.IVeyloraBodyguard && player.Observers.Contains(m));
             }
             catch (Exception ex)
             {

@@ -1,4 +1,4 @@
-﻿// <copyright file="MoveItemAction.cs" company="MUnique">
+// <copyright file="MoveItemAction.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -374,6 +374,18 @@ public class MoveItemAction
                     // Attempting to equip a two-handed item to the left hand slot when a shield is in the right hand slot,
                     // or trying to equip a one-handed weapon or shield to the right hand slot when a two-handed item is in the left hand slot.
                     return Movement.None;
+                }
+
+                if (item.IsTransformationRing()
+                    && (toSlot == InventoryConstants.Ring1Slot || toSlot == InventoryConstants.Ring2Slot))
+                {
+                    var otherRingSlot = toSlot == InventoryConstants.Ring1Slot
+                        ? InventoryConstants.Ring2Slot
+                        : InventoryConstants.Ring1Slot;
+                    if (storage.GetItem(otherRingSlot) is { } otherRing && otherRing != item && otherRing.IsTransformationRing())
+                    {
+                        return Movement.None;
+                    }
                 }
 
                 return Movement.Normal;

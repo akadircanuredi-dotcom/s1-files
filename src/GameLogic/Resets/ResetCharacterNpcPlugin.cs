@@ -1,12 +1,14 @@
-﻿// <copyright file="ResetCharacterNpcPlugin.cs" company="MUnique">
+// <copyright file="ResetCharacterNpcPlugin.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
 namespace MUnique.OpenMU.GameLogic.Resets;
 
 using System.Runtime.InteropServices;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
@@ -29,6 +31,15 @@ public class ResetCharacterNpcPlugin : NpcTalkPlugInBase
     protected override async ValueTask PlayerTalksToConfiguredNpcAsync(Player player, NonPlayerCharacter npc, NpcTalkEventArgs eventArgs)
     {
         eventArgs.HasBeenHandled = true;
+        if (player.Attributes is { } attributes && (int)attributes[Stats.Resets] >= 70)
+        {
+            player.OpenedNpc = null;
+            await player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+            var grandReset = new VeyloraGrandResetChatCommandPlugIn();
+            await grandReset.HandleCommandAsync(player, "/grandreset").ConfigureAwait(false);
+            return;
+        }
+
         var resetAction = new ResetCharacterAction(player, npc);
         await resetAction.ResetCharacterAsync().ConfigureAwait(false);
     }

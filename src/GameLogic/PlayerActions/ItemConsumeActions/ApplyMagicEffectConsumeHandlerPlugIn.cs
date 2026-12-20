@@ -1,4 +1,4 @@
-﻿// <copyright file="ApplyMagicEffectConsumeHandlerPlugIn.cs" company="MUnique">
+// <copyright file="ApplyMagicEffectConsumeHandlerPlugIn.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -6,6 +6,9 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.Interfaces;
 
 /// <summary>
 /// <see cref="IItemConsumeHandlerPlugIn"/> for <see cref="Item"/>s which have a defined <see cref="ItemDefinition.ConsumeEffect"/>.
@@ -41,10 +44,22 @@ public class ApplyMagicEffectConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
     /// </returns>
     protected async ValueTask<bool> ConsumeItemCoreAsync(Player player, Item item, Item? targetItem, FruitUsage fruitUsage, MagicEffectDefinition effectDefinition)
     {
+        if (item.IsTimeLimited() && !item.IsExpired(DateTime.UtcNow) && VeyloraInventorySealPlugIn.IsValidInventorySeal(item))
+        {
+            // Activate timed Seal directly in top buff bar and consume it from inventory (#89).
+            await VeyloraInventorySealPlugIn.EnsureTimedInventorySealActiveAsync(player, item).ConfigureAwait(false);
+            return true;
+        }
+
         if (!effectDefinition.PowerUpDefinitions.Any()
             || effectDefinition.Duration?.ConstantValue.Value is not { } durationInSeconds)
         {
             return false;
+        }
+
+        if (item.IsTimeLimited() && item.ExpiresAt is { } expiresAt)
+        {
+            durationInSeconds = (float)Math.Max(60.0, (expiresAt - DateTime.UtcNow).TotalSeconds);
         }
 
         if (player.MagicEffectList.TryGetActiveEffectOfSubType(effectDefinition.SubType) is { } existingEffect)

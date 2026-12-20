@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.Party;
 using System.ComponentModel;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.GameLogic.Views.Party;
 
 /// <summary>
@@ -29,6 +30,12 @@ public class PartyRequestAction
 
         if (await IsPartyDeniedAsync(player, toRequest).ConfigureAwait(false))
         {
+            return;
+        }
+
+        if (VeyloraRequestModeChatCommandPlugIn.GetMode(toRequest) == VeyloraRequestMode.Off)
+        {
+            await player.ShowBlueMessageAsync($"{toRequest.Name}: /re off").ConfigureAwait(false);
             return;
         }
 
@@ -115,6 +122,12 @@ public class PartyRequestAction
             return;
         }
 
+        if (VeyloraRequestModeChatCommandPlugIn.GetMode(invitation.Recipient) == VeyloraRequestMode.Auto)
+        {
+            await new PartyResponseAction().HandleResponseAsync(invitation.Recipient, true).ConfigureAwait(false);
+            return;
+        }
+
         if (await PartyRequestHandler.TryAutoAcceptPartyRequestAsync(invitation.Recipient, invitation.Requester).ConfigureAwait(false))
         {
             return;
@@ -131,8 +144,18 @@ public class PartyRequestAction
     private static async ValueTask<bool> TryAutoAcceptIntoExistingPartyAsync(Player requester, Player target)
     {
         var isBot = target.Account?.IsBot == true;
-        return target.Party != null
-            && (isBot || Equals(target.Party.PartyMaster, target))
-            && await PartyRequestHandler.TryAutoAcceptPartyRequestAsync(target, requester).ConfigureAwait(false);
+        if (target.Party is null || (!isBot && !Equals(target.Party.PartyMaster, target)))
+        {
+            return false;
+        }
+
+        if (await PartyRequestHandler.TryAutoAcceptPartyRequestAsync(target, requester).ConfigureAwait(false))
+        {
+            return true;
+        }
+
+        return requester.Party is null
+            && VeyloraRequestModeChatCommandPlugIn.GetMode(target) == VeyloraRequestMode.Auto
+            && await target.Party.AddAsync(requester).ConfigureAwait(false);
     }
 }
