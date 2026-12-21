@@ -176,7 +176,7 @@ public static class VeyloraValidationService
         var state = VeyloraGuardService.GetState(player);
         lock (state.SyncLock)
         {
-            var startPoint = span[0].From;
+            var startPoint = steps.Span[0].From;
             if (!player.IsTeleporting && nowUtc > state.AuthorizedTeleportUntilUtc)
             {
                 var startJumpDist = startPoint.EuclideanDistanceTo(player.Position);
