@@ -229,6 +229,7 @@ public class VeyloraInventorySealPlugIn : IPeriodicTaskPlugIn, IPlayerStateChang
         var effect = new MagicEffect(TimeSpan.FromSeconds(durationSeconds), effectDef, boosts!);
         await player.MagicEffectList.AddEffectAsync(effect).ConfigureAwait(false);
         appliedByUs[effectDef.SubType] = effect;
+        VeyloraReconnectStatePlugIn.CapturePlayerState(player);
         return true;
     }
 

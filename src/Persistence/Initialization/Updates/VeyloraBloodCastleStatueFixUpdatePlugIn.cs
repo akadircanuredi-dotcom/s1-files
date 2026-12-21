@@ -45,40 +45,9 @@ public class VeyloraBloodCastleStatueFixUpdatePlugIn : UpdatePlugInBase
     /// <inheritdoc />
     protected override ValueTask ApplyAsync(IContext context, GameConfiguration gameConfiguration)
     {
-        var statueDef = gameConfiguration.Monsters.FirstOrDefault(m => m.Number == 132);
-        if (statueDef is null)
-        {
-            return ValueTask.CompletedTask;
-        }
-
-        // Season 1 Blood Castle 1-7 are map numbers 11-17
-        (short MapNumber, int CastleLevel)[] maps =
-        [
-            (11, 1), (12, 2), (13, 3), (14, 4), (15, 5), (16, 6), (17, 7),
-        ];
-
-        foreach (var (mapNum, bcLevel) in maps)
-        {
-            var map = gameConfiguration.Maps.FirstOrDefault(m => m.Number == mapNum);
-            if (map is null || map.MonsterSpawns.Any(s => s.MonsterDefinition?.Number == 132))
-            {
-                continue;
-            }
-
-            var spawn = context.CreateNew<MonsterSpawnArea>();
-            spawn.GameMap = map;
-            spawn.MonsterDefinition = statueDef;
-            spawn.Quantity = 1;
-            spawn.X1 = 14;
-            spawn.Y1 = 95;
-            spawn.X2 = 14;
-            spawn.Y2 = 95;
-            spawn.Direction = Direction.SouthWest;
-            spawn.SpawnTrigger = SpawnTrigger.OnceAtEventStart;
-            spawn.MaximumHealthOverride = BloodCastleBase.CrystalStatueHealthPerLevel[bcLevel];
-            map.MonsterSpawns.Add(spawn);
-        }
-
+        // No-op: Statue of Saint (132) is already spawned once via MiniGameChangeEvent Index 3
+        // (Statue Spawn Event, SpawnTrigger.OnceAtWaveStart) after Spirit Sorcerers are defeated.
+        // Adding a second OnceAtEventStart spawn caused two statues at (14, 95) (Bug #20).
         return ValueTask.CompletedTask;
     }
 }

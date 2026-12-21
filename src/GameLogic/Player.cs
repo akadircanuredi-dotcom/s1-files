@@ -1330,6 +1330,8 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         this.ClearOpenedNpc();
         this.ClearPartyInvitation();
 
+        PlugIns.VeyloraReconnectStatePlugIn.CapturePlayerState(this);
+
         await this.SetSelectedCharacterAsync(null).ConfigureAwait(false);
 
         // The client may stop to report that it's alive when it leaves the world, see ReportAlive.

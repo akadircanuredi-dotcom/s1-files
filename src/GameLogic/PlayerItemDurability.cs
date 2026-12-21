@@ -74,6 +74,14 @@ internal sealed class PlayerItemDurability
     /// <returns>A task representing the asynchronous operation.</returns>
     public async ValueTask DecreaseItemDurabilityAsync(Item item, double decrement)
     {
+        if (item.ItemSlot == InventoryConstants.PetSlot
+            && (item.IsTimeLimited() || item.Definition is { Group: 13, Number: 64 or 65 or 67 or 80 or 106 or 123 }))
+        {
+            // Timed / CashShop pets (Demon, Guardian Spirit, Rudolf, Panda, Unicorn, Skeleton)
+            // expire by time rather than losing durability.
+            return;
+        }
+
         if (this._player.Attributes?[Stats.ItemDurabilityProtection] > 0
             && item.ItemSlot != InventoryConstants.PetSlot
             && !item.IsTrainablePet())
