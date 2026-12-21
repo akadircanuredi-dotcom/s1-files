@@ -253,15 +253,15 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
                     var inHandshakeGrace = (DateTime.UtcNow - VeyloraGuardService.GetState(this).ConnectedAtUtc).TotalSeconds < 3.0;
                     if (cryptoSession.Mode == VeyloraPacketCryptoMode.Required)
                     {
-                        // Allow pre-handshake ClientLive ping (0x0E) during the initial 3s grace window while X25519 finishes.
-                        if (!(inHandshakeGrace && packetCode == 0x0E))
+                        // Allow pre-handshake ClientLive ping (0x0E) and initial Checksum (0x03) during the 3s grace window while X25519 finishes.
+                        if (!(inHandshakeGrace && packetCode is 0x0E or 0x03))
                         {
                             await VeyloraPunishmentService.ReportAsync(this, "FORGED_CRYPTO", $"Unencrypted packet 0x{packetCode:X2} rejected while VEYLORA_PACKET_CRYPTO=required.").ConfigureAwait(false);
                             await this.DisconnectAsync().ConfigureAwait(false);
                             return;
                         }
                     }
-                    else if (!(inHandshakeGrace && packetCode == 0x0E) && cryptoSession.MarkLegacyLoggedOnce())
+                    else if (!(inHandshakeGrace && packetCode is 0x0E or 0x03) && cryptoSession.MarkLegacyLoggedOnce())
                     {
                         VeyloraGuardService.LogSecurityEvent(this, "PACKET_CRYPTO_LEGACY", "INFO", $"Client connected without VLP1 packet encryption (optional mode, firstCode=0x{packetCode:X2}).");
                     }
