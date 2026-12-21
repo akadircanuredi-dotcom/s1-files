@@ -32,7 +32,7 @@ public class CraftingDialogBackupInventoryTests
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         var inventory = InventoryOf(player).ItemStorage;
-        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc()).ConfigureAwait(false);
+        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc(player)).ConfigureAwait(false);
         await new CloseNpcDialogAction().CloseNpcDialogAsync(player).ConfigureAwait(false);
 
         var loot = CreateItem();
@@ -59,7 +59,7 @@ public class CraftingDialogBackupInventoryTests
         var inventory = InventoryOf(player).ItemStorage;
         var ingredient = CreateItem();
         Assert.That(await InventoryOf(player).AddItemAsync(ingredient).ConfigureAwait(false), Is.True);
-        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc()).ConfigureAwait(false);
+        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc(player)).ConfigureAwait(false);
         await PutIntoTheMachineAsync(player, ingredient).ConfigureAwait(false);
         await new CloseNpcDialogAction().CloseNpcDialogAsync(player).ConfigureAwait(false);
 
@@ -80,7 +80,7 @@ public class CraftingDialogBackupInventoryTests
         var ingredient = CreateItem();
         Assert.That(await InventoryOf(player).AddItemAsync(ingredient).ConfigureAwait(false), Is.True);
         var ingredientSlot = ingredient.ItemSlot;
-        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc()).ConfigureAwait(false);
+        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc(player)).ConfigureAwait(false);
         await PutIntoTheMachineAsync(player, ingredient).ConfigureAwait(false);
         Assert.That(player.BackupInventory, Is.Not.Null);
 
@@ -105,7 +105,7 @@ public class CraftingDialogBackupInventoryTests
         var inventory = InventoryOf(player).ItemStorage;
         var ingredient = CreateItem();
         Assert.That(await InventoryOf(player).AddItemAsync(ingredient).ConfigureAwait(false), Is.True);
-        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc()).ConfigureAwait(false);
+        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc(player)).ConfigureAwait(false);
         await PutIntoTheMachineAsync(player, ingredient).ConfigureAwait(false);
 
         await new CloseNpcDialogAction().CloseNpcDialogAsync(player).ConfigureAwait(false);
@@ -130,7 +130,7 @@ public class CraftingDialogBackupInventoryTests
         var inventory = InventoryOf(player);
         var ingredient = CreateItem();
         Assert.That(await inventory.AddItemAsync(ingredient).ConfigureAwait(false), Is.True);
-        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc()).ConfigureAwait(false);
+        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc(player)).ConfigureAwait(false);
         await PutIntoTheMachineAsync(player, ingredient).ConfigureAwait(false);
         player.BackupInventory = null; // only the items of the tray are left, as after a dialog which was closed
         await FillAsync(inventory).ConfigureAwait(false);
@@ -157,7 +157,7 @@ public class CraftingDialogBackupInventoryTests
         var inventory = InventoryOf(player);
         var ingredient = CreateItem();
         Assert.That(await inventory.AddItemAsync(ingredient).ConfigureAwait(false), Is.True);
-        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc()).ConfigureAwait(false);
+        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc(player)).ConfigureAwait(false);
         await PutIntoTheMachineAsync(player, ingredient).ConfigureAwait(false);
         await FillAsync(inventory).ConfigureAwait(false);
 
@@ -182,7 +182,7 @@ public class CraftingDialogBackupInventoryTests
         var inventory = InventoryOf(player);
         var ingredient = CreateItem();
         Assert.That(await inventory.AddItemAsync(ingredient).ConfigureAwait(false), Is.True);
-        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc()).ConfigureAwait(false);
+        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc(player)).ConfigureAwait(false);
         await PutIntoTheMachineAsync(player, ingredient).ConfigureAwait(false);
         player.BackupInventory = null; // only the items of the tray are left, as after a dialog which was closed
         await FillAsync(inventory).ConfigureAwait(false);
@@ -232,13 +232,13 @@ public class CraftingDialogBackupInventoryTests
         return player.TemporaryStorage ?? throw new AssertionException("The player has no temporary storage.");
     }
 
-    private static NonPlayerCharacter CreateCraftingNpc()
+    private static NonPlayerCharacter CreateCraftingNpc(Player player)
     {
         var definition = new Mock<MonsterDefinition>();
         definition.SetupAllProperties();
         definition.Setup(d => d.ItemCraftings).Returns(new List<ItemCrafting> { new() });
         definition.Object.NpcWindow = NpcWindow.ChaosMachine;
-        return new NonPlayerCharacter(null!, definition.Object, null!);
+        return new NonPlayerCharacter(null!, definition.Object, player.CurrentMap!) { Position = player.Position };
     }
 
     private static Item CreateItem()

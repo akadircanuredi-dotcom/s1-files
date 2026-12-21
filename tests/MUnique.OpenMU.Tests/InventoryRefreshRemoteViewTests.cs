@@ -55,7 +55,7 @@ public class InventoryRefreshRemoteViewTests
         var npc = new Mock<MonsterDefinition>();
         npc.Setup(n => n.ItemCraftings).Returns(new List<MUnique.OpenMU.DataModel.Configuration.ItemCrafting.ItemCrafting>());
         npc.Object.NpcWindow = NpcWindow.CombineLuckyItem;
-        player.OpenedNpc = new NonPlayerCharacter(null!, npc.Object, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, npc.Object, player.CurrentMap!) { Position = player.Position };
         Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
         var move = new MoveItemAction();
         await move.MoveItemAsync(player, 20, Storages.Inventory, 0, Storages.LuckyItemTrade).ConfigureAwait(false);

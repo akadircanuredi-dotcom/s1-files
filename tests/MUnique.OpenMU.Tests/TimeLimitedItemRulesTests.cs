@@ -117,7 +117,7 @@ public class TimeLimitedItemRulesTests
     public async ValueTask TimeLimitedItemIsOnlySoldWhenExpiredAsync(bool isExpired, bool isSellable, bool isSellableWhenExpired, bool expectedAllowed)
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { MerchantStore = new Mock<ItemStorage>().Object }, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { MerchantStore = new Mock<ItemStorage>().Object }, player.CurrentMap!) { Position = player.Position };
         var item = CreateItem(isExpired ? DateTime.UtcNow.AddSeconds(-1) : DateTime.UtcNow.AddDays(1), definition =>
         {
             definition.IsSellableToNpc = isSellable;

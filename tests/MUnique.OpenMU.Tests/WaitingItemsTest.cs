@@ -157,7 +157,7 @@ public class WaitingItemsTest
         var grownVaultItem = CreateItem(2, 2, 0);
         var vault = CreateItemStorage([.. Enumerable.Range(0, InventoryConstants.WarehouseSize).Select(slot => CreateItem(1, 1, (byte)slot)), grownVaultItem]);
         Mock.Get(player.Account!).Setup(a => a.Vault).Returns(vault);
-        var npc = new NonPlayerCharacter(null!, new Persistence.BasicModel.MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, null!);
+        var npc = new NonPlayerCharacter(null!, new Persistence.BasicModel.MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, player.CurrentMap!) { Position = player.Position };
 
         await new TalkNpcAction().TalkToNpcAsync(player, npc).ConfigureAwait(false);
 

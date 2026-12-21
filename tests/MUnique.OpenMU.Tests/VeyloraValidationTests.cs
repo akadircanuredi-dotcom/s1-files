@@ -43,8 +43,8 @@ public class VeyloraValidationTests
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         player.Position = new Point(100, 100);
-        VeyloraValidationService.ResetPositionTracking(player);
         var now = new DateTime(2026, 12, 20, 12, 0, 0, DateTimeKind.Utc);
+        VeyloraValidationService.ResetPositionTracking(player, now);
 
         // Normal 1-tile step allowed
         WalkingStep[] okSteps = [new() { From = new Point(100, 100), To = new Point(101, 100), Direction = Direction.East }];

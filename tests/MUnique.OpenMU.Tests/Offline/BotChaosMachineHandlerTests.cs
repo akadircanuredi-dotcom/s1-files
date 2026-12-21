@@ -55,7 +55,7 @@ public class BotChaosMachineHandlerTests
         await this.AddJewelsAsync(player, 1).ConfigureAwait(false);
         player.Money = MixPrice * 3;
 
-        var mixed = await BotChaosMachineHandler.MixAtAsync(player, this.CreateGoblin(successPercent: 100)).ConfigureAwait(false);
+        var mixed = await BotChaosMachineHandler.MixAtAsync(player, this.CreateGoblin(player, successPercent: 100)).ConfigureAwait(false);
 
         Assert.That(mixed, Is.True);
         Assert.That(player.Inventory!.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(armor));
@@ -77,7 +77,7 @@ public class BotChaosMachineHandlerTests
         await this.AddJewelsAsync(player, 1).ConfigureAwait(false);
         player.Money = MixPrice;
 
-        var mixed = await BotChaosMachineHandler.MixAtAsync(player, this.CreateGoblin(successPercent: 0)).ConfigureAwait(false);
+        var mixed = await BotChaosMachineHandler.MixAtAsync(player, this.CreateGoblin(player, successPercent: 0)).ConfigureAwait(false);
 
         Assert.That(mixed, Is.True);
         Assert.That(player.Inventory!.Items, Has.No.Member(armor));
@@ -97,7 +97,7 @@ public class BotChaosMachineHandlerTests
         await this.AddJewelsAsync(player, 1).ConfigureAwait(false);
         player.Money = MixPrice;
 
-        Assert.That(BotChaosMachineHandler.PlanNextMix(player, this.CreateGoblin(100).Definition), Is.Null);
+        Assert.That(BotChaosMachineHandler.PlanNextMix(player, this.CreateGoblin(player, 100).Definition), Is.Null);
         Assert.That(armor.Level, Is.EqualTo(9));
     }
 
@@ -124,7 +124,7 @@ public class BotChaosMachineHandlerTests
 
         player.Money = money;
 
-        Assert.That(BotChaosMachineHandler.PlanNextMix(player, this.CreateGoblin(100).Definition), Is.Null);
+        Assert.That(BotChaosMachineHandler.PlanNextMix(player, this.CreateGoblin(player, 100).Definition), Is.Null);
     }
 
     /// <summary>
@@ -141,7 +141,7 @@ public class BotChaosMachineHandlerTests
         await this.AddJewelsAsync(player, 1).ConfigureAwait(false);
         player.Money = MixPrice;
 
-        Assert.That(BotChaosMachineHandler.PlanNextMix(player, this.CreateGoblin(100).Definition), Is.Null);
+        Assert.That(BotChaosMachineHandler.PlanNextMix(player, this.CreateGoblin(player, 100).Definition), Is.Null);
     }
 
     /// <summary>
@@ -157,7 +157,7 @@ public class BotChaosMachineHandlerTests
         await this.AddJewelsAsync(player, 1).ConfigureAwait(false);
         player.Money = MixPrice;
 
-        var mixed = await BotChaosMachineHandler.MixAtAsync(player, this.CreateGoblin(100, ItemOptionTypes.Excellent)).ConfigureAwait(false);
+        var mixed = await BotChaosMachineHandler.MixAtAsync(player, this.CreateGoblin(player, 100, ItemOptionTypes.Excellent)).ConfigureAwait(false);
 
         Assert.That(mixed, Is.False);
         Assert.That(player.Inventory!.GetItem(InventoryConstants.ArmorSlot), Is.SameAs(armor));
@@ -185,7 +185,7 @@ public class BotChaosMachineHandlerTests
             // fill every free backpack slot
         }
 
-        Assert.That(BotChaosMachineHandler.PlanNextMix(player, this.CreateGoblin(100).Definition), Is.Null);
+        Assert.That(BotChaosMachineHandler.PlanNextMix(player, this.CreateGoblin(player, 100).Definition), Is.Null);
     }
 
     /// <summary>
@@ -368,7 +368,7 @@ public class BotChaosMachineHandlerTests
     /// Creates a goblin with one "+10 item combination" shaped like the Season 6 one: the +9 piece,
     /// one Chaos, one Bless and one Soul, adding one level, with a fixed success rate.
     /// </summary>
-    private NonPlayerCharacter CreateGoblin(byte successPercent, ItemOptionType? requiredPieceOption = null)
+    private NonPlayerCharacter CreateGoblin(Player player, byte successPercent, ItemOptionType? requiredPieceOption = null)
     {
         var settings = new Mock<SimpleCraftingSettings>();
         settings.SetupAllProperties();
@@ -402,7 +402,7 @@ public class BotChaosMachineHandlerTests
         definition.SetupAllProperties();
         definition.Setup(d => d.ItemCraftings).Returns(new List<ItemCrafting> { crafting });
         definition.Object.NpcWindow = NpcWindow.ChaosMachine;
-        return new NonPlayerCharacter(null!, definition.Object, null!);
+        return new NonPlayerCharacter(null!, definition.Object, player.CurrentMap!) { Position = player.Position };
     }
 
     /// <summary>One required item of the crafting: the given jewel, or - without one - the piece to upgrade.</summary>

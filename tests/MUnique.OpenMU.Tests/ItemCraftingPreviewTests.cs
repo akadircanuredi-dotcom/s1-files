@@ -124,13 +124,13 @@ public class ItemCraftingPreviewTests
             .Verify(p => p.ShowCraftingPreviewAsync(null, 0, 0), Times.Once);
     }
 
-    private static NonPlayerCharacter CreateCraftingNpc(ItemCrafting crafting)
+    private static NonPlayerCharacter CreateCraftingNpc(Player player, ItemCrafting crafting)
     {
         var definition = new Mock<MonsterDefinition>();
         definition.SetupAllProperties();
         definition.Setup(d => d.ItemCraftings).Returns(new List<ItemCrafting> { crafting });
         definition.Object.NpcWindow = NpcWindow.ChaosMachine;
-        return new NonPlayerCharacter(null!, definition.Object, null!);
+        return new NonPlayerCharacter(null!, definition.Object, player.CurrentMap!) { Position = player.Position };
     }
 
     private static Item CreateItem()
@@ -155,7 +155,7 @@ public class ItemCraftingPreviewTests
             ItemCraftingHandlerClassName = (handlerType ?? typeof(OneItemCraftingHandler)).AssemblyQualifiedName!,
         };
 
-        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc(crafting)).ConfigureAwait(false);
+        await new TalkNpcAction().TalkToNpcAsync(player, CreateCraftingNpc(player, crafting)).ConfigureAwait(false);
         return (player, crafting, ingredient);
     }
 

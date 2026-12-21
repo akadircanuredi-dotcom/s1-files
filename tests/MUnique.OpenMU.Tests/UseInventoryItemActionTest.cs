@@ -169,7 +169,7 @@ public class UseInventoryItemActionTest
         vaultStorage.Setup(i => i.Items).Returns(new List<Item>());
         player.Vault = new Storage(InventoryConstants.WarehouseSize, vaultStorage.Object);
         player.IsVaultLocked = false;
-        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, player.CurrentMap!) { Position = player.Position };
         Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
 
         await new MoveItemAction().MoveItemAsync(player, charm.ItemSlot, Storages.Inventory, 0, Storages.Vault).ConfigureAwait(false);

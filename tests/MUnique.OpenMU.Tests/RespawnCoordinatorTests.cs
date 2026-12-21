@@ -83,7 +83,7 @@ public class RespawnCoordinatorTests
         var ingredient = CreateItem();
         await player.Inventory!.AddItemAsync(ingredient).ConfigureAwait(false);
 
-        var craftingNpc = CreateCraftingNpc();
+        var craftingNpc = CreateCraftingNpc(player);
         await new TalkNpcAction().TalkToNpcAsync(player, craftingNpc).ConfigureAwait(false);
         var session = player.DialogSession;
         Assert.That(session, Is.Not.Null);
@@ -639,7 +639,7 @@ public class RespawnCoordinatorTests
         };
     }
 
-    private static NonPlayerCharacter CreateCraftingNpc()
+    private static NonPlayerCharacter CreateCraftingNpc(Player player)
     {
         var definition = new BasicModel.MonsterDefinition
         {
@@ -648,7 +648,6 @@ public class RespawnCoordinatorTests
             NpcWindow = NpcWindow.ChaosMachine,
         };
         definition.ItemCraftings.Add(new BasicModel.ItemCrafting());
-        var map = new GameMap(new GameMapDefinition(), TimeSpan.FromSeconds(60), 8);
-        return new NonPlayerCharacter(new MonsterSpawnArea(), definition, map);
+        return new NonPlayerCharacter(new MonsterSpawnArea(), definition, player.CurrentMap!) { Position = player.Position };
     }
 }

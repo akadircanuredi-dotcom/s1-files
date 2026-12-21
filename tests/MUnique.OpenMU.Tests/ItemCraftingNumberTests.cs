@@ -102,7 +102,7 @@ public class ItemCraftingNumberTests
         definition.SetupAllProperties();
         definition.Setup(d => d.ItemCraftings).Returns(new List<ItemCrafting> { crafting });
         definition.Object.NpcWindow = NpcWindow.ChaosMachine;
-        await new TalkNpcAction().TalkToNpcAsync(player, new NonPlayerCharacter(null!, definition.Object, null!)).ConfigureAwait(false);
+        await new TalkNpcAction().TalkToNpcAsync(player, new NonPlayerCharacter(null!, definition.Object, player.CurrentMap!) { Position = player.Position }).ConfigureAwait(false);
         return player;
     }
 

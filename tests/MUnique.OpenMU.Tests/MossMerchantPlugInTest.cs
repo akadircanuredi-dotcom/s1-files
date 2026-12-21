@@ -44,7 +44,7 @@ public class MossMerchantPlugInTest
     {
         var player = await CreatePlayerWithRewardDefinitionAsync().ConfigureAwait(false);
         RegisterPlugIn(player, configuration: null);
-        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -64,7 +64,7 @@ public class MossMerchantPlugInTest
         const long configuredPrice = 12_345;
         var player = await CreatePlayerWithRewardDefinitionAsync().ConfigureAwait(false);
         RegisterPlugIn(player, CreateConfiguration(configuredPrice));
-        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -83,7 +83,7 @@ public class MossMerchantPlugInTest
         var configuration = CreateConfiguration(MossMerchantConfiguration.DefaultPrice);
         RegisterPlugIn(player, configuration);
         var mossDefinition = CreateMossDefinition();
-        player.OpenedNpc = CreateMerchant(NpcWindow.Merchant, CreateStoreItem(mossDefinition));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.Merchant, CreateStoreItem(mossDefinition));
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -102,7 +102,7 @@ public class MossMerchantPlugInTest
         var configuration = CreateConfiguration(MossMerchantConfiguration.DefaultPrice);
         configuration.RewardGroups.Clear();
         RegisterPlugIn(player, configuration);
-        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -122,7 +122,7 @@ public class MossMerchantPlugInTest
         var configuration = CreateConfiguration(MossMerchantConfiguration.DefaultPrice);
         configuration.RewardGroups.Single().Rewards.Single().ItemNumber = short.MaxValue;
         RegisterPlugIn(player, configuration);
-        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -140,7 +140,7 @@ public class MossMerchantPlugInTest
     {
         var player = await CreatePlayerInWorldAsync().ConfigureAwait(false);
         RegisterPlugIn(player, CreateConfiguration(MossMerchantConfiguration.DefaultPrice, announce: true));
-        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -161,7 +161,7 @@ public class MossMerchantPlugInTest
     {
         var player = await CreatePlayerInWorldAsync().ConfigureAwait(false);
         RegisterPlugIn(player, CreateConfiguration(MossMerchantConfiguration.DefaultPrice));
-        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -182,7 +182,7 @@ public class MossMerchantPlugInTest
         var configuration = CreateConfiguration(MossMerchantConfiguration.DefaultPrice, announce: true);
         configuration.RewardGroups.Single().Rewards.Single().ItemNumber = short.MaxValue;
         RegisterPlugIn(player, configuration);
-        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -199,7 +199,7 @@ public class MossMerchantPlugInTest
     {
         var player = await CreatePlayerWithRewardDefinitionAsync().ConfigureAwait(false);
         RegisterPlugIn(player, CreateConfiguration(MossMerchantConfiguration.DefaultPrice));
-        var merchant = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        var merchant = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
         merchant.Dispose();
         player.OpenedNpc = merchant;
 
@@ -222,7 +222,7 @@ public class MossMerchantPlugInTest
         rewardDefinition.Width = BigItemSize;
         rewardDefinition.Height = BigItemSize;
         RegisterPlugIn(player, CreateConfiguration(MossMerchantConfiguration.DefaultPrice));
-        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
         await player.Inventory!.AddItemAsync(InventorySlot, CreateItem(CreateNormalDefinition())).ConfigureAwait(false);
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
@@ -242,7 +242,7 @@ public class MossMerchantPlugInTest
         var player = await CreatePlayerWithRewardDefinitionAsync().ConfigureAwait(false);
         player.Money = (int)(MossMerchantConfiguration.DefaultPrice - 1);
         RegisterPlugIn(player, CreateConfiguration(MossMerchantConfiguration.DefaultPrice));
-        player.OpenedNpc = CreateMerchant(NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
+        player.OpenedNpc = CreateMerchant(player, NpcWindow.MossMerchant, CreateStoreItem(CreateMossDefinition()));
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -421,11 +421,11 @@ public class MossMerchantPlugInTest
         return item.Object;
     }
 
-    private static NonPlayerCharacter CreateMerchant(NpcWindow window, Item storeItem)
+    private static NonPlayerCharacter CreateMerchant(Player player, NpcWindow window, Item storeItem)
     {
         var store = new Mock<ItemStorage>();
         store.SetupAllProperties();
         store.Setup(s => s.Items).Returns(new List<Item> { storeItem });
-        return new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = window, MerchantStore = store.Object }, null!);
+        return new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = window, MerchantStore = store.Object }, player.CurrentMap!) { Position = player.Position };
     }
 }

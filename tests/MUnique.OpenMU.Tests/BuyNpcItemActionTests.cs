@@ -38,7 +38,7 @@ public class BuyNpcItemActionTests
         await player.Inventory!.AddItemAsync(InventorySlot, target).ConfigureAwait(false);
         var storeItem = CreateItem(definition, 3);
         storeItem.ItemSlot = StoreSlot;
-        player.OpenedNpc = CreateMerchant(storeItem);
+        player.OpenedNpc = CreateMerchant(player, storeItem);
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -64,7 +64,7 @@ public class BuyNpcItemActionTests
         await player.Inventory!.AddItemAsync(InventorySlot, target).ConfigureAwait(false);
         var storeItem = CreateItem(definition, 3);
         storeItem.ItemSlot = StoreSlot;
-        player.OpenedNpc = CreateMerchant(storeItem);
+        player.OpenedNpc = CreateMerchant(player, storeItem);
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -88,7 +88,7 @@ public class BuyNpcItemActionTests
         await player.Inventory!.AddItemAsync(InventorySlot, target).ConfigureAwait(false);
         var storeItem = CreateItem(definition, 3);
         storeItem.ItemSlot = StoreSlot;
-        player.OpenedNpc = CreateMerchant(storeItem);
+        player.OpenedNpc = CreateMerchant(player, storeItem);
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -107,7 +107,7 @@ public class BuyNpcItemActionTests
         var plugIn = RegisterPurchasePlugIn(player);
         var storeItem = CreateItem(CreateStackableDefinition(), 3);
         storeItem.ItemSlot = StoreSlot;
-        player.OpenedNpc = CreateMerchant(storeItem);
+        player.OpenedNpc = CreateMerchant(player, storeItem);
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -140,7 +140,7 @@ public class BuyNpcItemActionTests
         };
         var storeItem = CreateItem(charmDefinition, 1);
         storeItem.ItemSlot = StoreSlot;
-        player.OpenedNpc = CreateMerchant(storeItem);
+        player.OpenedNpc = CreateMerchant(player, storeItem);
         double? sentDurability = null;
         Mock.Get(player.ViewPlugIns.GetPlugIn<INpcItemBoughtPlugIn>()!)
             .Setup(p => p.NpcItemBoughtAsync(It.IsAny<Item>()))
@@ -172,7 +172,7 @@ public class BuyNpcItemActionTests
             .Returns(ValueTask.CompletedTask);
         var storeItem = CreateItem(CreateStackableDefinition(), 3);
         storeItem.ItemSlot = StoreSlot;
-        player.OpenedNpc = CreateMerchant(storeItem);
+        player.OpenedNpc = CreateMerchant(player, storeItem);
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -194,7 +194,7 @@ public class BuyNpcItemActionTests
             .Returns(ValueTask.CompletedTask);
         var storeItem = CreateItem(CreateStackableDefinition(), 3);
         storeItem.ItemSlot = StoreSlot;
-        player.OpenedNpc = CreateMerchant(storeItem);
+        player.OpenedNpc = CreateMerchant(player, storeItem);
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -215,7 +215,7 @@ public class BuyNpcItemActionTests
         var plugIn = RegisterPurchasePlugIn(player);
         var storeItem = CreateItem(CreateStackableDefinition(), 3);
         storeItem.ItemSlot = StoreSlot;
-        player.OpenedNpc = CreateMerchant(storeItem);
+        player.OpenedNpc = CreateMerchant(player, storeItem);
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
 
@@ -238,7 +238,7 @@ public class BuyNpcItemActionTests
         bigDefinition.Height = 8;
         var storeItem = CreateItem(bigDefinition, 1);
         storeItem.ItemSlot = StoreSlot;
-        player.OpenedNpc = CreateMerchant(storeItem);
+        player.OpenedNpc = CreateMerchant(player, storeItem);
         await player.Inventory!.AddItemAsync(InventorySlot, CreateItem(CreateStackableDefinition(), 1)).ConfigureAwait(false);
 
         await new BuyNpcItemAction().BuyItemAsync(player, StoreSlot).ConfigureAwait(false);
@@ -263,12 +263,12 @@ public class BuyNpcItemActionTests
         return plugIn;
     }
 
-    private static NonPlayerCharacter CreateMerchant(Item storeItem)
+    private static NonPlayerCharacter CreateMerchant(Player player, Item storeItem)
     {
         var store = new Mock<ItemStorage>();
         store.SetupAllProperties();
         store.Setup(s => s.Items).Returns(new List<Item> { storeItem });
-        return new NonPlayerCharacter(null!, new MonsterDefinition { MerchantStore = store.Object }, null!);
+        return new NonPlayerCharacter(null!, new MonsterDefinition { MerchantStore = store.Object }, player.CurrentMap!) { Position = player.Position };
     }
 
     private static ItemDefinition CreateStackableDefinition()

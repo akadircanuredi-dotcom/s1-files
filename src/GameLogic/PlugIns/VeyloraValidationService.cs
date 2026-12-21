@@ -55,7 +55,8 @@ public static class VeyloraValidationService
     /// Resets tracked last valid position after a legitimate map transition or spawn.
     /// </summary>
     /// <param name="player">The player.</param>
-    public static void ResetPositionTracking(Player player)
+    /// <param name="nowUtc">Optional reference UTC time (defaults to <see cref="DateTime.UtcNow"/>).</param>
+    public static void ResetPositionTracking(Player player, DateTime? nowUtc = null)
     {
         var state = VeyloraGuardService.GetState(player);
         lock (state.SyncLock)
@@ -64,7 +65,7 @@ public static class VeyloraValidationService
             state.LastValidPosition = player.Position;
             state.HasLastValidPosition = true;
             state.WalkPacketDistanceInWindow = 0;
-            state.WalkPacketWindowStartUtc = DateTime.UtcNow;
+            state.WalkPacketWindowStartUtc = nowUtc ?? DateTime.UtcNow;
             state.LastWasInSafezone = player.IsAtSafezone();
         }
     }

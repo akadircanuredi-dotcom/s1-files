@@ -134,7 +134,7 @@ public class MoveItemActionTests
         var vaultStorage = CreateVaultStorage();
         player.Vault = vaultStorage;
         player.IsVaultLocked = true;
-        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, player.CurrentMap!) { Position = player.Position };
         Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
 
         var source = CreateItem(CreateDefinition(), 1);
@@ -156,7 +156,7 @@ public class MoveItemActionTests
         var vaultStorage = CreateVaultStorage();
         player.Vault = vaultStorage;
         player.IsVaultLocked = true;
-        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, player.CurrentMap!) { Position = player.Position };
         Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
 
         var source = CreateItem(CreateDefinition(), 1);
@@ -436,7 +436,7 @@ public class MoveItemActionTests
         var selectedCharacter = player.SelectedCharacter!;
         var vaultStorage = CreateVaultStorage();
         player.Vault = vaultStorage;
-        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, player.CurrentMap!) { Position = player.Position };
         Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
 
         var movedItem = CreateItem(CreateDefinition(), 1);
@@ -490,7 +490,7 @@ public class MoveItemActionTests
         var player = await CreateTestPlayerAsync().ConfigureAwait(false);
         var vaultStorage = CreateVaultStorage();
         player.Vault = vaultStorage;
-        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.VaultStorage }, player.CurrentMap!) { Position = player.Position };
         Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
 
         var item = CreateItem(CreateDefinition(), 1);
@@ -566,7 +566,7 @@ public class MoveItemActionTests
         var npc = new Mock<MonsterDefinition>();
         npc.Setup(n => n.ItemCraftings).Returns(new List<MUnique.OpenMU.DataModel.Configuration.ItemCrafting.ItemCrafting>());
         npc.Object.NpcWindow = window;
-        player.OpenedNpc = new NonPlayerCharacter(null!, npc.Object, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, npc.Object, player.CurrentMap!) { Position = player.Position };
         Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
         var source = CreateItem(CreateDefinition(), 1);
         await player.Inventory!.AddItemAsync(20, source).ConfigureAwait(false);
@@ -588,7 +588,7 @@ public class MoveItemActionTests
     public async ValueTask LuckyStorageRejectsOtherNpcDialogsAsync(Storages storage)
     {
         var player = await CreateTestPlayerAsync().ConfigureAwait(false);
-        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.ChaosMachine }, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, new MonsterDefinition { NpcWindow = NpcWindow.ChaosMachine }, player.CurrentMap!) { Position = player.Position };
         Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
         var source = CreateItem(CreateDefinition(), 1);
         await player.Inventory!.AddItemAsync(20, source).ConfigureAwait(false);
@@ -610,7 +610,7 @@ public class MoveItemActionTests
         var npc = new Mock<MonsterDefinition>();
         npc.Setup(n => n.ItemCraftings).Returns(new List<MUnique.OpenMU.DataModel.Configuration.ItemCrafting.ItemCrafting>());
         npc.Object.NpcWindow = NpcWindow.CombineLuckyItem;
-        player.OpenedNpc = new NonPlayerCharacter(null!, npc.Object, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, npc.Object, player.CurrentMap!) { Position = player.Position };
         Assert.That(await player.PlayerState.TryAdvanceToAsync(PlayerState.NpcDialogOpened).ConfigureAwait(false), Is.True);
         var definition = CreateDefinition(2, 1, 10);
         var source = CreateItem(definition, 2);

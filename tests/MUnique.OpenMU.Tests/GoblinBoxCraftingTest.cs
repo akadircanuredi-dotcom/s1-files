@@ -85,7 +85,7 @@ public class GoblinBoxCraftingTest
     {
         var player = await PlayerTestHelper.CreatePlayerAsync(this._gameContext).ConfigureAwait(false);
         var chaosGoblin = this._gameConfiguration.Monsters.First(m => m.NpcWindow == NpcWindow.ChaosMachine);
-        player.OpenedNpc = new NonPlayerCharacter(null!, chaosGoblin, null!);
+        player.OpenedNpc = new NonPlayerCharacter(null!, chaosGoblin, player.CurrentMap!) { Position = player.Position };
         return player;
     }
 

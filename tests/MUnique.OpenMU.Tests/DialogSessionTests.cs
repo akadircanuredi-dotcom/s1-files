@@ -32,7 +32,7 @@ public class DialogSessionTests
     public async ValueTask MerchantDialogDoesNotShowStoreItemsWhenPlayerDiesBeforeOutputAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        var npc = CreateMerchantNpc();
+        var npc = CreateMerchantNpc(player);
 
         var openEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseOpen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -63,7 +63,7 @@ public class DialogSessionTests
     public async ValueTask MerchantDialogDoesNotShowStoreItemsWhenClosedAndReopenedAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        var npc = CreateMerchantNpc();
+        var npc = CreateMerchantNpc(player);
 
         var firstOpenEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseFirstOpen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -135,7 +135,7 @@ public class DialogSessionTests
             gameContext.PlugInManager.RegisterPlugIn<IPlayerTalkToNpcPlugIn, DelayedTalkPlugIn>();
 
             var player = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
-            var npc = CreatePlainNpc();
+            var npc = CreatePlainNpc(player);
 
             var firstTalk = new TalkNpcAction().TalkToNpcAsync(player, npc).AsTask();
             await firstEntered.Task.WaitAsync(TimeSpan.FromSeconds(5)).ConfigureAwait(false);
@@ -171,7 +171,7 @@ public class DialogSessionTests
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
         player.IsAlive = false;
-        var npc = CreateMerchantNpc();
+        var npc = CreateMerchantNpc(player);
 
         await new TalkNpcAction().TalkToNpcAsync(player, npc).ConfigureAwait(false);
 
@@ -191,7 +191,7 @@ public class DialogSessionTests
     public async ValueTask TalkNpc075MerchantDialogDoesNotShowStoreItemsAfterRealDeathAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        var npc = CreateMerchantNpc();
+        var npc = CreateMerchantNpc(player);
 
         var openEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseOpen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -223,7 +223,7 @@ public class DialogSessionTests
     public async ValueTask MerchantDialogClosedWhileOpeningDoesNotShowStoreItemsAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        var npc = CreateMerchantNpc();
+        var npc = CreateMerchantNpc(player);
 
         var openEntered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
         var releaseOpen = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -263,7 +263,7 @@ public class DialogSessionTests
     public async ValueTask UnhandledPlainNpcEndsSessionAndClearsOpenedNpcAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        var npc = CreatePlainNpc();
+        var npc = CreatePlainNpc(player);
 
         await new TalkNpcAction().TalkToNpcAsync(player, npc).ConfigureAwait(false);
 
@@ -283,7 +283,7 @@ public class DialogSessionTests
     public async ValueTask KilledPlayerInMerchantDialogDiesAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        var npc = CreateMerchantNpc();
+        var npc = CreateMerchantNpc(player);
 
         await new TalkNpcAction().TalkToNpcAsync(player, npc).ConfigureAwait(false);
         Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.NpcDialogOpened));
@@ -318,7 +318,7 @@ public class DialogSessionTests
         {
             gameContext.PlugInManager.RegisterPlugIn<IPlayerTalkToNpcPlugIn, DelayedTalkPlugIn>();
             var player = await PlayerTestHelper.CreatePlayerAsync(gameContext).ConfigureAwait(false);
-            var npc = CreatePlainNpc();
+            var npc = CreatePlainNpc(player);
 
             await new TalkNpcAction().TalkToNpcAsync(player, npc).ConfigureAwait(false);
             Assert.That(player.PlayerState.CurrentState, Is.EqualTo(PlayerState.NpcDialogOpened));
@@ -347,7 +347,7 @@ public class DialogSessionTests
     public async ValueTask CraftingDialogReturnsLeftoversAndKeepsBackupUntilClosedAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        var npc = CreateCraftingNpc();
+        var npc = CreateCraftingNpc(player);
         var leftover = new BasicModel.Item
         {
             ItemSlot = 0,
@@ -379,7 +379,7 @@ public class DialogSessionTests
     public async ValueTask RemoveFromGameEndsDialogSessionAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        var npc = CreateMerchantNpc();
+        var npc = CreateMerchantNpc(player);
 
         await new TalkNpcAction().TalkToNpcAsync(player, npc).ConfigureAwait(false);
         var session = player.DialogSession;
@@ -402,7 +402,7 @@ public class DialogSessionTests
     public async ValueTask StaleSessionCompletionDoesNotCloseNewerDialogAsync()
     {
         var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
-        var npc = CreateMerchantNpc();
+        var npc = CreateMerchantNpc(player);
 
         await new TalkNpcAction().TalkToNpcAsync(player, npc).ConfigureAwait(false);
         var firstSession = player.DialogSession!;
@@ -422,7 +422,7 @@ public class DialogSessionTests
         });
     }
 
-    private static NonPlayerCharacter CreateMerchantNpc()
+    private static NonPlayerCharacter CreateMerchantNpc(Player player)
     {
         var store = new BasicModel.ItemStorage();
         store.Items.Add(new BasicModel.Item
@@ -438,11 +438,10 @@ public class DialogSessionTests
             NpcWindow = NpcWindow.Merchant,
             MerchantStore = store,
         };
-        var map = new GameMap(new GameMapDefinition(), TimeSpan.FromSeconds(60), 8);
-        return new NonPlayerCharacter(new MonsterSpawnArea(), definition, map);
+        return new NonPlayerCharacter(new MonsterSpawnArea(), definition, player.CurrentMap!) { Position = player.Position };
     }
 
-    private static NonPlayerCharacter CreatePlainNpc()
+    private static NonPlayerCharacter CreatePlainNpc(Player player)
     {
         var definition = new BasicModel.MonsterDefinition
         {
@@ -450,11 +449,10 @@ public class DialogSessionTests
             Designation = "PlainNpc",
             NpcWindow = NpcWindow.Undefined,
         };
-        var map = new GameMap(new GameMapDefinition(), TimeSpan.FromSeconds(60), 8);
-        return new NonPlayerCharacter(new MonsterSpawnArea(), definition, map);
+        return new NonPlayerCharacter(new MonsterSpawnArea(), definition, player.CurrentMap!) { Position = player.Position };
     }
 
-    private static NonPlayerCharacter CreateCraftingNpc()
+    private static NonPlayerCharacter CreateCraftingNpc(Player player)
     {
         var definition = new BasicModel.MonsterDefinition
         {
@@ -463,8 +461,7 @@ public class DialogSessionTests
             NpcWindow = NpcWindow.ChaosMachine,
         };
         definition.ItemCraftings.Add(new BasicModel.ItemCrafting { Number = 1 });
-        var map = new GameMap(new GameMapDefinition(), TimeSpan.FromSeconds(60), 8);
-        return new NonPlayerCharacter(new MonsterSpawnArea(), definition, map);
+        return new NonPlayerCharacter(new MonsterSpawnArea(), definition, player.CurrentMap!) { Position = player.Position };
     }
 
     [System.Runtime.InteropServices.Guid("7A91E4D2-3B8C-4F1E-9A2D-5C6B7E8F9012")]
