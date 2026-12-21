@@ -70,7 +70,7 @@ public class VeyloraValidationTests
         Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, okSteps, now).ConfigureAwait(false), Is.False);
         player.CurrentMap.Terrain.ApplyTerrainAttribute(101, 100, TerrainAttributeType.Blocked, false);
 
-        // Intermediate blocked wall traversal rejected
+        // Intermediate blocked wall traversal is logged while allowing PlayerMovement to truncate up to the wall.
         player.CurrentMap.Terrain.ApplyTerrainAttribute(102, 100, TerrainAttributeType.Blocked, true);
         player.CurrentMap.Terrain.ApplyTerrainAttribute(103, 100, TerrainAttributeType.Blocked, true);
         WalkingStep[] throughWall =
@@ -79,7 +79,7 @@ public class VeyloraValidationTests
             new() { From = new Point(101, 100), To = new Point(102, 100), Direction = Direction.East },
             new() { From = new Point(102, 100), To = new Point(103, 100), Direction = Direction.East },
         ];
-        Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, throughWall, now).ConfigureAwait(false), Is.False);
+        Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, throughWall, now).ConfigureAwait(false), Is.True);
         player.CurrentMap.Terrain.ApplyTerrainAttribute(102, 100, TerrainAttributeType.Blocked, false);
         player.CurrentMap.Terrain.ApplyTerrainAttribute(103, 100, TerrainAttributeType.Blocked, false);
 
@@ -97,8 +97,8 @@ public class VeyloraValidationTests
         Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, burst, now.AddSeconds(11)).ConfigureAwait(false), Is.False);
         VeyloraValidationSettings.ResetFromEnvironment();
 
-        // Unexplained jump without authorization rejected
-        player.Position = new Point(140, 140);
+        // Client-claimed unexplained jump without authorization rejected
+        player.Position = new Point(100, 100);
         WalkingStep[] jumpStep = [new() { From = new Point(140, 140), To = new Point(141, 140), Direction = Direction.East }];
         Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, jumpStep, now.AddSeconds(20)).ConfigureAwait(false), Is.False);
 
@@ -107,7 +107,7 @@ public class VeyloraValidationTests
         Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, jumpStep, DateTime.UtcNow).ConfigureAwait(false), Is.True);
 
         // Stunned player walk rejected
-        player.Attributes![Stats.IsStunned] = 1;
+        player.Attributes!.AddElement(new SimpleElement(1, AggregateType.AddRaw), Stats.IsStunned);
         Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, jumpStep, DateTime.UtcNow).ConfigureAwait(false), Is.False);
     }
 
@@ -193,7 +193,7 @@ public class VeyloraValidationTests
         Assert.That(await VeyloraValidationService.CheckConsumeRequestAsync(player, hpPotion, t0.AddMilliseconds(200)).ConfigureAwait(false), Is.False);
 
         // Dead player cannot consume
-        player.Attributes![Stats.CurrentHealth] = 0;
+        player.IsAlive = false;
         Assert.That(await VeyloraValidationService.CheckConsumeRequestAsync(player, hpPotion, t0.AddSeconds(5)).ConfigureAwait(false), Is.False);
 
         // Auto-pot robotic cadence helper

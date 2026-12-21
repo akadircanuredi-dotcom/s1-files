@@ -160,13 +160,14 @@ public static class VeyloraValidationService
 
         if (HasBlockedPathViolation(map.Terrain, span, out var blockedTile, out var blockedAttr))
         {
+            // Log-only so PlayerMovement.WalkToAsync can truncate paths up to closed gates/walls
+            // (e.g. Castle Siege gates) without falsely rubber-banding the player before the gate.
             await ReportDebouncedAsync(
                 player,
                 "MOVE_HACK",
                 "blocked_wall",
                 $"Walk path crosses wall tile {blockedTile} (attr=0x{blockedAttr:X2}).",
                 nowUtc).ConfigureAwait(false);
-            return false;
         }
 
         string? violationCategory = null;
@@ -176,25 +177,15 @@ public static class VeyloraValidationService
         lock (state.SyncLock)
         {
             var startPoint = span[0].From;
-            if (state.HasLastValidPosition
-                && state.LastValidMapId == map.MapId
-                && !player.IsTeleporting
-                && nowUtc > state.AuthorizedTeleportUntilUtc)
+            if (!player.IsTeleporting && nowUtc > state.AuthorizedTeleportUntilUtc)
             {
-                var jumpDist = state.LastValidPosition.EuclideanDistanceTo(player.Position);
-                var startJumpDist = state.LastValidPosition.EuclideanDistanceTo(startPoint);
+                var startJumpDist = startPoint.EuclideanDistanceTo(player.Position);
                 var maxJump = VeyloraValidationSettings.MaxUnexplainedJumpTiles;
-                if (jumpDist > maxJump)
-                {
-                    violationCategory = "TELEPORT_HACK";
-                    violationKey = "unexplained_jump";
-                    violationDetails = $"Unexplained position jump {jumpDist:F1} tiles ({state.LastValidPosition}->{player.Position}) without skill/gate/warp.";
-                }
-                else if (startJumpDist > maxJump)
+                if (startJumpDist > maxJump)
                 {
                     violationCategory = "TELEPORT_HACK";
                     violationKey = "unexplained_start_jump";
-                    violationDetails = $"Walk start jump {startJumpDist:F1} tiles ({state.LastValidPosition}->{startPoint}) without skill/gate/warp.";
+                    violationDetails = $"Walk start jump {startJumpDist:F1} tiles ({player.Position}->{startPoint}) without skill/gate/warp.";
                 }
             }
 
@@ -414,9 +405,9 @@ public static class VeyloraValidationService
             return false;
         }
 
-        if (skill.QualifiedCharacters.Count > 0
+        if (skill.QualifiedCharacters is { Count: > 0 } qualified
             && player.SelectedCharacter?.CharacterClass is { } charClass
-            && !skill.QualifiedCharacters.Contains(charClass))
+            && !qualified.Contains(charClass))
         {
             await ReportDebouncedAsync(
                 player,

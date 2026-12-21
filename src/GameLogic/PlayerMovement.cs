@@ -589,7 +589,11 @@ internal sealed class PlayerMovement : IDisposable
     {
         await this._walker.StopAsync().ConfigureAwait(false);
         await this.ResetMovementStateAsync().ConfigureAwait(false);
-        if (this._player.CurrentMap is { } map && VeyloraValidationService.GetLastValidPosition(this._player) is { } lastValid && lastValid != this._player.Position && map.Terrain.WalkMap[lastValid.X, lastValid.Y])
+        if (this._player.CurrentMap is { } map
+            && !map.Terrain.WalkMap[this._player.Position.X, this._player.Position.Y]
+            && VeyloraValidationService.GetLastValidPosition(this._player) is { } lastValid
+            && lastValid != this._player.Position
+            && map.Terrain.WalkMap[lastValid.X, lastValid.Y])
         {
             await this.MoveOnMapAsync(map, lastValid, MoveType.Instant).ConfigureAwait(false);
             return;

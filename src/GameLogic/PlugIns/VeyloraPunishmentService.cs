@@ -222,7 +222,8 @@ public static class VeyloraPunishmentService
     /// <returns>The executed action.</returns>
     public static async ValueTask<PunishmentAction> ReportAsync(Player player, string category, string details)
     {
-        var key = player.Account?.LoginName ?? ("ip:" + ((player as IHasIpAddress)?.IpAddress ?? "?"));
+        var key = player.Account?.LoginName
+            ?? ((player as IHasIpAddress)?.IpAddress is { Length: > 0 } ip ? "ip:" + ip : $"player:{System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(player)}");
         var (action, points) = Evaluate(key, category, DateTime.UtcNow);
         var isPrivileged = player.Account?.State is DataModel.Entities.AccountState.GameMaster
             or DataModel.Entities.AccountState.GameMasterInvisible

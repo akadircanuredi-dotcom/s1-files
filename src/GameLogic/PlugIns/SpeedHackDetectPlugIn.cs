@@ -58,18 +58,13 @@ public class SpeedHackDetectPlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     /// <inheritdoc/>
     public async ValueTask ValidateWalkRequestAsync(Player player, Memory<WalkingStep> steps, WalkRequestValidationArgs eventArgs)
     {
-        if (!await VeyloraValidationService.ValidateWalkRequestAsync(player, steps, this._timeProvider.GetUtcNow().UtcDateTime).ConfigureAwait(false))
-        {
-            eventArgs.IsWalkAllowed = false;
-            return;
-        }
-
+        var allowedByGuard = await VeyloraValidationService.ValidateWalkRequestAsync(player, steps, this._timeProvider.GetUtcNow().UtcDateTime).ConfigureAwait(false);
         var speedHackArgs = new SpeedHackCheckEventArgs();
         await this.WalkCheatCheckAsync(player, steps, speedHackArgs).ConfigureAwait(false);
 
-        // Soft violations are only recorded; just a Reject blocks the walk.
+        // Soft violations are only recorded; just a Reject (or guard rejection) blocks the walk.
         // Another validation plugin may have rejected the walk already, so a clean result must not allow it again.
-        eventArgs.IsWalkAllowed &= speedHackArgs.Severity is not SpeedHackViolationSeverity.Reject;
+        eventArgs.IsWalkAllowed &= allowedByGuard && speedHackArgs.Severity is not SpeedHackViolationSeverity.Reject;
     }
 
     /// <inheritdoc/>
