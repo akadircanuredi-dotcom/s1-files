@@ -248,16 +248,22 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
 
                 if (this.Connection is Connection concreteConn && concreteConn.PacketCryptoSession is { IsEncrypted: false } cryptoSession)
                 {
+                    var packetHeader = buffer.Span[0];
+                    var packetCode = (packetHeader is 0xC1 or 0xC3) ? buffer.Span[2] : (buffer.Length >= 4 ? buffer.Span[3] : (byte)0);
+                    var inHandshakeGrace = (DateTime.UtcNow - VeyloraGuardService.GetState(this).ConnectedAtUtc).TotalSeconds < 3.0;
                     if (cryptoSession.Mode == VeyloraPacketCryptoMode.Required)
                     {
-                        await VeyloraPunishmentService.ReportAsync(this, "FORGED_CRYPTO", "Unencrypted packet rejected while VEYLORA_PACKET_CRYPTO=required.").ConfigureAwait(false);
-                        await this.DisconnectAsync().ConfigureAwait(false);
-                        return;
+                        // Allow pre-handshake ClientLive ping (0x0E) during the initial 3s grace window while X25519 finishes.
+                        if (!(inHandshakeGrace && packetCode == 0x0E))
+                        {
+                            await VeyloraPunishmentService.ReportAsync(this, "FORGED_CRYPTO", $"Unencrypted packet 0x{packetCode:X2} rejected while VEYLORA_PACKET_CRYPTO=required.").ConfigureAwait(false);
+                            await this.DisconnectAsync().ConfigureAwait(false);
+                            return;
+                        }
                     }
-
-                    if (cryptoSession.MarkLegacyLoggedOnce())
+                    else if (!(inHandshakeGrace && packetCode == 0x0E) && cryptoSession.MarkLegacyLoggedOnce())
                     {
-                        VeyloraGuardService.LogSecurityEvent(this, "PACKET_CRYPTO_LEGACY", "INFO", "Client connected without VLP1 packet encryption (optional mode).");
+                        VeyloraGuardService.LogSecurityEvent(this, "PACKET_CRYPTO_LEGACY", "INFO", $"Client connected without VLP1 packet encryption (optional mode, firstCode=0x{packetCode:X2}).");
                     }
                 }
 

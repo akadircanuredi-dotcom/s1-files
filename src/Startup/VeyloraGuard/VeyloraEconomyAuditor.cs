@@ -210,11 +210,13 @@ internal static class VeyloraEconomyAuditor
             var dur = Convert.ToDouble(reader.GetValue(4));
             var optsSig = reader.GetString(5);
             var storageCount = Convert.ToInt64(reader.GetValue(6));
-            var owners = await reader.IsDBNullAsync(7, ct).ConfigureAwait(false) ? "-" : reader.GetString(7);
-            if (owners.Length > 120)
+            var rawOwners = await reader.IsDBNullAsync(7, ct).ConfigureAwait(false) ? "-" : reader.GetString(7);
+            if (IsAllSeedTestStorages(rawOwners))
             {
-                owners = owners[..120];
+                continue;
             }
+
+            var owners = rawOwners.Length > 120 ? rawOwners[..120] : rawOwners;
 
             var alertKey = $"rare_fp:{group}:{number}:{level}:{hasSkill}:{optsSig.GetHashCode(StringComparison.Ordinal)}";
             await EmitAuditFindingAsync(
@@ -224,6 +226,34 @@ internal static class VeyloraEconomyAuditor
                 $"Identical rare item signature ({group}/{number} +{level} skill={hasSkill} dur={dur:0.##}) in {storageCount} storages: {owners}",
                 nowUtc).ConfigureAwait(false);
         }
+    }
+
+    private static bool IsAllSeedTestStorages(string owners)
+    {
+        if (string.IsNullOrWhiteSpace(owners) || owners == "-")
+        {
+            return false;
+        }
+
+        var parts = owners.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        if (parts.Length == 0)
+        {
+            return false;
+        }
+
+        foreach (var part in parts)
+        {
+            var colon = part.IndexOf(':');
+            var name = colon >= 0 ? part[(colon + 1)..] : part;
+            if (!name.StartsWith("test", StringComparison.OrdinalIgnoreCase)
+                && !name.StartsWith("quest", StringComparison.OrdinalIgnoreCase)
+                && !name.StartsWith("ancient", StringComparison.OrdinalIgnoreCase))
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private static async Task CheckZenGrowthAsync(NpgsqlConnection conn, DateTime nowUtc, CancellationToken ct)
