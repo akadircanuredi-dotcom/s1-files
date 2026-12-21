@@ -41,7 +41,7 @@ public static class VeyloraSignatureService
     private static readonly object ReloadLock = new();
     private static FileSystemWatcher? _watcher;
     private static Timer? _debounceTimer;
-    private static SignatureDatabase _current = new(0, DateTime.UtcNow, [], [], [], [], [], [], [], []);
+    private static SignatureDatabase _current = new(0, DateTime.UtcNow, [], [], [], [], [], [], new Dictionary<string, SignatureEntry>(), []);
     private static string _configuredPath = ResolvePath();
     private static long _totalMatches;
 
