@@ -235,6 +235,11 @@ public sealed class BloodCastleContext : MiniGameContext
             await this.TryRemoveQuestItemFromPlayerAsync(state.Player).ConfigureAwait(false);
         }
 
+        foreach (var player in finishers)
+        {
+            await this.TryRemoveQuestItemFromPlayerAsync(player).ConfigureAwait(false);
+        }
+
         this._highScoreTable = scoreList.AsReadOnly();
 
         await this.SaveRankingAsync(sortedFinishers.Select(state => (state.Rank, state.Player.SelectedCharacter!, state.Score))).ConfigureAwait(false);

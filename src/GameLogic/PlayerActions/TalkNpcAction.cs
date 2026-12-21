@@ -159,12 +159,9 @@ public class TalkNpcAction
                 if (session.Npc.Definition is { NpcWindow: NpcWindow.NpcDialog, Buffs.Count: > 0 })
                 {
                     await new Quests.NpcBuffRequestAction().RequestBuffAsync(session.Player).ConfigureAwait(false);
-                    if (session.Npc.Definition.Quests.Count == 0)
-                    {
-                        session.Player.OpenedNpc = null;
-                        await session.Player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
-                        break;
-                    }
+                    session.Player.OpenedNpc = null;
+                    await session.Player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
+                    break;
                 }
 
                 await TryShowNpcWindowAsync(session).ConfigureAwait(false);
