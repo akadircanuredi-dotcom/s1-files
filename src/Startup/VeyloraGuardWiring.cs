@@ -65,6 +65,7 @@ internal static class VeyloraGuardWiring
         VeyloraPunishmentService.BanQueuePendingCounter = CountPendingBansAsync;
         VeyloraPunishmentService.OnlinePlayerKicker = VeyloraGuardService.DisconnectMatchingPlayersAsync;
         VeyloraPunishmentService.EnsureWaveSchedulerStarted();
+        VeyloraSignatureService.Initialize();
 
         _ = Task.Run(async () =>
         {

@@ -241,9 +241,6 @@ public static class VeyloraGuardService
         /// <summary>Gets or sets the number of secure heartbeats arriving too fast.</summary>
         public int FastHeartbeatStrikes { get; set; }
 
-        /// <summary>Gets or sets the number of secure heartbeats arriving too fast.</summary>
-        public int FastHeartbeatStrikes { get; set; }
-
         /// <summary>Gets or sets the 5-signal HWID digest array received via <c>0xFA 0x04</c>.</summary>
         public string?[]? HwidSignals { get; set; }
 

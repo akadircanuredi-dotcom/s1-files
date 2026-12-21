@@ -385,3 +385,55 @@ public sealed class VeyloraGuardWaveChatCommandPlugIn : IChatCommandPlugIn
             $"[VeyloraWave] Enabled={VeyloraPunishmentService.BanWaveEnabled}, Range={VeyloraPunishmentService.BanWaveMinHours}-{VeyloraPunishmentService.BanWaveMaxHours}h, Pending={pending}, Next={next}").ConfigureAwait(false);
     }
 }
+
+/// <summary>
+/// GM chat command to hot-reload the server-updatable cheat signature database: <c>/sigreload</c>.
+/// </summary>
+[Guid("B8E2C1A4-5F30-4E19-9D82-6A1B2C3D4E18")]
+[PlugIn]
+[Display(Name = "Veylora Signature Reload Command", Description = "Hot-reloads the cheat signature database from disk.")]
+[ChatCommandHelp(Command, CharacterStatus.GameMaster)]
+public sealed class VeyloraSigReloadChatCommandPlugIn : IChatCommandPlugIn
+{
+    private const string Command = "/sigreload";
+
+    /// <inheritdoc/>
+    public string Key => Command;
+
+    /// <inheritdoc/>
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+
+    /// <inheritdoc/>
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        var ok = VeyloraSignatureService.Reload();
+        VeyloraGuardService.LogGmAuditEvent(player, "SIG_RELOAD", $"ok={ok} {VeyloraSignatureService.GetStatsSummary()}");
+        await player.ShowBlueMessageAsync(ok
+            ? $"[VeyloraSig] Reloaded: {VeyloraSignatureService.GetStatsSummary()}"
+            : $"[VeyloraSig] Reload FAILED ({VeyloraSignatureService.ConfiguredPath}).").ConfigureAwait(false);
+    }
+}
+
+/// <summary>
+/// GM chat command to show cheat signature database statistics: <c>/sigstats</c>.
+/// </summary>
+[Guid("B8E2C1A4-5F30-4E19-9D82-6A1B2C3D4E19")]
+[PlugIn]
+[Display(Name = "Veylora Signature Stats Command", Description = "Shows version, entry counts, and match totals for the cheat signature database.")]
+[ChatCommandHelp(Command, CharacterStatus.GameMaster)]
+public sealed class VeyloraSigStatsChatCommandPlugIn : IChatCommandPlugIn
+{
+    private const string Command = "/sigstats";
+
+    /// <inheritdoc/>
+    public string Key => Command;
+
+    /// <inheritdoc/>
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+
+    /// <inheritdoc/>
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        await player.ShowBlueMessageAsync($"[VeyloraSig] {VeyloraSignatureService.GetStatsSummary()}").ConfigureAwait(false);
+    }
+}

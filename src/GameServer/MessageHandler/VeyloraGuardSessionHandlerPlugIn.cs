@@ -49,6 +49,12 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
             return;
         }
 
+        if (subCode == VeyloraSignatureService.SignatureMatchSubCode)
+        {
+            await VeyloraSignatureService.HandleMatchReportAsync(player, packet[4..]).ConfigureAwait(false);
+            return;
+        }
+
         if (subCode == VeyloraGuardCrypto.HeartbeatV2SubCode)
         {
             await this.HandleHeartbeatV2Async(player, packet).ConfigureAwait(false);
@@ -98,6 +104,8 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
         switch (result)
         {
             case VeyloraGuardService.SessionSignalsResult.Ok:
+                await this.PushSignaturesIfReadyAsync(player).ConfigureAwait(false);
+                break;
             case VeyloraGuardService.SessionSignalsResult.Ignored:
                 break;
 
@@ -148,7 +156,40 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
 
             case VeyloraGuardService.SessionSignalsResult.SpoofDetected:
                 await VeyloraPunishmentService.ReportAsync(player, "HWID_SPOOF", $"Suspicious HWID signals (present=0x{presentMask:X2}, spoof=0x{spoofMask:X2}).").ConfigureAwait(false);
+                await this.PushSignaturesIfReadyAsync(player).ConfigureAwait(false);
                 break;
+        }
+    }
+
+    private async ValueTask PushSignaturesIfReadyAsync(Player player)
+    {
+        if (player is not MUnique.OpenMU.GameServer.RemoteView.RemotePlayer remote
+            || remote.Connection is not { Connected: true } connection
+            || !VeyloraGuardCrypto.IsKeyConfigured)
+        {
+            return;
+        }
+
+        var st = VeyloraGuardService.GetState(player);
+        byte[]? nonce;
+        lock (st.SyncLock)
+        {
+            nonce = st.SessionNonce;
+        }
+
+        if (nonce is null || VeyloraGuardCrypto.Keys.Count == 0)
+        {
+            return;
+        }
+
+        var packets = VeyloraSignatureService.BuildSignedPackets(nonce, VeyloraGuardCrypto.Keys[0], out _);
+        foreach (var pkt in packets)
+        {
+            await connection.SendAsync(() =>
+            {
+                pkt.CopyTo(connection.Output.GetSpan(pkt.Length));
+                return pkt.Length;
+            }).ConfigureAwait(false);
         }
     }
 

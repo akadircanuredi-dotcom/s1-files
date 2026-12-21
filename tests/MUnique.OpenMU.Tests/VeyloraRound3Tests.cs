@@ -307,6 +307,78 @@ public class VeyloraRound3Tests
         Assert.That(await VeyloraPunishmentService.GetPendingBanWaveCountAsync().ConfigureAwait(false), Is.EqualTo(0));
     }
 
+    /// <summary>
+    /// Verifies signature JSON parsing, LZ77 round-trip, HMAC signing, tamper rejection, and match MAC verification.
+    /// </summary>
+    [Test]
+    public void SignatureDatabaseCompressionAndSigningWorkCorrectly()
+    {
+        VeyloraGuardCrypto.Configure([TestKey1], null);
+        const string json = """
+        {
+          "version": 7,
+          "processes": [{ "id": "p1", "severity": "ban", "value": "CheatEngine", "desc": "CE" }],
+          "windows": [{ "id": "w1", "severity": "log", "value": "x64dbg", "desc": "dbg" }],
+          "modules": [{ "id": "m1", "severity": "kick", "value": "speedhack.dll", "desc": "sh" }],
+          "drivers": [{ "id": "d1", "severity": "ban", "value": "dbk64.sys", "desc": "dbk" }],
+          "sha256": [{ "id": "h1", "severity": "ban", "value": "0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef", "desc": "hash" }],
+          "patterns": [{ "id": "b1", "severity": "ban", "value": "48 8B ?? ?? 89", "desc": "pat" }]
+        }
+        """;
+
+        var db = VeyloraSignatureService.LoadFromJson(json);
+        Assert.That(db.Version, Is.EqualTo(7));
+        Assert.That(db.Processes.Count, Is.EqualTo(1));
+        Assert.That(db.Windows.Count, Is.EqualTo(1));
+        Assert.That(db.Modules.Count, Is.EqualTo(1));
+        Assert.That(db.Drivers.Count, Is.EqualTo(1));
+        Assert.That(db.Sha256Hashes.Count, Is.EqualTo(1));
+        Assert.That(db.Patterns.Count, Is.EqualTo(1));
+
+        var canonical = VeyloraSignatureService.SerializeCanonical(db.Version, db.Processes, db.Windows, db.Modules, db.Drivers, db.Sha256Hashes, db.Patterns);
+        var compressed = VeyloraSignatureService.CompressLz(canonical);
+        Assert.That(VeyloraSignatureService.TryDecompressLz(compressed, canonical.Length, out var roundTrip), Is.True);
+        Assert.That(roundTrip, Is.EqualTo(canonical));
+
+        var nonce = VeyloraGuardCrypto.CreateNonce();
+        var mac = VeyloraSignatureService.ComputeDbMac(TestKey1, nonce, compressed, canonical.Length);
+        var mac2 = VeyloraSignatureService.ComputeDbMac(TestKey2, nonce, compressed, canonical.Length);
+        Assert.That(mac, Is.Not.EqualTo(mac2));
+
+        // Tampered compressed data must fail decompression if truncated or change MAC.
+        Assert.That(VeyloraSignatureService.TryDecompressLz(compressed.AsSpan(0, Math.Max(0, compressed.Length - 1)), canonical.Length, out _), Is.False);
+        Assert.That(VeyloraSignatureService.ComputeDbMac(TestKey1, nonce, compressed, canonical.Length + 1), Is.Not.EqualTo(mac));
+
+        // Match MAC verification
+        var idBytes = "p1"u8.ToArray();
+        Span<byte> msg = stackalloc byte[VeyloraGuardCrypto.NonceLength + 12 + 2 + idBytes.Length];
+        nonce.CopyTo(msg);
+        TestHwid.CopyTo(msg[VeyloraGuardCrypto.NonceLength..]);
+        msg[VeyloraGuardCrypto.NonceLength + 12] = (byte)'P';
+        msg[VeyloraGuardCrypto.NonceLength + 13] = (byte)idBytes.Length;
+        idBytes.CopyTo(msg[(VeyloraGuardCrypto.NonceLength + 14)..]);
+        Span<byte> full = stackalloc byte[32];
+        HMACSHA256.HashData(TestKey1, msg, full);
+        Assert.That(VeyloraSignatureService.TryVerifyMatchMac(nonce, TestHwid, (byte)'P', idBytes, full[..VeyloraGuardCrypto.MacLength]), Is.True);
+        full[0] ^= 0xFF;
+        Assert.That(VeyloraSignatureService.TryVerifyMatchMac(nonce, TestHwid, (byte)'P', idBytes, full[..VeyloraGuardCrypto.MacLength]), Is.False);
+    }
+
+    /// <summary>
+    /// Verifies wildcard byte pattern parser accepts valid patterns and rejects malformed inputs.
+    /// </summary>
+    [Test]
+    public void SignaturePatternParserValidatesWildcards()
+    {
+        Assert.That(VeyloraSignatureService.TryParseBytePattern("48 8B ?? ?? 89", out var p), Is.True);
+        Assert.That(p.Bytes, Is.EqualTo(new byte[] { 0x48, 0x8B, 0x00, 0x00, 0x89 }));
+        Assert.That(p.Mask, Is.EqualTo(new byte[] { 0xFF, 0xFF, 0x00, 0x00, 0xFF }));
+
+        Assert.That(VeyloraSignatureService.TryParseBytePattern(string.Empty, out _), Is.False);
+        Assert.That(VeyloraSignatureService.TryParseBytePattern("48 ZZ 89", out _), Is.False);
+        Assert.That(VeyloraSignatureService.TryParseBytePattern("48 8B99", out _), Is.False);
+    }
+
     private static async Task<byte[]> ReadExactAsync(PipeReader reader, int expectedLength)
     {
         var collected = new List<byte>(expectedLength);

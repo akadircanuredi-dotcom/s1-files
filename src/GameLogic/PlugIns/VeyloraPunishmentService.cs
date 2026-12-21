@@ -174,6 +174,8 @@ public static class VeyloraPunishmentService
         "NEW_DEVICE_LOGIN",
         "BAN_QUEUED",
         "NPC_EXPLOIT",
+        "SIG_MATCH_KICK",
+        "SIG_MATCH_BAN",
     };
 
     /// <summary>
@@ -186,6 +188,8 @@ public static class VeyloraPunishmentService
         ["ITEM_DUPE"] = -1,
         ["FILE_INTEGRITY"] = 40,
         ["LAUNCH_TOKEN_REUSE"] = 40,
+        ["SIG_MATCH_BAN"] = 100,
+        ["SIG_MATCH_KICK"] = 50,
         ["CLIENT_DETECTION"] = 35,
         ["HEARTBEAT_FAIL"] = 25,
         ["HEARTBEAT_TIMEOUT"] = 15,
