@@ -1,4 +1,4 @@
-﻿// <copyright file="DefaultTcpGameServerListener.cs" company="MUnique">
+// <copyright file="DefaultTcpGameServerListener.cs" company="MUnique">
 // Licensed under the MIT License. See LICENSE file in the project root for full license information.
 // </copyright>
 
@@ -276,8 +276,6 @@ public class DefaultTcpGameServerListener : IGameServerListener
         {
             ExpectedClientSerial = this._endPoint.Client?.Serial ?? [],
         };
-        await this.OnPlayerConnectedAsync(remotePlayer).ConfigureAwait(false);
-
         if (connection is Connection concreteConnection
             && concreteConnection.PacketCryptoSession is { } crypto
             && crypto.Mode != VeyloraPacketCryptoMode.Off)
@@ -289,6 +287,8 @@ public class DefaultTcpGameServerListener : IGameServerListener
                 return capability.Length;
             }).ConfigureAwait(false);
         }
+
+        await this.OnPlayerConnectedAsync(remotePlayer).ConfigureAwait(false);
 
         // we don't want to await the call.
         _ = Task.Run(connection.BeginReceiveAsync);
