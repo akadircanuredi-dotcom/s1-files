@@ -35,6 +35,15 @@ public static class VeyloraGuardCrypto
     /// <summary>Sub code of the client heartbeat packet.</summary>
     public const byte HeartbeatSubCode = 0x02;
 
+    /// <summary>Sub code of the VLP1 packet-crypto capability advertisement packet (server to client).</summary>
+    public const byte CryptoCapSubCode = 0x03;
+
+    /// <summary>Sub code of the multi-signal HWID + launcher token hash session packet (client to server).</summary>
+    public const byte SessionSignalsSubCode = 0x04;
+
+    /// <summary>Sub code of the v2 client heartbeat packet including client monotonic tick (client to server).</summary>
+    public const byte HeartbeatV2SubCode = 0x05;
+
     /// <summary>Length of the nonce.</summary>
     public const int NonceLength = 16;
 
@@ -44,11 +53,23 @@ public static class VeyloraGuardCrypto
     /// <summary>Length of the SHA-256 files digest.</summary>
     public const int DigestLength = 32;
 
+    /// <summary>Length of one hashed HWID signal.</summary>
+    public const int SignalHashLength = 8;
+
+    /// <summary>Number of HWID signals carried in <see cref="SessionSignalsSubCode"/>.</summary>
+    public const int SignalCount = 5;
+
     /// <summary>Length of the nonce packet.</summary>
     public const int NoncePacketLength = 4 + NonceLength + 1;
 
     /// <summary>Length of the heartbeat packet.</summary>
     public const int HeartbeatPacketLength = 4 + 4 + 1 + DigestLength + MacLength;
+
+    /// <summary>Length of the session signals packet (<c>C1 60 FA 04 ver[1] present[1] spoof[1] env[1] signals[40] tokenHash[32] mac[16]</c>).</summary>
+    public const int SessionSignalsPacketLength = 4 + 4 + (SignalCount * SignalHashLength) + DigestLength + MacLength; // 96
+
+    /// <summary>Length of the v2 heartbeat packet (<c>C1 41 FA 05 counter[4] flags[1] clientTickMs[8] digest[32] mac[16]</c>).</summary>
+    public const int HeartbeatV2PacketLength = 4 + 4 + 1 + 8 + DigestLength + MacLength; // 65
 
     private static IReadOnlyList<byte[]> _keys = LoadKeys();
     private static IReadOnlySet<string> _expectedDigests = LoadDigests();
@@ -79,6 +100,12 @@ public static class VeyloraGuardCrypto
 
         /// <summary>Clock / speed manipulation.</summary>
         ClockTampered = 0x20,
+
+        /// <summary>API inline hook or IAT tampering detected.</summary>
+        ApiHook = 0x40,
+
+        /// <summary>Virtual machine / hypervisor detected (score-only signal, never standalone kick/ban).</summary>
+        VmDetected = 0x80,
     }
 
     /// <summary>Gets the configured keys.</summary>
@@ -161,6 +188,117 @@ public static class VeyloraGuardCrypto
         for (int i = 0; i < keys.Count; i++)
         {
             var expected = ComputeMac(keys[i], nonce, hwid, counter, flags, digest);
+            if (CryptographicOperations.FixedTimeEquals(expected, mac[..MacLength]))
+            {
+                keyIndex = i;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Computes the truncated MAC for a v2 heartbeat containing <paramref name="clientTickMs"/>.
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="nonce">The session nonce.</param>
+    /// <param name="hwid">The 12-byte HWID.</param>
+    /// <param name="counter">The counter.</param>
+    /// <param name="flags">The client flags.</param>
+    /// <param name="clientTickMs">The client monotonic tick count in milliseconds.</param>
+    /// <param name="digest">The 32-byte files digest.</param>
+    /// <returns>The 16-byte MAC.</returns>
+    public static byte[] ComputeMacV2(ReadOnlySpan<byte> key, ReadOnlySpan<byte> nonce, ReadOnlySpan<byte> hwid, uint counter, byte flags, ulong clientTickMs, ReadOnlySpan<byte> digest)
+    {
+        Span<byte> msg = stackalloc byte[NonceLength + 12 + 4 + 1 + 8 + DigestLength];
+        msg.Clear();
+        nonce[..Math.Min(NonceLength, nonce.Length)].CopyTo(msg);
+        hwid[..Math.Min(12, hwid.Length)].CopyTo(msg[NonceLength..]);
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(msg[(NonceLength + 12)..], counter);
+        msg[NonceLength + 16] = flags;
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt64LittleEndian(msg[(NonceLength + 17)..], clientTickMs);
+        digest[..Math.Min(DigestLength, digest.Length)].CopyTo(msg[(NonceLength + 25)..]);
+        Span<byte> full = stackalloc byte[32];
+        HMACSHA256.HashData(key, msg, full);
+        return full[..MacLength].ToArray();
+    }
+
+    /// <summary>
+    /// Verifies a v2 heartbeat MAC against all configured keys in constant time.
+    /// </summary>
+    /// <param name="nonce">The nonce.</param>
+    /// <param name="hwid">The HWID.</param>
+    /// <param name="counter">The counter.</param>
+    /// <param name="flags">The flags.</param>
+    /// <param name="clientTickMs">The client monotonic tick in milliseconds.</param>
+    /// <param name="digest">The digest.</param>
+    /// <param name="mac">The received MAC.</param>
+    /// <param name="keyIndex">The matching key index.</param>
+    /// <returns><c>true</c> if a key matched.</returns>
+    public static bool TryVerifyV2(ReadOnlySpan<byte> nonce, ReadOnlySpan<byte> hwid, uint counter, byte flags, ulong clientTickMs, ReadOnlySpan<byte> digest, ReadOnlySpan<byte> mac, out int keyIndex)
+    {
+        keyIndex = -1;
+        if (mac.Length < MacLength)
+        {
+            return false;
+        }
+
+        var keys = _keys;
+        for (int i = 0; i < keys.Count; i++)
+        {
+            var expected = ComputeMacV2(keys[i], nonce, hwid, counter, flags, clientTickMs, digest);
+            if (CryptographicOperations.FixedTimeEquals(expected, mac[..MacLength]))
+            {
+                keyIndex = i;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Computes the truncated MAC for the session signals payload (<c>0xFA 0x04</c>, bytes 4..79).
+    /// </summary>
+    /// <param name="key">The key.</param>
+    /// <param name="nonce">The session nonce.</param>
+    /// <param name="hwid">The 12-byte HWID.</param>
+    /// <param name="body">The 76-byte body (<c>ver..tokenHash</c>).</param>
+    /// <returns>The 16-byte MAC.</returns>
+    public static byte[] ComputeSessionSignalsMac(ReadOnlySpan<byte> key, ReadOnlySpan<byte> nonce, ReadOnlySpan<byte> hwid, ReadOnlySpan<byte> body)
+    {
+        Span<byte> msg = stackalloc byte[NonceLength + 12 + body.Length];
+        msg.Clear();
+        nonce[..Math.Min(NonceLength, nonce.Length)].CopyTo(msg);
+        hwid[..Math.Min(12, hwid.Length)].CopyTo(msg[NonceLength..]);
+        body.CopyTo(msg[(NonceLength + 12)..]);
+        Span<byte> full = stackalloc byte[32];
+        HMACSHA256.HashData(key, msg, full);
+        return full[..MacLength].ToArray();
+    }
+
+    /// <summary>
+    /// Verifies a session signals MAC against all configured keys in constant time.
+    /// </summary>
+    /// <param name="nonce">The session nonce.</param>
+    /// <param name="hwid">The 12-byte HWID.</param>
+    /// <param name="body">The 76-byte body.</param>
+    /// <param name="mac">The 16-byte MAC.</param>
+    /// <param name="keyIndex">The matching key index.</param>
+    /// <returns><c>true</c> if a key matched.</returns>
+    public static bool TryVerifySessionSignals(ReadOnlySpan<byte> nonce, ReadOnlySpan<byte> hwid, ReadOnlySpan<byte> body, ReadOnlySpan<byte> mac, out int keyIndex)
+    {
+        keyIndex = -1;
+        if (mac.Length < MacLength)
+        {
+            return false;
+        }
+
+        var keys = _keys;
+        for (int i = 0; i < keys.Count; i++)
+        {
+            var expected = ComputeSessionSignalsMac(keys[i], nonce, hwid, body);
             if (CryptographicOperations.FixedTimeEquals(expected, mac[..MacLength]))
             {
                 keyIndex = i;

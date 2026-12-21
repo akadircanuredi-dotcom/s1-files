@@ -56,6 +56,11 @@ public class Listener
     public bool IsBound => this._clientListener?.Server.IsBound ?? false;
 
     /// <summary>
+    /// Gets or sets a value indicating whether Veylora X25519 + AES-256-GCM transport encryption is enabled on accepted sockets.
+    /// </summary>
+    public bool EnableVeyloraPacketCrypto { get; set; }
+
+    /// <summary>
     /// Starts the tcp listener and begins to accept connections.
     /// </summary>
     /// <param name="backlog">The maximum length of the pending connections queue.</param>
@@ -97,7 +102,26 @@ public class Listener
     private IConnection CreateConnection(Socket clientSocket)
     {
         var socketConnection = SocketConnection.Create(clientSocket);
-        return new Connection(socketConnection, this.CreateDecryptor(socketConnection.Input), this.CreateEncryptor(socketConnection.Output), this._loggerFactory.CreateLogger<Connection>());
+        PipeReader input = socketConnection.Input;
+        PipeWriter output = socketConnection.Output;
+        VeyloraPacketCryptoSession? cryptoSession = null;
+        if (this.EnableVeyloraPacketCrypto
+            && VeyloraPacketCryptoConfig.Mode != VeyloraPacketCryptoMode.Off
+            && VeyloraPacketCryptoConfig.HasKeys)
+        {
+            cryptoSession = new VeyloraPacketCryptoSession(isServer: true, VeyloraPacketCryptoConfig.Mode);
+            var transportEncryptor = new VeyloraPacketEncryptor(output, cryptoSession);
+            var transportDecryptor = new VeyloraPacketDecryptor(input, cryptoSession, transportEncryptor);
+            input = transportDecryptor.Reader;
+            output = transportEncryptor.Writer;
+        }
+
+        var connection = new Connection(socketConnection, this.CreateDecryptor(input), this.CreateEncryptor(output), this._loggerFactory.CreateLogger<Connection>())
+        {
+            PacketCryptoSession = cryptoSession,
+            FallbackOutputWriter = output,
+        };
+        return connection;
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD100:Avoid async void methods", Justification = "Exceptions are catched.")]

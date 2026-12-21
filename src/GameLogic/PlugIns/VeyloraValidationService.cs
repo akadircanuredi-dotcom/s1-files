@@ -11,6 +11,7 @@ using System.Threading.Tasks;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.Pathfinding;
 
 /// <summary>
@@ -882,6 +883,68 @@ public static class VeyloraValidationService
 
         growthPerHour = delta / elapsed.TotalHours;
         return growthPerHour > maxZenPerHour;
+    }
+
+    /// <summary>
+    /// Validates server authority for an NPC interaction: NPC exists, same map, within interaction distance,
+    /// and optionally merchant store or dialog window requirements.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="npc">The NPC being interacted with.</param>
+    /// <param name="requiredWindow">Optional required NPC window type.</param>
+    /// <param name="requireMerchant">If <c>true</c>, requires a non-empty merchant store.</param>
+    /// <param name="context">Short context label for logging.</param>
+    /// <returns><c>true</c> if the interaction is allowed; otherwise, <c>false</c>.</returns>
+    public static async ValueTask<bool> CheckNpcInteractionAsync(
+        Player player,
+        NonPlayerCharacter? npc,
+        NpcWindow? requiredWindow,
+        bool requireMerchant,
+        string context)
+    {
+        if (player is Offline.OfflinePlayer)
+        {
+            return true;
+        }
+
+        if (npc is null)
+        {
+            await ReportDebouncedAsync(player, "NPC_EXPLOIT", $"npc_null_{context}", $"NPC interaction ({context}) without an open NPC dialog.", DateTime.UtcNow).ConfigureAwait(false);
+            return false;
+        }
+
+        if (player.CurrentMap is null || !ReferenceEquals(player.CurrentMap, npc.CurrentMap))
+        {
+            await ReportDebouncedAsync(player, "NPC_EXPLOIT", $"npc_map_{context}", $"NPC interaction ({context}) across maps (playerMap={player.CurrentMap?.MapId}, npcMap={npc.CurrentMap?.MapId}).", DateTime.UtcNow).ConfigureAwait(false);
+            return false;
+        }
+
+        var maxDistance = VeyloraValidationSettings.MaxNpcInteractionDistance;
+        var distance = player.Position.EuclideanDistanceTo(npc.Position);
+        if (distance > maxDistance)
+        {
+            await ReportDebouncedAsync(
+                player,
+                "NPC_EXPLOIT",
+                $"npc_dist_{context}",
+                $"Remote NPC interaction ({context}) rejected: npc={npc.Definition?.Number} distance={distance:F1} > {maxDistance:F1}.",
+                DateTime.UtcNow).ConfigureAwait(false);
+            return false;
+        }
+
+        if (requireMerchant && npc.Definition?.MerchantStore is not { Items.Count: > 0 })
+        {
+            await ReportDebouncedAsync(player, "NPC_EXPLOIT", $"npc_merchant_{context}", $"NPC interaction ({context}) with non-merchant NPC {npc.Definition?.Number}.", DateTime.UtcNow).ConfigureAwait(false);
+            return false;
+        }
+
+        if (requiredWindow is { } win && npc.Definition?.NpcWindow != win)
+        {
+            await ReportDebouncedAsync(player, "NPC_EXPLOIT", $"npc_win_{context}", $"NPC interaction ({context}) window mismatch (got={npc.Definition?.NpcWindow}, expected={win}).", DateTime.UtcNow).ConfigureAwait(false);
+            return false;
+        }
+
+        return true;
     }
 
     /// <summary>

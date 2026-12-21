@@ -31,9 +31,33 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
     /// <inheritdoc/>
     public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
     {
-        if (packet.Length < 4 || packet.Span[3] != VeyloraGuardCrypto.HeartbeatSubCode)
+        if (packet.Length < 4)
         {
             if (VeyloraGuardService.RecordMalformedPacket(player, $"Invalid guard packet (len={packet.Length})."))
+            {
+                await VeyloraPunishmentService.ReportAsync(player, "MALFORMED_PACKET", "Repeated invalid guard packets.").ConfigureAwait(false);
+                await player.DisconnectAsync().ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        var subCode = packet.Span[3];
+        if (subCode == VeyloraGuardCrypto.SessionSignalsSubCode)
+        {
+            await this.HandleSessionSignalsAsync(player, packet).ConfigureAwait(false);
+            return;
+        }
+
+        if (subCode == VeyloraGuardCrypto.HeartbeatV2SubCode)
+        {
+            await this.HandleHeartbeatV2Async(player, packet).ConfigureAwait(false);
+            return;
+        }
+
+        if (subCode != VeyloraGuardCrypto.HeartbeatSubCode)
+        {
+            if (VeyloraGuardService.RecordMalformedPacket(player, $"Invalid guard packet subcode 0x{subCode:X2} (len={packet.Length})."))
             {
                 await VeyloraPunishmentService.ReportAsync(player, "MALFORMED_PACKET", "Repeated invalid guard packets.").ConfigureAwait(false);
                 await player.DisconnectAsync().ConfigureAwait(false);
@@ -54,10 +78,113 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
         }
 
         var result = VeyloraGuardService.VerifySecureHeartbeat(player, packet.Span[4..], DateTime.UtcNow);
+        await this.ApplyHeartbeatResultAsync(player, result, packet, isV2: false).ConfigureAwait(false);
+    }
+
+    private async ValueTask HandleSessionSignalsAsync(Player player, Memory<byte> packet)
+    {
+        if (packet.Length < VeyloraGuardCrypto.SessionSignalsPacketLength)
+        {
+            if (VeyloraGuardService.RecordMalformedPacket(player, $"Short session signals packet (len={packet.Length})."))
+            {
+                await VeyloraPunishmentService.ReportAsync(player, "MALFORMED_PACKET", "Repeated short session signals packets.").ConfigureAwait(false);
+                await player.DisconnectAsync().ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        var (result, _, spoofMask, presentMask) = await VeyloraGuardService.ProcessSessionSignalsAsync(player, packet[4..], DateTime.UtcNow).ConfigureAwait(false);
+        switch (result)
+        {
+            case VeyloraGuardService.SessionSignalsResult.Ok:
+            case VeyloraGuardService.SessionSignalsResult.Ignored:
+                break;
+
+            case VeyloraGuardService.SessionSignalsResult.Malformed:
+                if (VeyloraGuardService.RecordMalformedPacket(player, "Malformed session signals payload."))
+                {
+                    await VeyloraPunishmentService.ReportAsync(player, "MALFORMED_PACKET", "Malformed session signals payload.").ConfigureAwait(false);
+                    await player.DisconnectAsync().ConfigureAwait(false);
+                }
+
+                break;
+
+            case VeyloraGuardService.SessionSignalsResult.ForgedMac:
+                await VeyloraPunishmentService.ReportAsync(player, "FORGED_HMAC", "Session signals HMAC verification failed.").ConfigureAwait(false);
+                if (VeyloraGuardService.EnforceClientGuard)
+                {
+                    await player.DisconnectAsync().ConfigureAwait(false);
+                }
+
+                break;
+
+            case VeyloraGuardService.SessionSignalsResult.FuzzyHwidBanned:
+                VeyloraGuardService.LogSecurityEvent(player, "HWID_BAN", "HIGH", "Fuzzy HWID signal match (>=3/5) hit a banned machine.");
+                if (VeyloraGuardService.EnforceClientGuard || VeyloraPunishmentService.EnforceBans)
+                {
+                    await player.DisconnectAsync().ConfigureAwait(false);
+                }
+
+                break;
+
+            case VeyloraGuardService.SessionSignalsResult.LaunchTokenReused:
+                await VeyloraPunishmentService.ReportAsync(player, "LAUNCH_TOKEN_REUSE", "Launcher token hash was already used by another session.").ConfigureAwait(false);
+                if (VeyloraGuardService.RequireLaunchToken || VeyloraGuardService.EnforceClientGuard)
+                {
+                    await player.DisconnectAsync().ConfigureAwait(false);
+                }
+
+                break;
+
+            case VeyloraGuardService.SessionSignalsResult.LaunchTokenMissing:
+                VeyloraGuardService.LogSecurityEvent(player, "LAUNCH_TOKEN_REUSE", "HIGH", "Required launcher token missing from session signals.");
+                if (VeyloraGuardService.RequireLaunchToken)
+                {
+                    await player.DisconnectAsync().ConfigureAwait(false);
+                }
+
+                break;
+
+            case VeyloraGuardService.SessionSignalsResult.SpoofDetected:
+                await VeyloraPunishmentService.ReportAsync(player, "HWID_SPOOF", $"Suspicious HWID signals (present=0x{presentMask:X2}, spoof=0x{spoofMask:X2}).").ConfigureAwait(false);
+                break;
+        }
+    }
+
+    private async ValueTask HandleHeartbeatV2Async(Player player, Memory<byte> packet)
+    {
+        if (packet.Length < VeyloraGuardCrypto.HeartbeatV2PacketLength)
+        {
+            if (VeyloraGuardService.RecordMalformedPacket(player, $"Short v2 guard heartbeat packet (len={packet.Length})."))
+            {
+                await VeyloraPunishmentService.ReportAsync(player, "MALFORMED_PACKET", "Repeated short v2 guard heartbeat packets.").ConfigureAwait(false);
+                await player.DisconnectAsync().ConfigureAwait(false);
+            }
+
+            return;
+        }
+
+        var result = VeyloraGuardService.VerifySecureHeartbeatV2(player, packet.Span[4..], DateTime.UtcNow);
+        await this.ApplyHeartbeatResultAsync(player, result, packet, isV2: true).ConfigureAwait(false);
+    }
+
+    private async ValueTask ApplyHeartbeatResultAsync(Player player, VeyloraGuardService.SecureHeartbeatResult result, Memory<byte> packet, bool isV2)
+    {
+        int digestOffset = isV2 ? 17 : 9;
         switch (result)
         {
             case VeyloraGuardService.SecureHeartbeatResult.Ok:
             case VeyloraGuardService.SecureHeartbeatResult.Ignored:
+                break;
+
+            case VeyloraGuardService.SecureHeartbeatResult.VmOnly:
+                // Score-only signal: never kick/disconnect solely for VM/hypervisor presence.
+                await VeyloraPunishmentService.ReportAsync(player, "VM_DETECTED", "Virtual machine/hypervisor reported in heartbeat (score-only).").ConfigureAwait(false);
+                break;
+
+            case VeyloraGuardService.SecureHeartbeatResult.ClockDrift:
+                await VeyloraPunishmentService.ReportAsync(player, "SPEEDHACK", $"Heartbeat client clock drift exceeded {VeyloraValidationSettings.MaxClockDriftPercent:0.#}% vs server wall clock.").ConfigureAwait(false);
                 break;
 
             case VeyloraGuardService.SecureHeartbeatResult.Malformed:
@@ -98,7 +225,7 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
 
             case VeyloraGuardService.SecureHeartbeatResult.FileMismatch:
                 {
-                    var digestHex = Convert.ToHexString(packet.Span.Slice(9, VeyloraGuardCrypto.DigestLength));
+                    var digestHex = Convert.ToHexString(packet.Span.Slice(digestOffset, VeyloraGuardCrypto.DigestLength));
                     await VeyloraPunishmentService.ReportAsync(player, "FILE_INTEGRITY", $"Client digest mismatch or FilesOk=false (digest={digestHex}).").ConfigureAwait(false);
                     if (VeyloraGuardService.EnforceClientGuard)
                     {

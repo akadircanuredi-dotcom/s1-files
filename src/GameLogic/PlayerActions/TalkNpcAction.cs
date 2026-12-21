@@ -36,6 +36,11 @@ public class TalkNpcAction
             return;
         }
 
+        if (!await VeyloraValidationService.CheckNpcInteractionAsync(player, npc, null, false, "talk").ConfigureAwait(false))
+        {
+            return;
+        }
+
         var isMerchant = npcStats.MerchantStore != null && npcStats.MerchantStore.Items.Count > 0;
         var advancePlayerState = this.AdvancePlayerState(npc);
         var session = await TryOpenDialogAsync(player, npc, advancePlayerState).ConfigureAwait(false);

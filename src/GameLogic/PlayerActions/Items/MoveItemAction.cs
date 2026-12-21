@@ -47,6 +47,13 @@ public class MoveItemAction
             return;
         }
 
+        if ((RequiresNpcProximity(fromStorage) || RequiresNpcProximity(toStorage))
+            && !await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, false, "move_npc_storage").ConfigureAwait(false))
+        {
+            await player.InvokeViewPlugInAsync<IItemMoveFailedPlugIn>(p => p.ItemMoveFailedAsync(null)).ConfigureAwait(false);
+            return;
+        }
+
         var fromStorageInfo = this.GetStorageInfo(player, fromStorage);
         var fromItemStorage = fromStorageInfo?.Storage;
         var item = fromItemStorage?.GetItem(fromSlot);
@@ -494,6 +501,24 @@ public class MoveItemAction
                 usedSlots[r, c] = true;
             }
         }
+    }
+
+    private static bool RequiresNpcProximity(Storages storage)
+    {
+        return storage is Storages.Vault
+            or Storages.ChaosMachine
+            or Storages.PetTrainer
+            or Storages.Refinery
+            or Storages.Smelting
+            or Storages.ItemRestore
+            or Storages.ChaosCardMaster
+            or Storages.CherryBlossomSpirit
+            or Storages.SeedCrafting
+            or Storages.SeedSphereCrafting
+            or Storages.SeedMountCrafting
+            or Storages.SeedUnmountCrafting
+            or Storages.LuckyItemTrade
+            or Storages.LuckyItemRefinery;
     }
 
     private bool IsMoveAllowed(Player player, Storages fromStorage, Storages toStorage)

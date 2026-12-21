@@ -196,8 +196,9 @@ public sealed class VeyloraGuardStatusChatCommandPlugIn : IChatCommandPlugIn
     public async ValueTask HandleCommandAsync(Player player, string command)
     {
         var connStats = VeyloraGuardService.ConnectionStatsProvider?.Invoke() ?? "n/a";
+        var pendingWave = await VeyloraPunishmentService.GetPendingBanWaveCountAsync().ConfigureAwait(false);
         await player.ShowBlueMessageAsync(
-            $"[VeyloraGuard] Enforce={VeyloraGuardService.EnforceClientGuard}, EnforceBans={VeyloraPunishmentService.EnforceBans}, Keys={VeyloraGuardCrypto.Keys.Count}, Digests={VeyloraGuardCrypto.ExpectedDigests.Count}, Tracked={VeyloraGuardService.TrackedPlayersCount}, HwidBans={VeyloraGuardService.ActiveBanCacheCount}").ConfigureAwait(false);
+            $"[VeyloraGuard] Enforce={VeyloraGuardService.EnforceClientGuard}, Bans={VeyloraPunishmentService.EnforceBans}, Crypto={MUnique.OpenMU.Network.VeyloraPacketCryptoConfig.Mode}, Keys={VeyloraGuardCrypto.Keys.Count}, ReqToken={VeyloraGuardService.RequireLaunchToken}, WaveQ={pendingWave}").ConfigureAwait(false);
         await player.ShowBlueMessageAsync($"[VeyloraGuard Net] {connStats}").ConfigureAwait(false);
     }
 }
@@ -346,5 +347,41 @@ public sealed class VeyloraUnbanChatCommandPlugIn : IChatCommandPlugIn
         await player.ShowBlueMessageAsync(removed
             ? $"[VeyloraGuard] Hesap bani kaldirildi: {accountName}"
             : $"[VeyloraGuard] Hesap ban listesinde bulunamadi: {accountName}").ConfigureAwait(false);
+    }
+}
+
+/// <summary>
+/// GM chat command to inspect or execute the delayed ban wave queue: <c>/guardwave [status|flush]</c>.
+/// </summary>
+[Guid("B8E2C1A4-5F30-4E19-9D82-6A1B2C3D4E17")]
+[PlugIn]
+[Display(Name = "Veylora Ban Wave Command", Description = "Shows delayed ban wave status or executes pending queued bans immediately.")]
+[ChatCommandHelp(Command, CharacterStatus.GameMaster)]
+public sealed class VeyloraGuardWaveChatCommandPlugIn : IChatCommandPlugIn
+{
+    private const string Command = "/guardwave";
+
+    /// <inheritdoc/>
+    public string Key => Command;
+
+    /// <inheritdoc/>
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+
+    /// <inheritdoc/>
+    public async ValueTask HandleCommandAsync(Player player, string command)
+    {
+        var arg = command.Length > Command.Length ? command[Command.Length..].Trim().ToLowerInvariant() : "status";
+        if (arg == "flush")
+        {
+            var count = await VeyloraPunishmentService.ExecutePendingBanWaveAsync(DateTime.UtcNow, ignoreSchedule: true).ConfigureAwait(false);
+            VeyloraGuardService.LogGmAuditEvent(player, "GUARD_WAVE_FLUSH", $"Flushed {count} queued bans (EnforceBans={VeyloraPunishmentService.EnforceBans}).");
+            await player.ShowBlueMessageAsync($"[VeyloraWave] {count} bekleyen ban islendi (EnforceBans={VeyloraPunishmentService.EnforceBans}).").ConfigureAwait(false);
+            return;
+        }
+
+        var pending = await VeyloraPunishmentService.GetPendingBanWaveCountAsync().ConfigureAwait(false);
+        var next = VeyloraPunishmentService.NextWaveUtc?.ToString("u") ?? "unset";
+        await player.ShowBlueMessageAsync(
+            $"[VeyloraWave] Enabled={VeyloraPunishmentService.BanWaveEnabled}, Range={VeyloraPunishmentService.BanWaveMinHours}-{VeyloraPunishmentService.BanWaveMaxHours}h, Pending={pending}, Next={next}").ConfigureAwait(false);
     }
 }

@@ -173,9 +173,10 @@ public class LogInHandlerPlugIn : ISubPacketHandlerPlugIn
         if (player.Account is { } account)
         {
             VeyloraGuardService.Track(player);
+            var ip = (player as IHasIpAddress)?.IpAddress;
             if (!string.IsNullOrEmpty(parsedHwid))
             {
-                var ip = (player as IHasIpAddress)?.IpAddress;
+                await VeyloraGuardService.CheckNewDeviceLoginAsync(player, account.LoginName, parsedHwid, null, ip).ConfigureAwait(false);
                 await VeyloraGuardService.RecordAccountHwidAsync(account.LoginName, parsedHwid, ip).ConfigureAwait(false);
             }
 

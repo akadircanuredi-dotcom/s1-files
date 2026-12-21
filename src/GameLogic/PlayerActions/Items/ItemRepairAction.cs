@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.PlayerActions.Items;
 
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.Interfaces;
@@ -21,9 +22,10 @@ public class ItemRepairAction
     public async ValueTask RepairItemAsync(Player player, byte slot)
     {
         using var loggerScope = player.Logger.BeginScope(this.GetType());
-        if (slot == InventoryConstants.PetSlot && player.OpenedNpc is null)
+        if (slot == InventoryConstants.PetSlot
+            && !await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, false, "repair_pet").ConfigureAwait(false))
         {
-            player.Logger.LogWarning("Cheater Warning: Player tried to repair pet slot, without opened NPC. Character: [{0}], Account: [{1}]", player.SelectedCharacter?.Name, player.Account?.LoginName);
+            player.Logger.LogWarning("Cheater Warning: Player tried to repair pet slot, without nearby opened NPC. Character: [{0}], Account: [{1}]", player.SelectedCharacter?.Name, player.Account?.LoginName);
             return;
         }
 
@@ -77,10 +79,10 @@ public class ItemRepairAction
     /// </remarks>
     public async ValueTask RepairAllItemsAsync(Player player)
     {
-        if (player.OpenedNpc is null)
+        if (!await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, false, "repair_all").ConfigureAwait(false))
         {
-            // probably cheater
-            player.Logger.LogWarning("Cheater Warning: Player tried to repair all items, without opened NPC. Character: [{0}], Account: [{1}]", player.SelectedCharacter?.Name, player.Account?.LoginName);
+            player.Logger.LogWarning("Cheater Warning: Player tried to repair all items, without nearby opened NPC. Character: [{0}], Account: [{1}]", player.SelectedCharacter?.Name, player.Account?.LoginName);
+            return;
         }
 
         // TODO: Check if NPC is able to repair all items. Maybe specified by npc dialog type

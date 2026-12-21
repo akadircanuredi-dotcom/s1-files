@@ -43,6 +43,10 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         this.MainPacketHandler.Initialize();
         this.Connection!.PacketReceived += this.PacketReceivedAsync;
         this.Connection!.Disconnected += this.DisconnectAsync;
+        if (this.Connection is Connection concrete && concrete.PacketCryptoSession is { } crypto)
+        {
+            crypto.SecurityViolation += this.OnPacketCryptoViolation;
+        }
     }
 
     /// <inheritdoc />
@@ -159,6 +163,11 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         // can still close it.
         if (this.Connection is { } connection)
         {
+            if (connection is Connection concrete && concrete.PacketCryptoSession is { } crypto)
+            {
+                crypto.SecurityViolation -= this.OnPacketCryptoViolation;
+            }
+
             this.Connection = null;
             connection.PacketReceived -= this.PacketReceivedAsync;
             connection.Disconnected -= this.DisconnectAsync;
@@ -237,6 +246,21 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
                     return;
                 }
 
+                if (this.Connection is Connection concreteConn && concreteConn.PacketCryptoSession is { IsEncrypted: false } cryptoSession)
+                {
+                    if (cryptoSession.Mode == VeyloraPacketCryptoMode.Required)
+                    {
+                        await VeyloraPunishmentService.ReportAsync(this, "FORGED_CRYPTO", "Unencrypted packet rejected while VEYLORA_PACKET_CRYPTO=required.").ConfigureAwait(false);
+                        await this.DisconnectAsync().ConfigureAwait(false);
+                        return;
+                    }
+
+                    if (cryptoSession.MarkLegacyLoggedOnce())
+                    {
+                        VeyloraGuardService.LogSecurityEvent(this, "PACKET_CRYPTO_LEGACY", "INFO", "Client connected without VLP1 packet encryption (optional mode).");
+                    }
+                }
+
                 var rateVerdict = VeyloraGuardService.CheckPacketRateLimit(this, buffer.Span);
                 if (rateVerdict == VeyloraGuardService.PacketRateVerdict.Drop)
                 {
@@ -290,6 +314,22 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         {
             this.Logger.LogError(ex, $"Error while processing the message: {buffer.ToArray().AsString()}");
         }
+    }
+
+    private void OnPacketCryptoViolation(string reason)
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await VeyloraPunishmentService.ReportAsync(this, "FORGED_CRYPTO", reason).ConfigureAwait(false);
+                await this.DisconnectAsync().ConfigureAwait(false);
+            }
+            catch
+            {
+                // Ignore disconnect errors during violation teardown.
+            }
+        });
     }
 
     private string GetAccountName()

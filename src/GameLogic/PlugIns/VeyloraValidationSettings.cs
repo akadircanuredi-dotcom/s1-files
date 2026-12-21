@@ -93,6 +93,12 @@ public static class VeyloraValidationSettings
     /// <summary>Gets or sets maximum interval standard deviation (ms) for uniform bot cadence (<c>VEYLORA_BOT_MAX_STDDEV_MS</c>).</summary>
     public static double BotMaxStdDevMs { get; set; } = EnvDouble("VEYLORA_BOT_MAX_STDDEV_MS", 25.0);
 
+    /// <summary>Gets or sets maximum allowed distance (tiles) for NPC talk/shop/vault/craft interactions (<c>VEYLORA_MAX_NPC_DISTANCE</c>).</summary>
+    public static double MaxNpcInteractionDistance { get; set; } = EnvDouble("VEYLORA_MAX_NPC_DISTANCE", 6.0);
+
+    /// <summary>Gets or sets maximum client-vs-server heartbeat clock drift percentage before flagging speedhack (<c>VEYLORA_MAX_CLOCK_DRIFT_PCT</c>).</summary>
+    public static double MaxClockDriftPercent { get; set; } = EnvDouble("VEYLORA_MAX_CLOCK_DRIFT_PCT", 3.0);
+
     /// <summary>
     /// Reloads all thresholds from process environment variables.
     /// </summary>
@@ -124,6 +130,8 @@ public static class VeyloraValidationSettings
         BotIdleResetSeconds = EnvInt("VEYLORA_BOT_IDLE_RESET_SECONDS", 300);
         BotMinSamples = EnvInt("VEYLORA_BOT_MIN_SAMPLES", 60);
         BotMaxStdDevMs = EnvDouble("VEYLORA_BOT_MAX_STDDEV_MS", 25.0);
+        MaxNpcInteractionDistance = EnvDouble("VEYLORA_MAX_NPC_DISTANCE", 6.0);
+        MaxClockDriftPercent = EnvDouble("VEYLORA_MAX_CLOCK_DRIFT_PCT", 3.0);
     }
 
     /// <summary>

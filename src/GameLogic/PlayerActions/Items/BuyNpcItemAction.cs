@@ -31,7 +31,8 @@ public class BuyNpcItemAction
     /// <param name="slot">The slot of the item.</param>
     public async ValueTask BuyItemAsync(Player player, byte slot)
     {
-        if (player.OpenedNpc is null)
+        if (player.OpenedNpc is null
+            || !await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, true, "buy").ConfigureAwait(false))
         {
             await player.InvokeViewPlugInAsync<IBuyNpcItemFailedPlugIn>(p => p.BuyNpcItemFailedAsync()).ConfigureAwait(false);
             return;

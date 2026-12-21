@@ -40,9 +40,10 @@ public class SellItemToNpcAction
             return false;
         }
 
-        if (player.OpenedNpc?.Definition.MerchantStore is null)
+        if (player.OpenedNpc?.Definition.MerchantStore is null
+            || !await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, true, "sell").ConfigureAwait(false))
         {
-            player.Logger.LogWarning("Player {0} requested to sell item at slot {1} to an npc, but no npc merchant store is currently opened.", player, slot);
+            player.Logger.LogWarning("Player {0} requested to sell item at slot {1} to an npc, but no nearby npc merchant store is currently opened.", player, slot);
             await player.InvokeViewPlugInAsync<IItemSoldToNpcPlugIn>(p => p.ItemSoldToNpcAsync(false)).ConfigureAwait(false);
             return false;
         }

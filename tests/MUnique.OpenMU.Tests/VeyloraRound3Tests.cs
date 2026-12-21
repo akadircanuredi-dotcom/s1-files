@@ -1,0 +1,332 @@
+// <copyright file="VeyloraRound3Tests.cs" company="MUnique">
+// Licensed under the MIT License. See LICENSE file in the project root for full license information.
+// </copyright>
+
+namespace MUnique.OpenMU.Tests;
+
+using System.Buffers.Binary;
+using System.IO;
+using System.IO.Pipelines;
+using System.Security.Cryptography;
+using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.GameLogic;
+using MUnique.OpenMU.GameLogic.NPC;
+using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.Network;
+using MUnique.OpenMU.Pathfinding;
+
+/// <summary>
+/// Unit tests for Round 3 defensive hardening: X25519 + HKDF-SHA256 + AES-256-GCM packet encryption,
+/// replay/tamper detection, NPC proximity authority, fuzzy HWID matching, session signals, heartbeat drift,
+/// launch token reuse rejection, and delayed ban waves.
+/// </summary>
+[TestFixture]
+public class VeyloraRound3Tests
+{
+    private static readonly byte[] TestKey1 = Convert.FromHexString("00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF");
+    private static readonly byte[] TestKey2 = Convert.FromHexString("FFEEDDCCBBAA99887766554433221100FFEEDDCCBBAA99887766554433221100");
+    private static readonly byte[] TestHwid = [0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88, 0x99, 0xAA, 0xBB, 0xCC];
+    private static readonly byte[] TestDigest = Enumerable.Range(10, 32).Select(i => (byte)i).ToArray();
+
+    /// <summary>
+    /// Cleans static guard configuration after each test.
+    /// </summary>
+    [TearDown]
+    public void TearDown()
+    {
+        VeyloraGuardCrypto.Configure([], null);
+        VeyloraGuardService.RequireLaunchToken = false;
+        VeyloraGuardService.FuzzyHwidBanChecker = null;
+        VeyloraGuardService.HwidSignalsRecorder = null;
+        VeyloraGuardService.LaunchTokenConsumer = null;
+        VeyloraGuardService.NewDeviceChecker = null;
+        VeyloraPunishmentService.EnforceBans = false;
+        VeyloraPunishmentService.BanWaveEnabled = true;
+        VeyloraPunishmentService.ClearInMemoryBanQueue();
+    }
+
+    /// <summary>
+    /// Verifies <see cref="VeyloraX25519"/> against RFC 7748 Section 6.1 test vectors and rejects all-zero point.
+    /// </summary>
+    [Test]
+    public void X25519MatchesRfc7748TestVectors()
+    {
+        var alicePriv = Convert.FromHexString("77076d0a7318a57d3c16c17251b26645df4c2f87ebc0992ab177fba51db92c2a");
+        var expectedAlicePub = Convert.FromHexString("8520f0098930a754748b7ddcb43ef75a0dbf3a0d26381af4eba4a98eaa9b4e6a");
+        var bobPriv = Convert.FromHexString("5dab087e624a8a4b79e17f8b83800ee66f3bb1292618b6fd1c2f8b27ff88e0eb");
+        var expectedBobPub = Convert.FromHexString("de9edb7d7b7dc1b4d35b61c2ece435373f8343c85b78674dadfc7e146f882b4f");
+        var expectedShared = Convert.FromHexString("4a5d9d5ba4ce2de1728e3bf480350f25e07e21c947d19e3376f09b3c1e161742");
+
+        Assert.That(VeyloraX25519.GetPublicKey(alicePriv), Is.EqualTo(expectedAlicePub));
+        Assert.That(VeyloraX25519.GetPublicKey(bobPriv), Is.EqualTo(expectedBobPub));
+
+        Span<byte> sharedA = stackalloc byte[32];
+        Span<byte> sharedB = stackalloc byte[32];
+        Assert.That(VeyloraX25519.TryComputeSharedSecret(alicePriv, expectedBobPub, sharedA), Is.True);
+        Assert.That(VeyloraX25519.TryComputeSharedSecret(bobPriv, expectedAlicePub, sharedB), Is.True);
+        Assert.That(sharedA.ToArray(), Is.EqualTo(expectedShared));
+        Assert.That(sharedB.ToArray(), Is.EqualTo(expectedShared));
+
+        var zeroPub = new byte[32];
+        Assert.That(VeyloraX25519.TryComputeSharedSecret(alicePriv, zeroPub, sharedA), Is.False);
+    }
+
+    /// <summary>
+    /// Verifies VLP1 handshake (including key rotation), AEAD round-trip, replay rejection, out-of-order rejection, and tamper rejection.
+    /// </summary>
+    [Test]
+    public void PacketCryptoSessionHandshakeReplayAndTamperProtection()
+    {
+        using var server = new VeyloraPacketCryptoSession(isServer: true, VeyloraPacketCryptoMode.Required, [TestKey1, TestKey2]);
+        using var client = new VeyloraPacketCryptoSession(isServer: false, VeyloraPacketCryptoMode.Optional, [TestKey2]);
+
+        var clientHello = client.CreateClientHello(TestKey2);
+        Assert.That(server.TryProcessClientHello(clientHello, out var serverHello, out var srvErr), Is.True, srvErr);
+        Assert.That(client.TryProcessServerHello(serverHello, out var cliErr), Is.True, cliErr);
+        Assert.That(server.IsEncrypted && client.IsEncrypted, Is.True);
+
+        // Bidirectional round-trip.
+        byte[] c2sPlain = [0xC1, 0x06, 0x0E, 0x01, 0x02, 0x03];
+        var frame0 = client.EncryptFrame(c2sPlain);
+        Assert.That(server.TryDecryptFrame(frame0, out var dec0, out var decErr), Is.True, decErr);
+        Assert.That(dec0, Is.EqualTo(c2sPlain));
+
+        // Replay of frame 0 must fail.
+        Assert.That(server.TryDecryptFrame(frame0, out _, out var replayErr), Is.False);
+        Assert.That(replayErr, Does.Contain("Replay"));
+
+        // Out-of-order frame (seq=2 before seq=1) must fail.
+        var frame1 = client.EncryptFrame(c2sPlain);
+        var frame2 = client.EncryptFrame(c2sPlain);
+        Assert.That(server.TryDecryptFrame(frame2, out _, out var oooErr), Is.False);
+        Assert.That(oooErr, Does.Contain("Out-of-order"));
+
+        // Tampered ciphertext must fail even on valid seq=1.
+        var tampered = (byte[])frame1.Clone();
+        tampered[VeyloraPacketCryptoSession.DataHeaderLength] ^= 0x01;
+        Assert.That(server.TryDecryptFrame(tampered, out _, out var tamperErr), Is.False);
+        Assert.That(tamperErr, Does.Contain("AEAD"));
+
+        // Tampered ServerHello HMAC must fail on a fresh client.
+        using var server2 = new VeyloraPacketCryptoSession(isServer: true, VeyloraPacketCryptoMode.Optional, [TestKey1]);
+        using var client2 = new VeyloraPacketCryptoSession(isServer: false, VeyloraPacketCryptoMode.Optional, [TestKey1]);
+        var hello2 = client2.CreateClientHello(TestKey1);
+        Assert.That(server2.TryProcessClientHello(hello2, out var badServerHello, out _), Is.True);
+        badServerHello[^1] ^= 0xFF;
+        Assert.That(client2.TryProcessServerHello(badServerHello, out var hmacErr), Is.False);
+        Assert.That(hmacErr, Does.Contain("HMAC"));
+    }
+
+    /// <summary>
+    /// Verifies end-to-end pipelined encryptor/decryptor handshake triggered by C1 05 FA 03 capability packet
+    /// and buffered outbound packets sent before ServerHello arrives.
+    /// </summary>
+    [Test]
+    public async Task PacketCryptoPipesCompleteHandshakeAndEncryptTrafficAsync()
+    {
+        var c2sWire = new Pipe();
+        var s2cWire = new Pipe();
+
+        using var serverSession = new VeyloraPacketCryptoSession(isServer: true, VeyloraPacketCryptoMode.Optional, [TestKey1]);
+        using var clientSession = new VeyloraPacketCryptoSession(isServer: false, VeyloraPacketCryptoMode.Optional, [TestKey1]);
+
+        var serverEnc = new VeyloraPacketEncryptor(s2cWire.Writer, serverSession);
+        var serverDec = new VeyloraPacketDecryptor(c2sWire.Reader, serverSession, serverEnc);
+        var clientEnc = new VeyloraPacketEncryptor(c2sWire.Writer, clientSession);
+        var clientDec = new VeyloraPacketDecryptor(s2cWire.Reader, clientSession, clientEnc, TestKey1);
+
+        // Server sends welcome + capability packet in plaintext.
+        byte[] welcome = [0xC1, 0x05, 0xF1, 0x00, 0x01];
+        byte[] cap = VeyloraPacketCryptoSession.BuildCapabilityPacket(VeyloraPacketCryptoMode.Optional);
+        await serverEnc.WriteRawIfPlaintextAsync(welcome).ConfigureAwait(false);
+        await serverEnc.WriteRawIfPlaintextAsync(cap).ConfigureAwait(false);
+
+        // Client reader consumes welcome and auto-completes handshake using cap packet.
+        var welcomeRead = await ReadExactAsync(clientDec.Reader, welcome.Length).ConfigureAwait(false);
+        Assert.That(welcomeRead, Is.EqualTo(welcome));
+
+        // Wait briefly for encrypted state on both sides.
+        for (int i = 0; i < 100 && (!clientSession.IsEncrypted || !serverSession.IsEncrypted); i++)
+        {
+            await Task.Delay(10).ConfigureAwait(false);
+        }
+
+        Assert.That(clientSession.IsEncrypted, Is.True);
+        Assert.That(serverSession.IsEncrypted, Is.True);
+
+        // Now send a large payload (>16KB) client -> server to exercise chunking + AEAD.
+        byte[] large = new byte[20000];
+        RandomNumberGenerator.Fill(large);
+        large.CopyTo(clientEnc.Writer.GetMemory(large.Length));
+        clientEnc.Writer.Advance(large.Length);
+        await clientEnc.Writer.FlushAsync().ConfigureAwait(false);
+
+        var received = await ReadExactAsync(serverDec.Reader, large.Length).ConfigureAwait(false);
+        Assert.That(received, Is.EqualTo(large));
+
+        await clientEnc.Writer.CompleteAsync().ConfigureAwait(false);
+        await serverEnc.Writer.CompleteAsync().ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Verifies server-authoritative NPC proximity and dialog validation.
+    /// </summary>
+    [Test]
+    public async Task CheckNpcInteractionEnforcesDistanceMapAndWindowAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        player.Position = new Point(100, 100);
+        var map = player.CurrentMap!;
+
+        var npcDef = new MonsterDefinition
+        {
+            Number = 250,
+            Designation = "Test Merchant",
+            NpcWindow = NpcWindow.VaultStorage,
+        };
+        var npc = new NonPlayerCharacter(new MonsterSpawnArea { X1 = 102, Y1 = 102, X2 = 102, Y2 = 102, MonsterDefinition = npcDef }, npcDef, map)
+        {
+            Position = new Point(102, 102),
+        };
+
+        Assert.That(await VeyloraValidationService.CheckNpcInteractionAsync(player, null, null, false, "test").ConfigureAwait(false), Is.False);
+        Assert.That(await VeyloraValidationService.CheckNpcInteractionAsync(player, npc, NpcWindow.VaultStorage, false, "test").ConfigureAwait(false), Is.True);
+        Assert.That(await VeyloraValidationService.CheckNpcInteractionAsync(player, npc, NpcWindow.ChaosMachine, false, "test").ConfigureAwait(false), Is.False);
+        Assert.That(await VeyloraValidationService.CheckNpcInteractionAsync(player, npc, null, true, "test").ConfigureAwait(false), Is.False);
+
+        npc.Position = new Point(120, 120);
+        Assert.That(await VeyloraValidationService.CheckNpcInteractionAsync(player, npc, NpcWindow.VaultStorage, false, "test").ConfigureAwait(false), Is.False);
+    }
+
+    /// <summary>
+    /// Verifies fuzzy HWID matching (&gt;=3/5) and IP prefix computation.
+    /// </summary>
+    [Test]
+    public void FuzzyHwidAndIpPrefixWorkAsExpected()
+    {
+        string?[] a = ["1111111111111111", "2222222222222222", "3333333333333333", "4444444444444444", "5555555555555555"];
+        string?[] same3 = ["1111111111111111", "2222222222222222", "3333333333333333", "AAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBB"];
+        string?[] diff = ["1111111111111111", "2222222222222222", null, "AAAAAAAAAAAAAAAA", "BBBBBBBBBBBBBBBB"];
+
+        Assert.That(VeyloraGuardService.CountMatchingSignals(a, same3), Is.EqualTo(3));
+        Assert.That(VeyloraGuardService.IsFuzzyHwidMatch(a, same3), Is.True);
+        Assert.That(VeyloraGuardService.IsFuzzyHwidMatch(a, diff), Is.False);
+
+        Assert.That(VeyloraGuardService.ComputeIpPrefix("198.51.100.42"), Is.EqualTo("198.51.0.0/16"));
+        Assert.That(VeyloraGuardService.ComputeIpPrefix("::ffff:203.0.113.9"), Is.EqualTo("203.0.0.0/16"));
+        Assert.That(VeyloraGuardService.ComputeIpPrefix("2001:0db8:85a3:0000:0000:8a2e:0370:7334"), Is.EqualTo("2001:0db8:85a3::/48"));
+    }
+
+    /// <summary>
+    /// Verifies session signals (0xFA 0x04) HMAC verification, launch token reuse rejection, and heartbeat v2 drift check.
+    /// </summary>
+    [Test]
+    public async Task SessionSignalsAndHeartbeatV2WorkCorrectlyAsync()
+    {
+        var player = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+        VeyloraGuardCrypto.Configure([TestKey1], [Convert.ToHexString(TestDigest)]);
+        var state = VeyloraGuardService.GetState(player);
+        lock (state.SyncLock)
+        {
+            state.RawHwidBytes = TestHwid;
+            state.Hwid = Convert.ToHexString(TestHwid);
+            state.HasValidClientSerial = true;
+        }
+
+        var nonce = VeyloraGuardService.BeginSecureSession(player);
+        var tokenHash = SHA256.HashData("v2:test-nonce-1"u8);
+        var tokenHashHex = Convert.ToHexString(tokenHash);
+        VeyloraGuardService.ClearUsedLaunchToken(tokenHashHex);
+
+        byte[] body = new byte[76];
+        body[0] = 1; // version
+        body[1] = 0x1F; // all 5 present
+        body[2] = 0x00; // none spoofed
+        body[3] = 0x01; // VM flag
+        for (int i = 0; i < 5; i++)
+        {
+            body[4 + (i * 8)] = (byte)(i + 1);
+        }
+
+        tokenHash.CopyTo(body, 44);
+        var mac = VeyloraGuardCrypto.ComputeSessionSignalsMac(TestKey1, nonce, TestHwid, body);
+        byte[] payload = [.. body, .. mac];
+
+        var first = await VeyloraGuardService.ProcessSessionSignalsAsync(player, payload, DateTime.UtcNow).ConfigureAwait(false);
+        Assert.That(first.Result, Is.EqualTo(VeyloraGuardService.SessionSignalsResult.Ok));
+        Assert.That(first.IsVm, Is.True);
+
+        // Reuse of the exact same launch token hash must be rejected.
+        var second = await VeyloraGuardService.ProcessSessionSignalsAsync(player, payload, DateTime.UtcNow).ConfigureAwait(false);
+        Assert.That(second.Result, Is.EqualTo(VeyloraGuardService.SessionSignalsResult.LaunchTokenReused));
+        VeyloraGuardService.ClearUsedLaunchToken(tokenHashHex);
+
+        // Heartbeat V2: clock drift >3% over 40s triggers ClockDrift after 2 strikes.
+        byte[] BuildV2(uint counter, byte flags, ulong tickMs)
+        {
+            var p = new byte[VeyloraGuardCrypto.HeartbeatV2PacketLength - 4];
+            BinaryPrimitives.WriteUInt32LittleEndian(p, counter);
+            p[4] = flags;
+            BinaryPrimitives.WriteUInt64LittleEndian(p.AsSpan(5), tickMs);
+            TestDigest.CopyTo(p, 13);
+            var m = VeyloraGuardCrypto.ComputeMacV2(TestKey1, nonce, TestHwid, counter, flags, tickMs, TestDigest);
+            m.CopyTo(p, 13 + VeyloraGuardCrypto.DigestLength);
+            return p;
+        }
+
+        var t0 = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+        Assert.That(VeyloraGuardService.VerifySecureHeartbeatV2(player, BuildV2(1, (byte)VeyloraGuardCrypto.ClientFlags.FilesOk, 100_000), t0), Is.EqualTo(VeyloraGuardService.SecureHeartbeatResult.Ok));
+        Assert.That(VeyloraGuardService.VerifySecureHeartbeatV2(player, BuildV2(2, (byte)VeyloraGuardCrypto.ClientFlags.FilesOk, 145_000), t0.AddSeconds(40)), Is.EqualTo(VeyloraGuardService.SecureHeartbeatResult.Ok)); // strike 1 (12.5% drift)
+        Assert.That(VeyloraGuardService.VerifySecureHeartbeatV2(player, BuildV2(3, (byte)VeyloraGuardCrypto.ClientFlags.FilesOk, 175_000), t0.AddSeconds(60)), Is.EqualTo(VeyloraGuardService.SecureHeartbeatResult.ClockDrift)); // strike 2
+    }
+
+    /// <summary>
+    /// Verifies delayed ban wave routing (critical immediate vs non-critical queued) and randomized scheduling bounds.
+    /// </summary>
+    [Test]
+    public async Task BanWaveQueuesNonCriticalAndFlushesCorrectlyAsync()
+    {
+        VeyloraPunishmentService.BanWaveEnabled = true;
+        VeyloraPunishmentService.BanWaveMinHours = 6;
+        VeyloraPunishmentService.BanWaveMaxHours = 24;
+
+        Assert.That(VeyloraPunishmentService.ShouldQueueForWave("FORGED_CRYPTO"), Is.False);
+        Assert.That(VeyloraPunishmentService.ShouldQueueForWave("FORGED_HMAC"), Is.False);
+        Assert.That(VeyloraPunishmentService.ShouldQueueForWave("ITEM_DUPE"), Is.False);
+        Assert.That(VeyloraPunishmentService.ShouldQueueForWave("SPEEDHACK"), Is.True);
+
+        var delay = VeyloraPunishmentService.PickRandomizedWaveDelay();
+        Assert.That(delay.TotalHours, Is.InRange(6.0, 24.0));
+
+        var now = DateTime.UtcNow;
+        var entry = await VeyloraPunishmentService.EnqueueBanAsync("acc1", "HWID1", null, isPermanent: false, 24, "Auto SPEEDHACK", "SPEEDHACK", now).ConfigureAwait(false);
+        Assert.That(entry.ExecuteAfterUtc, Is.GreaterThan(now.AddHours(5.9)));
+        Assert.That(await VeyloraPunishmentService.GetPendingBanWaveCountAsync().ConfigureAwait(false), Is.EqualTo(1));
+        Assert.That(await VeyloraPunishmentService.ExecutePendingBanWaveAsync(now.AddMinutes(1), ignoreSchedule: false).ConfigureAwait(false), Is.EqualTo(0));
+        Assert.That(await VeyloraPunishmentService.ExecutePendingBanWaveAsync(now, ignoreSchedule: true).ConfigureAwait(false), Is.EqualTo(1));
+        Assert.That(await VeyloraPunishmentService.GetPendingBanWaveCountAsync().ConfigureAwait(false), Is.EqualTo(0));
+    }
+
+    private static async Task<byte[]> ReadExactAsync(PipeReader reader, int expectedLength)
+    {
+        var collected = new List<byte>(expectedLength);
+        while (collected.Count < expectedLength)
+        {
+            var result = await reader.ReadAsync().ConfigureAwait(false);
+            var take = (int)Math.Min(expectedLength - collected.Count, result.Buffer.Length);
+            var slice = result.Buffer.Slice(0, take);
+            foreach (var segment in slice)
+            {
+                collected.AddRange(segment.Span);
+            }
+
+            reader.AdvanceTo(slice.End);
+            if (result.IsCompleted && collected.Count < expectedLength)
+            {
+                throw new EndOfStreamException($"Expected {expectedLength} bytes, got {collected.Count}.");
+            }
+        }
+
+        return collected.ToArray();
+    }
+}

@@ -49,6 +49,11 @@ public static class VeyloraGuardService
     private static volatile bool _enforceClientGuard =
         string.Equals(Environment.GetEnvironmentVariable("VEYLORA_ENFORCE_CLIENT_GUARD"), "true", StringComparison.OrdinalIgnoreCase);
 
+    private static volatile bool _requireLaunchToken =
+        string.Equals(Environment.GetEnvironmentVariable("VEYLORA_REQUIRE_LAUNCH_TOKEN"), "true", StringComparison.OrdinalIgnoreCase);
+
+    private static readonly ConcurrentDictionary<string, DateTime> UsedLaunchTokensCache = new(StringComparer.Ordinal);
+
     /// <summary>
     /// Gets or sets a value indicating whether strict client serial + heartbeat enforcement is active.
     /// Keep <c>false</c> during client rollout so older clients are logged without immediate kick.
@@ -58,6 +63,25 @@ public static class VeyloraGuardService
         get => _enforceClientGuard;
         set => _enforceClientGuard = value;
     }
+
+    /// <summary>
+    /// Gets or sets a value indicating whether a valid non-reused launcher token hash is required (<c>VEYLORA_REQUIRE_LAUNCH_TOKEN</c>).
+    /// </summary>
+    public static bool RequireLaunchToken
+    {
+        get => _requireLaunchToken;
+        set => _requireLaunchToken = value;
+    }
+
+    /// <summary>
+    /// Represents the 5-signal hardware fingerprint reported inside the authenticated session.
+    /// </summary>
+    /// <param name="Signals">Hex-encoded 8-byte SHA-256 signal digests (MachineGuid, SMBIOS UUID, Disk Serial, MAC, GPU ID).</param>
+    /// <param name="PresentMask">5-bit mask of non-empty signals.</param>
+    /// <param name="SpoofMask">5-bit mask of all-zero/placeholder/known-spoofed signals.</param>
+    /// <param name="IsVm">Whether a hypervisor/VM signal was reported (score-only).</param>
+    /// <param name="IpPrefix">Aggregated IP prefix (IPv4 /16 or IPv6 /48).</param>
+    public sealed record HwidSignalSet(string?[] Signals, byte PresentMask, byte SpoofMask, bool IsVm, string? IpPrefix);
 
     /// <summary>
     /// Gets or sets the delegate that persists security events to PostgreSQL.
@@ -108,6 +132,31 @@ public static class VeyloraGuardService
     /// Gets or sets the delegate that temporarily blocks an IP address at the listener.
     /// </summary>
     public static Action<string, TimeSpan, string>? IpBlocker { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that checks fuzzy HWID ban matches (&gt;= 3/5 signals).
+    /// </summary>
+    public static Func<string?[], CancellationToken, Task<bool>>? FuzzyHwidBanChecker { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that stores an account's 5-signal hardware fingerprint.
+    /// </summary>
+    public static Func<string, string, HwidSignalSet, CancellationToken, Task>? HwidSignalsRecorder { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that inserts or updates an HWID ban including its 5-signal fingerprint.
+    /// </summary>
+    public static Func<string, string?[]?, string?, string, string, CancellationToken, Task>? HwidBannerWithSignals { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that atomically records a launcher token hash and returns <c>true</c> only on first use.
+    /// </summary>
+    public static Func<string, string?, DateTime, CancellationToken, Task<bool>>? LaunchTokenConsumer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that checks whether an account login uses a new HWID signal set or IP prefix.
+    /// </summary>
+    public static Func<string, string?, string?[]?, string?, CancellationToken, Task<(bool IsNewHwid, bool IsNewIpPrefix, bool HasHistory)>>? NewDeviceChecker { get; set; }
 
     /// <summary>Gets the number of currently tracked connected players.</summary>
     public static int TrackedPlayersCount => TrackedPlayers.Count;
@@ -191,6 +240,30 @@ public static class VeyloraGuardService
 
         /// <summary>Gets or sets the number of secure heartbeats arriving too fast.</summary>
         public int FastHeartbeatStrikes { get; set; }
+
+        /// <summary>Gets or sets the number of secure heartbeats arriving too fast.</summary>
+        public int FastHeartbeatStrikes { get; set; }
+
+        /// <summary>Gets or sets the 5-signal HWID digest array received via <c>0xFA 0x04</c>.</summary>
+        public string?[]? HwidSignals { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether session signals have been received.</summary>
+        public bool SessionSignalsReceived { get; set; }
+
+        /// <summary>Gets or sets the received launcher token SHA-256 hex digest, if any.</summary>
+        public string? LaunchTokenHashHex { get; set; }
+
+        /// <summary>Gets or sets a value indicating whether a VM flag was already scored this session.</summary>
+        public bool VmScored { get; set; }
+
+        /// <summary>Gets or sets the baseline server UTC timestamp for heartbeat clock-drift checks.</summary>
+        public DateTime? DriftBaselineServerUtc { get; set; }
+
+        /// <summary>Gets or sets the baseline client monotonic tick (ms) for heartbeat clock-drift checks.</summary>
+        public ulong DriftBaselineClientTickMs { get; set; }
+
+        /// <summary>Gets or sets consecutive heartbeat clock-drift strikes (&gt;3%).</summary>
+        public int ClockDriftStrikes { get; set; }
 
         /// <summary>Gets or sets malformed/unknown packet strikes.</summary>
         public int MalformedStrikes { get; set; }
@@ -283,6 +356,110 @@ public static class VeyloraGuardService
         {
             return st.Hwid;
         }
+    }
+
+    /// <summary>
+    /// Gets the 5-signal HWID array of a player, if reported.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <returns>A copy of the 5-signal array, or <c>null</c>.</returns>
+    public static string?[]? GetHwidSignals(Player player)
+    {
+        if (!PlayerStates.TryGetValue(player, out var st))
+        {
+            return null;
+        }
+
+        lock (st.SyncLock)
+        {
+            return st.HwidSignals is { } s ? (string?[])s.Clone() : null;
+        }
+    }
+
+    /// <summary>
+    /// Counts matching non-empty HWID signals between two 5-signal fingerprints.
+    /// </summary>
+    /// <param name="a">First signal array.</param>
+    /// <param name="b">Second signal array.</param>
+    /// <returns>Number of matching positions (0..5).</returns>
+    public static int CountMatchingSignals(string?[] a, string?[] b)
+    {
+        int len = Math.Min(Math.Min(a.Length, b.Length), VeyloraGuardCrypto.SignalCount);
+        int matches = 0;
+        for (int i = 0; i < len; i++)
+        {
+            if (!string.IsNullOrEmpty(a[i]) && !string.IsNullOrEmpty(b[i])
+                && string.Equals(a[i], b[i], StringComparison.OrdinalIgnoreCase))
+            {
+                matches++;
+            }
+        }
+
+        return matches;
+    }
+
+    /// <summary>
+    /// Returns <c>true</c> when at least <paramref name="minMatches"/> (default 3 of 5) non-empty signals match.
+    /// </summary>
+    /// <param name="a">First signal array.</param>
+    /// <param name="b">Second signal array.</param>
+    /// <param name="minMatches">Minimum matching signals required.</param>
+    /// <returns><c>true</c> if same machine.</returns>
+    public static bool IsFuzzyHwidMatch(string?[] a, string?[] b, int minMatches = 3)
+        => CountMatchingSignals(a, b) >= minMatches;
+
+    /// <summary>
+    /// Checks whether a signal hex string is empty or known-zeroed.
+    /// </summary>
+    /// <param name="hex">The 16-char hex digest.</param>
+    /// <returns><c>true</c> if zero/empty.</returns>
+    public static bool IsZeroOrEmptySignalHex(string? hex)
+    {
+        if (string.IsNullOrWhiteSpace(hex))
+        {
+            return true;
+        }
+
+        foreach (var ch in hex)
+        {
+            if (ch != '0')
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Computes a privacy-preserving IP prefix (IPv4 <c>/16</c>, IPv6 <c>/48</c>) used as a free local ASN/region proxy.
+    /// </summary>
+    /// <param name="ipAddress">The IP address string.</param>
+    /// <returns>The prefix string, or <c>null</c>.</returns>
+    public static string? ComputeIpPrefix(string? ipAddress)
+    {
+        if (string.IsNullOrWhiteSpace(ipAddress) || !System.Net.IPAddress.TryParse(ipAddress.Trim(), out var ip))
+        {
+            return null;
+        }
+
+        if (ip.IsIPv4MappedToIPv6)
+        {
+            ip = ip.MapToIPv4();
+        }
+
+        var bytes = ip.GetAddressBytes();
+        if (bytes.Length == 4)
+        {
+            return $"{bytes[0]}.{bytes[1]}.0.0/16";
+        }
+
+        if (bytes.Length == 16)
+        {
+            return $"{bytes[0]:x2}{bytes[1]:x2}:{bytes[2]:x2}{bytes[3]:x2}:{bytes[4]:x2}{bytes[5]:x2}::/48";
+        }
+
+        return null;
     }
 
     /// <summary>
@@ -620,16 +797,140 @@ public static class VeyloraGuardService
     }
 
     /// <summary>
-    /// Bans an HWID in database and memory cache.
+    /// Bans an HWID (and optional 5-signal fingerprint) in database and memory cache.
     /// </summary>
-    public static async ValueTask BanHwidAsync(string hwid, string? accountName, string reason, string bannedBy, CancellationToken ct = default)
+    public static async ValueTask BanHwidAsync(string hwid, string? accountName, string reason, string bannedBy, string?[]? signals = null, CancellationToken ct = default)
     {
         ActiveBanCache[hwid] = 1;
+        if (HwidBannerWithSignals is { } bannerWithSignals)
+        {
+            await bannerWithSignals(hwid, signals, accountName, reason, bannedBy, ct).ConfigureAwait(false);
+            return;
+        }
+
         if (HwidBanner is { } banner)
         {
             await banner(hwid, accountName, reason, bannedBy, ct).ConfigureAwait(false);
         }
     }
+
+    /// <summary>
+    /// Checks whether a 5-signal HWID fingerprint fuzzy-matches any banned machine (&gt;= 3/5).
+    /// </summary>
+    /// <param name="signals">The 5-signal array.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns><c>true</c> if banned.</returns>
+    public static async ValueTask<bool> IsFuzzyHwidBannedAsync(string?[] signals, CancellationToken ct = default)
+    {
+        if (FuzzyHwidBanChecker is { } checker)
+        {
+            try
+            {
+                return await checker(signals, ct).ConfigureAwait(false);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        return false;
+    }
+
+    /// <summary>
+    /// Checks and records whether an account login originated from a new HWID signal set or IP prefix.
+    /// Silent to the player: logs to <c>security_log</c> and alerts online GMs only.
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="accountName">The account name.</param>
+    /// <param name="hwid">The HWID hex.</param>
+    /// <param name="signals">Optional 5-signal array.</param>
+    /// <param name="ip">The remote IP address.</param>
+    /// <param name="ct">Cancellation token.</param>
+    /// <returns>The completed task.</returns>
+    public static async ValueTask CheckNewDeviceLoginAsync(Player player, string accountName, string? hwid, string?[]? signals, string? ip, CancellationToken ct = default)
+    {
+        if (NewDeviceChecker is not { } checker || string.IsNullOrWhiteSpace(accountName))
+        {
+            return;
+        }
+
+        var ipPrefix = ComputeIpPrefix(ip);
+        try
+        {
+            var (isNewHwid, isNewIpPrefix, hasHistory) = await checker(accountName, hwid, signals, ipPrefix, ct).ConfigureAwait(false);
+            if (!hasHistory || (!isNewHwid && !isNewIpPrefix))
+            {
+                return;
+            }
+
+            var reason = (isNewHwid, isNewIpPrefix) switch
+            {
+                (true, true) => "new_hwid+new_ip_prefix",
+                (true, false) => "new_hwid",
+                _ => "new_ip_prefix",
+            };
+
+            LogSecurityEvent(player, "NEW_DEVICE_LOGIN", "WARN", $"Silent new-device login detected for {accountName} ({reason}, prefix={ipPrefix ?? "-"}).");
+            await AlertGameMastersAsync($"[NewDevice] {accountName} ({player.SelectedCharacter?.Name ?? "-"}) {reason} {ipPrefix ?? "-"}").ConfigureAwait(false);
+        }
+        catch
+        {
+            // Non-fatal silent telemetry.
+        }
+    }
+
+    /// <summary>
+    /// Validates uniqueness of a launcher token SHA-256 hash and records it as used.
+    /// </summary>
+    /// <param name="tokenHashHex">The 64-char hex SHA-256 hash of the launcher token.</param>
+    /// <param name="accountName">The account login name.</param>
+    /// <param name="nowUtc">The current UTC time.</param>
+    /// <returns><c>true</c> if fresh (first use); <c>false</c> if reused.</returns>
+    public static async ValueTask<bool> TryConsumeLaunchTokenHashAsync(string tokenHashHex, string? accountName, DateTime nowUtc)
+    {
+        if (string.IsNullOrWhiteSpace(tokenHashHex) || IsZeroOrEmptySignalHex(tokenHashHex))
+        {
+            return !RequireLaunchToken;
+        }
+
+        var normalized = tokenHashHex.ToUpperInvariant();
+        if (UsedLaunchTokensCache.Count > 50_000)
+        {
+            foreach (var kvp in UsedLaunchTokensCache)
+            {
+                if (kvp.Value <= nowUtc)
+                {
+                    UsedLaunchTokensCache.TryRemove(kvp.Key, out _);
+                }
+            }
+        }
+
+        if (!UsedLaunchTokensCache.TryAdd(normalized, nowUtc.AddHours(24)))
+        {
+            return false;
+        }
+
+        if (LaunchTokenConsumer is { } consumer)
+        {
+            try
+            {
+                return await consumer(normalized, accountName, nowUtc, default).ConfigureAwait(false);
+            }
+            catch
+            {
+                return true;
+            }
+        }
+
+        return true;
+    }
+
+    /// <summary>
+    /// Removes a cached launcher token hash (used by unit tests).
+    /// </summary>
+    /// <param name="tokenHashHex">The hex hash.</param>
+    public static void ClearUsedLaunchToken(string tokenHashHex) => UsedLaunchTokensCache.TryRemove(tokenHashHex.ToUpperInvariant(), out _);
 
     /// <summary>
     /// Removes an HWID ban from database and memory cache.
@@ -808,6 +1109,39 @@ public static class VeyloraGuardService
     }
 
     /// <summary>
+    /// Disconnects any currently tracked online players matching the given account name or HWID.
+    /// </summary>
+    /// <param name="accountName">The account name, if any.</param>
+    /// <param name="hwid">The HWID hex, if any.</param>
+    /// <returns>The completed task.</returns>
+    public static async Task DisconnectMatchingPlayersAsync(string? accountName, string? hwid)
+    {
+        foreach (var p in TrackedPlayers.Keys.ToList())
+        {
+            if (!p.IsConnected)
+            {
+                continue;
+            }
+
+            bool matchAccount = !string.IsNullOrEmpty(accountName)
+                && string.Equals(p.Account?.LoginName, accountName, StringComparison.OrdinalIgnoreCase);
+            bool matchHwid = !string.IsNullOrEmpty(hwid)
+                && string.Equals(GetHwid(p), hwid, StringComparison.OrdinalIgnoreCase);
+            if (matchAccount || matchHwid)
+            {
+                try
+                {
+                    await p.DisconnectAsync().ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Ignore disconnect errors during ban wave execution.
+                }
+            }
+        }
+    }
+
+    /// <summary>
     /// Creates and stores a new session nonce for the player.
     /// </summary>
     /// <param name="player">The player.</param>
@@ -856,6 +1190,308 @@ public static class VeyloraGuardService
 
         /// <summary>Client reported a detection flag.</summary>
         ClientDetection = 7,
+
+        /// <summary>VM/hypervisor detected only (score-only, never disconnect).</summary>
+        VmOnly = 8,
+
+        /// <summary>Client monotonic clock drifted more than threshold vs server wall clock.</summary>
+        ClockDrift = 9,
+    }
+
+    /// <summary>
+    /// Outcome of validating an authenticated <c>0xFA 0x04</c> session signals packet.
+    /// </summary>
+    public enum SessionSignalsResult
+    {
+        /// <summary>Accepted.</summary>
+        Ok = 0,
+
+        /// <summary>Ignored (key not configured or session not ready).</summary>
+        Ignored = 1,
+
+        /// <summary>Malformed payload length.</summary>
+        Malformed = 2,
+
+        /// <summary>Invalid HMAC.</summary>
+        ForgedMac = 3,
+
+        /// <summary>Fuzzy HWID matched a banned machine (&gt;= 3/5 signals).</summary>
+        FuzzyHwidBanned = 4,
+
+        /// <summary>Launcher token was reused.</summary>
+        LaunchTokenReused = 5,
+
+        /// <summary>Required launcher token was missing.</summary>
+        LaunchTokenMissing = 6,
+
+        /// <summary>Suspicious spoofed/all-zero HWID signals detected.</summary>
+        SpoofDetected = 7,
+    }
+
+    /// <summary>
+    /// Validates and processes an authenticated <c>0xFA 0x04</c> session signals payload
+    /// (<c>ver[1] present[1] spoof[1] env[1] signals[40] tokenHash[32] mac[16]</c>).
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="payload">The payload after the 4-byte header.</param>
+    /// <param name="nowUtc">The current UTC time.</param>
+    /// <returns>The validation result and summary flags.</returns>
+    public static async ValueTask<(SessionSignalsResult Result, bool IsVm, byte SpoofMask, byte PresentMask)> ProcessSessionSignalsAsync(Player player, ReadOnlyMemory<byte> payload, DateTime nowUtc)
+    {
+        if (!VeyloraGuardCrypto.IsKeyConfigured)
+        {
+            return (SessionSignalsResult.Ignored, false, 0, 0);
+        }
+
+        const int bodyLen = 4 + (VeyloraGuardCrypto.SignalCount * VeyloraGuardCrypto.SignalHashLength) + VeyloraGuardCrypto.DigestLength; // 76
+        if (payload.Length < bodyLen + VeyloraGuardCrypto.MacLength)
+        {
+            return (SessionSignalsResult.Malformed, false, 0, 0);
+        }
+
+        var st = GetState(player);
+        byte[]? nonce;
+        byte[]? hwidBytes;
+        string? hwidHex;
+        lock (st.SyncLock)
+        {
+            nonce = st.SessionNonce;
+            hwidBytes = st.RawHwidBytes;
+            hwidHex = st.Hwid;
+        }
+
+        if (nonce is null || hwidBytes is null || hwidBytes.Length != 12)
+        {
+            return (SessionSignalsResult.Ignored, false, 0, 0);
+        }
+
+        byte presentMask;
+        byte spoofMask;
+        bool isVm;
+        string?[] signals;
+        int validCount;
+        string tokenHashHex;
+        {
+            var span = payload.Span;
+            var body = span[..bodyLen];
+            var mac = span.Slice(bodyLen, VeyloraGuardCrypto.MacLength);
+            if (!VeyloraGuardCrypto.TryVerifySessionSignals(nonce, hwidBytes, body, mac, out _))
+            {
+                return (SessionSignalsResult.ForgedMac, false, 0, 0);
+            }
+
+            presentMask = body[1];
+            spoofMask = body[2];
+            byte envFlags = body[3];
+            isVm = (envFlags & 0x01) != 0;
+
+            signals = new string?[VeyloraGuardCrypto.SignalCount];
+            validCount = 0;
+            for (int i = 0; i < VeyloraGuardCrypto.SignalCount; i++)
+            {
+                var sigBytes = body.Slice(4 + (i * VeyloraGuardCrypto.SignalHashLength), VeyloraGuardCrypto.SignalHashLength);
+                bool bitPresent = (presentMask & (1 << i)) != 0;
+                bool bitSpoofed = (spoofMask & (1 << i)) != 0;
+                var hex = Convert.ToHexString(sigBytes);
+                if (bitPresent && !bitSpoofed && !IsZeroOrEmptySignalHex(hex))
+                {
+                    signals[i] = hex;
+                    validCount++;
+                }
+            }
+
+            tokenHashHex = Convert.ToHexString(body.Slice(4 + (VeyloraGuardCrypto.SignalCount * VeyloraGuardCrypto.SignalHashLength), VeyloraGuardCrypto.DigestLength));
+        }
+        bool tokenPresent = !IsZeroOrEmptySignalHex(tokenHashHex);
+        var ip = (player as IHasIpAddress)?.IpAddress;
+        var ipPrefix = ComputeIpPrefix(ip);
+
+        bool scoreVm = false;
+        lock (st.SyncLock)
+        {
+            st.HwidSignals = signals;
+            st.SessionSignalsReceived = true;
+            st.LaunchTokenHashHex = tokenPresent ? tokenHashHex : null;
+            if (isVm && !st.VmScored)
+            {
+                st.VmScored = true;
+                scoreVm = true;
+            }
+        }
+
+        if (scoreVm)
+        {
+            await VeyloraPunishmentService.ReportAsync(player, "VM_DETECTED", "Virtual machine/hypervisor reported in session signals (score-only).").ConfigureAwait(false);
+        }
+
+        if (await IsFuzzyHwidBannedAsync(signals).ConfigureAwait(false))
+        {
+            return (SessionSignalsResult.FuzzyHwidBanned, isVm, spoofMask, presentMask);
+        }
+
+        if (player.Account is { } acc)
+        {
+            await CheckNewDeviceLoginAsync(player, acc.LoginName, hwidHex, signals, ip).ConfigureAwait(false);
+            if (HwidSignalsRecorder is { } recorder && !string.IsNullOrEmpty(hwidHex))
+            {
+                try
+                {
+                    await recorder(acc.LoginName, hwidHex, new HwidSignalSet(signals, presentMask, spoofMask, isVm, ipPrefix), default).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Non-fatal telemetry write.
+                }
+            }
+        }
+
+        if (tokenPresent)
+        {
+            var fresh = await TryConsumeLaunchTokenHashAsync(tokenHashHex, player.Account?.LoginName, nowUtc).ConfigureAwait(false);
+            if (!fresh)
+            {
+                return (SessionSignalsResult.LaunchTokenReused, isVm, spoofMask, presentMask);
+            }
+        }
+        else if (RequireLaunchToken)
+        {
+            return (SessionSignalsResult.LaunchTokenMissing, isVm, spoofMask, presentMask);
+        }
+
+        if (spoofMask != 0 || validCount < 2)
+        {
+            return (SessionSignalsResult.SpoofDetected, isVm, spoofMask, presentMask);
+        }
+
+        return (SessionSignalsResult.Ok, isVm, spoofMask, presentMask);
+    }
+
+    /// <summary>
+    /// Verifies a secure v2 heartbeat payload (<c>counter[4] flags[1] clientTickMs[8] digest[32] mac[16]</c>)
+    /// including client-vs-server clock drift detection (&gt;3% over elapsed baseline).
+    /// </summary>
+    /// <param name="player">The player.</param>
+    /// <param name="payload">The payload after the 4-byte header.</param>
+    /// <param name="nowUtc">The current time.</param>
+    /// <returns>The verification result.</returns>
+    public static SecureHeartbeatResult VerifySecureHeartbeatV2(Player player, ReadOnlySpan<byte> payload, DateTime nowUtc)
+    {
+        if (!VeyloraGuardCrypto.IsKeyConfigured)
+        {
+            return SecureHeartbeatResult.Ignored;
+        }
+
+        if (payload.Length < VeyloraGuardCrypto.HeartbeatV2PacketLength - 4)
+        {
+            return SecureHeartbeatResult.Malformed;
+        }
+
+        var st = GetState(player);
+        byte[]? nonce;
+        byte[]? hwid;
+        lock (st.SyncLock)
+        {
+            nonce = st.SessionNonce;
+            hwid = st.RawHwidBytes;
+        }
+
+        if (nonce is null || hwid is null || hwid.Length != 12)
+        {
+            return SecureHeartbeatResult.Ignored;
+        }
+
+        uint counter = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(payload);
+        byte flags = payload[4];
+        ulong clientTickMs = System.Buffers.Binary.BinaryPrimitives.ReadUInt64LittleEndian(payload[5..]);
+        var digest = payload.Slice(13, VeyloraGuardCrypto.DigestLength);
+        var mac = payload.Slice(13 + VeyloraGuardCrypto.DigestLength, VeyloraGuardCrypto.MacLength);
+        if (!VeyloraGuardCrypto.TryVerifyV2(nonce, hwid, counter, flags, clientTickMs, digest, mac, out _))
+        {
+            return SecureHeartbeatResult.ForgedMac;
+        }
+
+        bool driftFlagged = false;
+        bool scoreVm = false;
+        lock (st.SyncLock)
+        {
+            if (counter <= st.LastSecureCounter)
+            {
+                return SecureHeartbeatResult.Replay;
+            }
+
+            if (st.LastSecureHeartbeatUtc is { } last && (nowUtc - last).TotalSeconds < 5)
+            {
+                st.FastHeartbeatStrikes++;
+                if (st.FastHeartbeatStrikes >= 3)
+                {
+                    return SecureHeartbeatResult.TooFast;
+                }
+            }
+            else if (st.FastHeartbeatStrikes > 0)
+            {
+                st.FastHeartbeatStrikes--;
+            }
+
+            if (st.DriftBaselineServerUtc is null)
+            {
+                st.DriftBaselineServerUtc = nowUtc;
+                st.DriftBaselineClientTickMs = clientTickMs;
+            }
+            else if (clientTickMs >= st.DriftBaselineClientTickMs)
+            {
+                double dtServerMs = (nowUtc - st.DriftBaselineServerUtc.Value).TotalMilliseconds;
+                if (dtServerMs >= 30_000.0)
+                {
+                    double dtClientMs = clientTickMs - st.DriftBaselineClientTickMs;
+                    double driftPct = Math.Abs(dtClientMs - dtServerMs) / dtServerMs * 100.0;
+                    if (driftPct > VeyloraValidationSettings.MaxClockDriftPercent)
+                    {
+                        st.ClockDriftStrikes++;
+                        if (st.ClockDriftStrikes >= 2)
+                        {
+                            driftFlagged = true;
+                            st.ClockDriftStrikes = 0;
+                            st.DriftBaselineServerUtc = nowUtc;
+                            st.DriftBaselineClientTickMs = clientTickMs;
+                        }
+                    }
+                    else if (st.ClockDriftStrikes > 0)
+                    {
+                        st.ClockDriftStrikes--;
+                    }
+                }
+            }
+
+            var fCheck = (VeyloraGuardCrypto.ClientFlags)flags;
+            if (fCheck.HasFlag(VeyloraGuardCrypto.ClientFlags.VmDetected) && !st.VmScored)
+            {
+                st.VmScored = true;
+                scoreVm = true;
+            }
+
+            st.LastSecureCounter = counter;
+            st.LastSecureHeartbeatUtc = nowUtc;
+            st.LastHeartbeatUtc = nowUtc;
+        }
+
+        var f = (VeyloraGuardCrypto.ClientFlags)flags;
+        if (!f.HasFlag(VeyloraGuardCrypto.ClientFlags.FilesOk) || !VeyloraGuardCrypto.IsDigestAccepted(digest))
+        {
+            return SecureHeartbeatResult.FileMismatch;
+        }
+
+        var cheatFlags = f & ~(VeyloraGuardCrypto.ClientFlags.FilesOk | VeyloraGuardCrypto.ClientFlags.VmDetected);
+        if (cheatFlags != 0)
+        {
+            return SecureHeartbeatResult.ClientDetection;
+        }
+
+        if (driftFlagged)
+        {
+            return SecureHeartbeatResult.ClockDrift;
+        }
+
+        return scoreVm ? SecureHeartbeatResult.VmOnly : SecureHeartbeatResult.Ok;
     }
 
     /// <summary>
@@ -932,9 +1568,28 @@ public static class VeyloraGuardService
             return SecureHeartbeatResult.FileMismatch;
         }
 
-        if ((f & ~VeyloraGuardCrypto.ClientFlags.FilesOk) != 0)
+        var cheatFlags = f & ~(VeyloraGuardCrypto.ClientFlags.FilesOk | VeyloraGuardCrypto.ClientFlags.VmDetected);
+        if (cheatFlags != 0)
         {
             return SecureHeartbeatResult.ClientDetection;
+        }
+
+        if (f.HasFlag(VeyloraGuardCrypto.ClientFlags.VmDetected))
+        {
+            bool firstVm = false;
+            lock (st.SyncLock)
+            {
+                if (!st.VmScored)
+                {
+                    st.VmScored = true;
+                    firstVm = true;
+                }
+            }
+
+            if (firstVm)
+            {
+                return SecureHeartbeatResult.VmOnly;
+            }
         }
 
         return SecureHeartbeatResult.Ok;

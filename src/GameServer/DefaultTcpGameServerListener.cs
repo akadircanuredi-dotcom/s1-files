@@ -120,7 +120,10 @@ public class DefaultTcpGameServerListener : IGameServerListener
 
         var port = this.ListenerPort;
         this._logger.LogInformation("Starting Server Listener, port {port}", port);
-        this._listener = new Listener(port, this.CreateDecryptor, this.CreateEncryptor, this._loggerFactory);
+        this._listener = new Listener(port, this.CreateDecryptor, this.CreateEncryptor, this._loggerFactory)
+        {
+            EnableVeyloraPacketCrypto = true,
+        };
         this._listener.ClientAccepted += this.OnClientAcceptedAsync;
         this._listener.ClientAccepting += this.OnClientAcceptingAsync;
         if (this.PublishedPort != port)
@@ -274,6 +277,18 @@ public class DefaultTcpGameServerListener : IGameServerListener
             ExpectedClientSerial = this._endPoint.Client?.Serial ?? [],
         };
         await this.OnPlayerConnectedAsync(remotePlayer).ConfigureAwait(false);
+
+        if (connection is Connection concreteConnection
+            && concreteConnection.PacketCryptoSession is { } crypto
+            && crypto.Mode != VeyloraPacketCryptoMode.Off)
+        {
+            var capability = VeyloraPacketCryptoSession.BuildCapabilityPacket(crypto.Mode);
+            await connection.SendAsync(() =>
+            {
+                capability.CopyTo(connection.Output.GetSpan(capability.Length));
+                return capability.Length;
+            }).ConfigureAwait(false);
+        }
 
         // we don't want to await the call.
         _ = Task.Run(connection.BeginReceiveAsync);

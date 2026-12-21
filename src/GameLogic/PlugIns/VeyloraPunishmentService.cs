@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.PlugIns;
 using System;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.Security.Cryptography;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -23,6 +24,35 @@ public static class VeyloraPunishmentService
 {
     private static readonly ConcurrentDictionary<string, Score> Scores = new(StringComparer.OrdinalIgnoreCase);
     private static readonly ConcurrentDictionary<string, DateTime> AccountBanCache = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly List<QueuedBanEntry> InMemoryBanQueue = new();
+    private static readonly object BanQueueLock = new();
+    private static readonly object WaveTimerLock = new();
+    private static Timer? _waveTimer;
+    private static DateTime? _nextWaveUtc;
+    private static int _waveRunning;
+
+    /// <summary>
+    /// Represents a pending delayed ban queued for execution in a randomized ban wave.
+    /// </summary>
+    /// <param name="Id">Optional database row identifier.</param>
+    /// <param name="AccountName">The account login name, if known.</param>
+    /// <param name="Hwid">The 24-char HWID hex, if known.</param>
+    /// <param name="Signals">Optional 5-signal HWID fingerprint.</param>
+    /// <param name="IsPermanent"><c>true</c> for permanent account + HWID ban.</param>
+    /// <param name="DurationHours">Duration in hours for temporary bans.</param>
+    /// <param name="Reason">The ban reason.</param>
+    /// <param name="Category">The detection category.</param>
+    /// <param name="ExecuteAfterUtc">Earliest UTC time the ban may execute.</param>
+    public sealed record QueuedBanEntry(
+        long Id,
+        string? AccountName,
+        string? Hwid,
+        string?[]? Signals,
+        bool IsPermanent,
+        double? DurationHours,
+        string Reason,
+        string Category,
+        DateTime ExecuteAfterUtc);
 
     /// <summary>
     /// The action decided for a detection.
@@ -70,6 +100,41 @@ public static class VeyloraPunishmentService
     public static bool EnforceBans { get; set; } =
         string.Equals(Environment.GetEnvironmentVariable("VEYLORA_ENFORCE_PUNISHMENT"), "true", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Gets or sets a value indicating whether non-critical bans are delayed into randomized ban waves (<c>VEYLORA_BAN_WAVE_ENABLED</c>).</summary>
+    public static bool BanWaveEnabled { get; set; } =
+        !string.Equals(Environment.GetEnvironmentVariable("VEYLORA_BAN_WAVE_ENABLED"), "false", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>Gets or sets the minimum randomized wave delay in hours (<c>VEYLORA_BAN_WAVE_MIN_HOURS</c>).</summary>
+    public static int BanWaveMinHours { get; set; } = EnvInt("VEYLORA_BAN_WAVE_MIN_HOURS", 6);
+
+    /// <summary>Gets or sets the maximum randomized wave delay in hours (<c>VEYLORA_BAN_WAVE_MAX_HOURS</c>).</summary>
+    public static int BanWaveMaxHours { get; set; } = EnvInt("VEYLORA_BAN_WAVE_MAX_HOURS", 24);
+
+    /// <summary>Gets or sets the delegate persisting a queued ban into PostgreSQL.</summary>
+    public static Func<QueuedBanEntry, CancellationToken, Task>? BanQueueEnqueuer { get; set; }
+
+    /// <summary>Gets or sets the delegate reading due queued bans.</summary>
+    public static Func<DateTime, CancellationToken, Task<IReadOnlyList<QueuedBanEntry>>>? BanQueueDueReader { get; set; }
+
+    /// <summary>Gets or sets the delegate marking a queued ban as executed.</summary>
+    public static Func<long, CancellationToken, Task>? BanQueueExecutedMarker { get; set; }
+
+    /// <summary>Gets or sets the delegate returning the count of pending queued bans.</summary>
+    public static Func<CancellationToken, Task<int>>? BanQueuePendingCounter { get; set; }
+
+    /// <summary>Gets or sets the delegate that disconnects an online player matching an account name or HWID.</summary>
+    public static Func<string?, string?, Task>? OnlinePlayerKicker { get; set; }
+
+    /// <summary>Gets the next scheduled wave execution timestamp (UTC).</summary>
+    public static DateTime? NextWaveUtc => _nextWaveUtc;
+
+    private static readonly HashSet<string> ImmediateBanCategories = new(StringComparer.Ordinal)
+    {
+        "FORGED_HMAC",
+        "FORGED_CRYPTO",
+        "ITEM_DUPE",
+    };
+
     /// <summary>
     /// Gets or sets the delegate persisting an account ban (login, until UTC or <c>null</c> = permanent, reason, by).
     /// </summary>
@@ -104,6 +169,11 @@ public static class VeyloraPunishmentService
         "ZEN_OVERFLOW",
         "TELEPORT_HACK",
         "ITEM_DUPE",
+        "FORGED_CRYPTO",
+        "LAUNCH_TOKEN_REUSE",
+        "NEW_DEVICE_LOGIN",
+        "BAN_QUEUED",
+        "NPC_EXPLOIT",
     };
 
     /// <summary>
@@ -112,14 +182,17 @@ public static class VeyloraPunishmentService
     public static IReadOnlyDictionary<string, int> CategoryPoints { get; } = new Dictionary<string, int>(StringComparer.Ordinal)
     {
         ["FORGED_HMAC"] = -1,
+        ["FORGED_CRYPTO"] = -1,
         ["ITEM_DUPE"] = -1,
         ["FILE_INTEGRITY"] = 40,
+        ["LAUNCH_TOKEN_REUSE"] = 40,
         ["CLIENT_DETECTION"] = 35,
         ["HEARTBEAT_FAIL"] = 25,
         ["HEARTBEAT_TIMEOUT"] = 15,
         ["PACKET_FLOOD"] = 20,
         ["MALFORMED_PACKET"] = 15,
         ["TELEPORT_HACK"] = 20,
+        ["NPC_EXPLOIT"] = 20,
         ["ATTACK_INVALID"] = 15,
         ["SPEEDHACK"] = 10,
         ["SKILL_HACK"] = 10,
@@ -127,6 +200,8 @@ public static class VeyloraPunishmentService
         ["ATTACK_RANGE"] = 10,
         ["SKILL_COOLDOWN"] = 10,
         ["POTION_RATE"] = 10,
+        ["HWID_SPOOF"] = 10,
+        ["VM_DETECTED"] = 5,
         ["SAFEZONE_ATTACK"] = 5,
         ["DUPE_GUARD"] = 5,
         ["ZEN_OVERFLOW"] = 0,
@@ -137,6 +212,8 @@ public static class VeyloraPunishmentService
         ["GM_AUDIT"] = 0,
         ["HWID_LIMIT"] = 0,
         ["ECONOMY_STATE"] = 0,
+        ["NEW_DEVICE_LOGIN"] = 0,
+        ["BAN_QUEUED"] = 0,
     };
 
     /// <summary>
@@ -258,27 +335,50 @@ public static class VeyloraPunishmentService
                     await player.DisconnectAsync().ConfigureAwait(false);
                     break;
                 case PunishmentAction.TempBan when EnforceBans && player.Account is { } acc:
-                    await BanAccountAsync(acc.LoginName, DateTime.UtcNow + TempBanDuration, $"Auto {category}", "VeyloraGuard").ConfigureAwait(false);
-                    await player.DisconnectAsync().ConfigureAwait(false);
+                    if (ShouldQueueForWave(category))
+                    {
+                        await EnqueueBanAsync(acc.LoginName, VeyloraGuardService.GetHwid(player), VeyloraGuardService.GetHwidSignals(player), isPermanent: false, TempBanDuration.TotalHours, $"Auto {category}", category, DateTime.UtcNow).ConfigureAwait(false);
+                        VeyloraGuardService.LogSecurityEvent(player, "BAN_QUEUED", "HIGH", $"TempBan queued for ban wave ({category}, {TempBanDuration.TotalHours:0.#}h).");
+                    }
+                    else
+                    {
+                        await BanAccountAsync(acc.LoginName, DateTime.UtcNow + TempBanDuration, $"Auto {category}", "VeyloraGuard").ConfigureAwait(false);
+                        await player.DisconnectAsync().ConfigureAwait(false);
+                    }
+
                     break;
                 case PunishmentAction.PermanentBan when EnforceBans:
-                    if (player.Account is { } acc2)
-                    {
-                        await BanAccountAsync(acc2.LoginName, null, $"Auto {category}", "VeyloraGuard").ConfigureAwait(false);
-                    }
-
                     var hwid = VeyloraGuardService.GetHwid(player);
-                    if (!string.IsNullOrEmpty(hwid))
+                    var signals = VeyloraGuardService.GetHwidSignals(player);
+                    if (ShouldQueueForWave(category))
                     {
-                        await VeyloraGuardService.BanHwidAsync(hwid, player.Account?.LoginName, $"Auto {category}", "VeyloraGuard").ConfigureAwait(false);
+                        await EnqueueBanAsync(player.Account?.LoginName, hwid, signals, isPermanent: true, null, $"Auto {category}", category, DateTime.UtcNow).ConfigureAwait(false);
+                        VeyloraGuardService.LogSecurityEvent(player, "BAN_QUEUED", "CRITICAL", $"PermanentBan queued for ban wave ({category}).");
+                    }
+                    else
+                    {
+                        if (player.Account is { } acc2)
+                        {
+                            await BanAccountAsync(acc2.LoginName, null, $"Auto {category}", "VeyloraGuard").ConfigureAwait(false);
+                        }
+
+                        if (!string.IsNullOrEmpty(hwid))
+                        {
+                            await VeyloraGuardService.BanHwidAsync(hwid, player.Account?.LoginName, $"Auto {category}", "VeyloraGuard", signals).ConfigureAwait(false);
+                        }
+
+                        await player.DisconnectAsync().ConfigureAwait(false);
                     }
 
-                    await player.DisconnectAsync().ConfigureAwait(false);
                     break;
                 case PunishmentAction.TempBan:
                 case PunishmentAction.PermanentBan:
-                    // Log-only mode: still remove the player from the game.
-                    await player.DisconnectAsync().ConfigureAwait(false);
+                    // Log-only mode: still remove the player from the game for immediate critical categories.
+                    if (!ShouldQueueForWave(category))
+                    {
+                        await player.DisconnectAsync().ConfigureAwait(false);
+                    }
+
                     break;
             }
         }
@@ -379,6 +479,244 @@ public static class VeyloraPunishmentService
         }
 
         return null;
+    }
+
+    /// <summary>
+    /// Determines whether a detection category should be delayed into a randomized ban wave.
+    /// Critical categories (<c>FORGED_HMAC</c>, <c>FORGED_CRYPTO</c>, <c>ITEM_DUPE</c>) are always immediate.
+    /// </summary>
+    /// <param name="category">The category.</param>
+    /// <returns><c>true</c> if queued for wave execution.</returns>
+    public static bool ShouldQueueForWave(string category)
+    {
+        return BanWaveEnabled && !ImmediateBanCategories.Contains(category);
+    }
+
+    /// <summary>
+    /// Computes a randomized wave delay within [<see cref="BanWaveMinHours"/>, <see cref="BanWaveMaxHours"/>].
+    /// </summary>
+    /// <returns>The randomized delay.</returns>
+    public static TimeSpan PickRandomizedWaveDelay()
+    {
+        int minMin = Math.Max(1, Math.Min(BanWaveMinHours, BanWaveMaxHours) * 60);
+        int maxMin = Math.Max(minMin, Math.Max(BanWaveMinHours, BanWaveMaxHours) * 60);
+        int chosen = maxMin == minMin ? minMin : RandomNumberGenerator.GetInt32(minMin, maxMin + 1);
+        return TimeSpan.FromMinutes(chosen);
+    }
+
+    /// <summary>
+    /// Queues a non-critical ban for delayed wave execution.
+    /// </summary>
+    /// <param name="accountName">The account name.</param>
+    /// <param name="hwid">The HWID.</param>
+    /// <param name="signals">Optional 5-signal HWID array.</param>
+    /// <param name="isPermanent">Whether permanent.</param>
+    /// <param name="durationHours">Duration for temp bans.</param>
+    /// <param name="reason">The reason.</param>
+    /// <param name="category">The detection category.</param>
+    /// <param name="nowUtc">The current time.</param>
+    /// <returns>The queued entry.</returns>
+    public static async ValueTask<QueuedBanEntry> EnqueueBanAsync(
+        string? accountName,
+        string? hwid,
+        string?[]? signals,
+        bool isPermanent,
+        double? durationHours,
+        string reason,
+        string category,
+        DateTime nowUtc)
+    {
+        var executeAfter = nowUtc + PickRandomizedWaveDelay();
+        var entry = new QueuedBanEntry(0, accountName, hwid, signals, isPermanent, durationHours, reason, category, executeAfter);
+        if (BanQueueEnqueuer is { } enqueuer)
+        {
+            try
+            {
+                await enqueuer(entry, default).ConfigureAwait(false);
+            }
+            catch
+            {
+                lock (BanQueueLock)
+                {
+                    InMemoryBanQueue.Add(entry);
+                }
+            }
+        }
+        else
+        {
+            lock (BanQueueLock)
+            {
+                InMemoryBanQueue.Add(entry);
+            }
+        }
+
+        EnsureWaveSchedulerStarted();
+        return entry;
+    }
+
+    /// <summary>
+    /// Executes all queued bans due on or before <paramref name="nowUtc"/> (or all pending when <paramref name="ignoreSchedule"/> is true).
+    /// </summary>
+    /// <param name="nowUtc">The current time.</param>
+    /// <param name="ignoreSchedule">If <c>true</c>, flushes all pending entries immediately.</param>
+    /// <returns>The number of bans executed.</returns>
+    public static async ValueTask<int> ExecutePendingBanWaveAsync(DateTime nowUtc, bool ignoreSchedule = false)
+    {
+        var cutoff = ignoreSchedule ? DateTime.MaxValue : nowUtc;
+        var due = new List<QueuedBanEntry>();
+
+        lock (BanQueueLock)
+        {
+            for (int i = InMemoryBanQueue.Count - 1; i >= 0; i--)
+            {
+                if (InMemoryBanQueue[i].ExecuteAfterUtc <= cutoff)
+                {
+                    due.Add(InMemoryBanQueue[i]);
+                    InMemoryBanQueue.RemoveAt(i);
+                }
+            }
+        }
+
+        if (BanQueueDueReader is { } reader)
+        {
+            try
+            {
+                due.AddRange(await reader(cutoff, default).ConfigureAwait(false));
+            }
+            catch
+            {
+                // Ignore transient DB errors; next wave retries.
+            }
+        }
+
+        int executed = 0;
+        foreach (var entry in due)
+        {
+            if (EnforceBans)
+            {
+                if (!string.IsNullOrWhiteSpace(entry.AccountName))
+                {
+                    DateTime? until = entry.IsPermanent ? null : nowUtc.AddHours(entry.DurationHours ?? TempBanDuration.TotalHours);
+                    await BanAccountAsync(entry.AccountName, until, $"{entry.Reason} (wave)", "VeyloraWave").ConfigureAwait(false);
+                }
+
+                if (entry.IsPermanent && !string.IsNullOrWhiteSpace(entry.Hwid))
+                {
+                    await VeyloraGuardService.BanHwidAsync(entry.Hwid, entry.AccountName, $"{entry.Reason} (wave)", "VeyloraWave", entry.Signals).ConfigureAwait(false);
+                }
+
+                if (OnlinePlayerKicker is { } kicker)
+                {
+                    try
+                    {
+                        await kicker(entry.AccountName, entry.Hwid).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Best-effort disconnect.
+                    }
+                }
+            }
+
+            if (entry.Id > 0 && BanQueueExecutedMarker is { } marker)
+            {
+                try
+                {
+                    await marker(entry.Id, default).ConfigureAwait(false);
+                }
+                catch
+                {
+                    // Ignore marker errors.
+                }
+            }
+
+            executed++;
+        }
+
+        return executed;
+    }
+
+    /// <summary>
+    /// Gets the count of queued bans waiting in memory or database.
+    /// </summary>
+    /// <returns>The pending count.</returns>
+    public static async ValueTask<int> GetPendingBanWaveCountAsync()
+    {
+        int count;
+        lock (BanQueueLock)
+        {
+            count = InMemoryBanQueue.Count;
+        }
+
+        if (BanQueuePendingCounter is { } counter)
+        {
+            try
+            {
+                count += await counter(default).ConfigureAwait(false);
+            }
+            catch
+            {
+                // Keep memory count.
+            }
+        }
+
+        return count;
+    }
+
+    /// <summary>
+    /// Starts the randomized background ban-wave scheduler if not already running.
+    /// </summary>
+    public static void EnsureWaveSchedulerStarted()
+    {
+        lock (WaveTimerLock)
+        {
+            if (_waveTimer is not null || !BanWaveEnabled)
+            {
+                return;
+            }
+
+            _waveTimer = new Timer(_ => _ = RunScheduledWaveAsync(), null, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15));
+            _nextWaveUtc ??= DateTime.UtcNow + PickRandomizedWaveDelay();
+        }
+    }
+
+    /// <summary>
+    /// Clears in-memory ban queue entries (used by tests).
+    /// </summary>
+    public static void ClearInMemoryBanQueue()
+    {
+        lock (BanQueueLock)
+        {
+            InMemoryBanQueue.Clear();
+        }
+    }
+
+    private static async Task RunScheduledWaveAsync()
+    {
+        if (Interlocked.Exchange(ref _waveRunning, 1) == 1)
+        {
+            return;
+        }
+
+        try
+        {
+            var now = DateTime.UtcNow;
+            if (_nextWaveUtc is { } next && now < next)
+            {
+                return;
+            }
+
+            await ExecutePendingBanWaveAsync(now, ignoreSchedule: false).ConfigureAwait(false);
+            _nextWaveUtc = now + PickRandomizedWaveDelay();
+        }
+        catch
+        {
+            // Keep scheduler alive.
+        }
+        finally
+        {
+            Interlocked.Exchange(ref _waveRunning, 0);
+        }
     }
 
     private static void ApplyDecay(Score score, DateTime nowUtc)
