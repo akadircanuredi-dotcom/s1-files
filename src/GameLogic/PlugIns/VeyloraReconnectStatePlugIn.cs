@@ -136,7 +136,7 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
                 }
 
                 if (player.MagicEffectList.ContainsEffect(saved.Definition.Number)
-                    || player.MagicEffectList.TryGetActiveEffectOfSubType(saved.Definition.SubType) is not null)
+                    || (saved.Definition.SubType != 0 && player.MagicEffectList.TryGetActiveEffectOfSubType(saved.Definition.SubType) is not null))
                 {
                     continue;
                 }
@@ -176,7 +176,7 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
                 var effectDef = player.GameContext.Configuration.MagicEffects.FirstOrDefault(e => e.Number == effectNumber);
                 if (effectDef is null
                     || player.MagicEffectList.ContainsEffect(effectDef.Number)
-                    || player.MagicEffectList.TryGetActiveEffectOfSubType(effectDef.SubType) is not null)
+                    || (effectDef.SubType != 0 && player.MagicEffectList.TryGetActiveEffectOfSubType(effectDef.SubType) is not null))
                 {
                     continue;
                 }
