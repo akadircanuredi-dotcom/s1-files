@@ -235,6 +235,28 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
         }
     }
 
+    /// <summary>
+    /// Re-sends active buff effect packets/icons to the player's client (e.g. after map change/warp or slow reconnect load).
+    /// </summary>
+    /// <param name="player">The player.</param>
+    public static async ValueTask ResendActiveBuffIconsAsync(Player player)
+    {
+        if (player is IVeyloraBodyguard || !player.IsConnected || player.SelectedCharacter is null)
+        {
+            return;
+        }
+
+        foreach (var effect in player.MagicEffectList.GetActiveEffectsSnapshot())
+        {
+            if (effect.IsDisposed || effect.IsDisposing || effect.Definition.Number <= 0)
+            {
+                continue;
+            }
+
+            await player.InvokeViewPlugInAsync<IActivateMagicEffectPlugIn>(p => p.ActivateMagicEffectAsync(effect, player)).ConfigureAwait(false);
+        }
+    }
+
     private static async Task RestorePostLoadAsync(Player player, HashSet<short> restoredEffectIds, bool restoreMuHelper)
     {
         try
@@ -262,6 +284,14 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
             {
                 await player.MuHelper.TryStartAsync().ConfigureAwait(false);
             }
+
+            await Task.Delay(2500).ConfigureAwait(false);
+            if (!player.IsConnected || player.PlayerState.CurrentState != PlayerState.EnteredWorld || player.SelectedCharacter is null)
+            {
+                return;
+            }
+
+            await ResendActiveBuffIconsAsync(player).ConfigureAwait(false);
         }
         catch (Exception ex)
         {

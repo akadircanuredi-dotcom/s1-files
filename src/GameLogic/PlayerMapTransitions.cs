@@ -252,6 +252,7 @@ internal sealed class PlayerMapTransitions
         await this._summon.AddToMapAsync(player.CurrentMap).ConfigureAwait(false);
         await player.CompleteMapChangeDeathAsync().ConfigureAwait(false);
         VeyloraValidationService.ResetPositionTracking(player);
+        await PlugIns.VeyloraReconnectStatePlugIn.ResendActiveBuffIconsAsync(player).ConfigureAwait(false);
     }
 
     /// <summary>
