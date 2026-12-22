@@ -379,6 +379,75 @@ public class VeyloraRound3Tests
         Assert.That(VeyloraSignatureService.TryParseBytePattern("48 8B99", out _), Is.False);
     }
 
+    /// <summary>
+    /// Verifies CRC32, Named File Mapping, and Registry signature categories parse, validate, and round-trip cleanly.
+    /// </summary>
+    [Test]
+    public void SignatureDatabaseSupportsCrc32FileMappingsAndRegistry()
+    {
+        const string json = """
+        {
+          "version": 5,
+          "crc32": [
+            { "id": "c_ok", "severity": "ban", "value": "DEADBEEF", "desc": "valid crc" },
+            { "id": "c_short", "severity": "ban", "value": "1234", "desc": "invalid length" },
+            { "id": "c_hex", "severity": "ban", "value": "ZZZZZZZZ", "desc": "invalid hex" }
+          ],
+          "file_mappings": [
+            { "id": "fm_ok", "severity": "ban", "value": "CEDRIVER73", "desc": "valid mapping" }
+          ],
+          "registry": [
+            { "id": "r_hklm", "severity": "ban", "value": "HKLM\\SYSTEM\\CurrentControlSet\\Services\\dbk64", "desc": "valid hklm" },
+            { "id": "r_hkcu", "severity": "log", "value": "HKCU\\Software\\Cheat Engine", "desc": "valid hkcu" },
+            { "id": "r_bad", "severity": "ban", "value": "HKCR\\Something", "desc": "unsupported root" }
+          ]
+        }
+        """;
+
+        var db = VeyloraSignatureService.LoadFromJson(json);
+        Assert.That(db.Version, Is.EqualTo(5));
+        Assert.That(db.Crc32Hashes.Count, Is.EqualTo(1));
+        Assert.That(db.Crc32Hashes[0].Value, Is.EqualTo("deadbeef"));
+        Assert.That(db.FileMappings.Count, Is.EqualTo(1));
+        Assert.That(db.FileMappings[0].Value, Is.EqualTo("cedriver73"));
+        Assert.That(db.RegistryKeys.Count, Is.EqualTo(2));
+        Assert.That(db.RegistryKeys[0].Value, Is.EqualTo(@"hklm\system\currentcontrolset\services\dbk64"));
+        Assert.That(db.RegistryKeys[1].Value, Is.EqualTo(@"hkcu\software\cheat engine"));
+
+        var canonical = VeyloraSignatureService.SerializeCanonical(
+            db.Version, db.Processes, db.Windows, db.Modules, db.Drivers, db.Sha256Hashes, db.Patterns,
+            db.Crc32Hashes, db.FileMappings, db.RegistryKeys);
+        var text = System.Text.Encoding.UTF8.GetString(canonical);
+        Assert.That(text, Does.Contain("C:c_ok|2|deadbeef\n"));
+        Assert.That(text, Does.Contain("F:fm_ok|2|cedriver73\n"));
+        Assert.That(text, Does.Contain("R:r_hklm|2|hklm\\system\\currentcontrolset\\services\\dbk64\n"));
+        Assert.That(text, Does.Contain("R:r_hkcu|0|hkcu\\software\\cheat engine\n"));
+
+        var compressed = VeyloraSignatureService.CompressLz(canonical);
+        Assert.That(VeyloraSignatureService.TryDecompressLz(compressed, canonical.Length, out var roundTrip), Is.True);
+        Assert.That(roundTrip, Is.EqualTo(canonical));
+    }
+
+    /// <summary>
+    /// Verifies the live server signature database file loads cleanly with all categories.
+    /// </summary>
+    [Test]
+    public void LiveSignaturesFileLoadsCleanly()
+    {
+        const string path = "/opt/games/veylora-signatures.json";
+        if (!System.IO.File.Exists(path))
+        {
+            Assert.Ignore("Live signatures file not present.");
+        }
+
+        var json = System.IO.File.ReadAllText(path);
+        var db = VeyloraSignatureService.LoadFromJson(json);
+        Assert.That(db.Version, Is.GreaterThanOrEqualTo(5));
+        Assert.That(db.FileMappings.Count, Is.GreaterThan(0));
+        Assert.That(db.RegistryKeys.Count, Is.GreaterThan(0));
+        Assert.That(db.CanonicalCompressed.Length, Is.GreaterThan(0));
+    }
+
     private static async Task<byte[]> ReadExactAsync(PipeReader reader, int expectedLength)
     {
         var collected = new List<byte>(expectedLength);

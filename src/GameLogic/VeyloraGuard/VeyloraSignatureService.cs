@@ -41,7 +41,7 @@ public static class VeyloraSignatureService
     private static readonly object ReloadLock = new();
     private static FileSystemWatcher? _watcher;
     private static Timer? _debounceTimer;
-    private static SignatureDatabase _current = new(0, DateTime.UtcNow, [], [], [], [], [], [], new Dictionary<string, SignatureEntry>(), []);
+    private static SignatureDatabase _current = new(0, DateTime.UtcNow, [], [], [], [], [], [], [], [], [], new Dictionary<string, SignatureEntry>(), []);
     private static string _configuredPath = ResolvePath();
     private static long _totalMatches;
 
@@ -64,7 +64,7 @@ public static class VeyloraSignatureService
     /// A single cheat signature entry.
     /// </summary>
     /// <param name="Id">Unique signature identifier.</param>
-    /// <param name="Category">Category code (<c>P</c>, <c>W</c>, <c>M</c>, <c>D</c>, <c>H</c>, <c>B</c>).</param>
+    /// <param name="Category">Category code (<c>P</c>, <c>W</c>, <c>M</c>, <c>D</c>, <c>H</c>, <c>B</c>, <c>C</c>, <c>F</c>, <c>R</c>).</param>
     /// <param name="Severity">Configured server-side severity.</param>
     /// <param name="Value">Normalized value string or space-separated hex wildcard pattern.</param>
     /// <param name="Description">Human-readable description.</param>
@@ -89,6 +89,9 @@ public static class VeyloraSignatureService
         IReadOnlyList<SignatureEntry> Drivers,
         IReadOnlyList<SignatureEntry> Sha256Hashes,
         IReadOnlyList<SignatureEntry> Patterns,
+        IReadOnlyList<SignatureEntry> Crc32Hashes,
+        IReadOnlyList<SignatureEntry> FileMappings,
+        IReadOnlyList<SignatureEntry> RegistryKeys,
         IReadOnlyDictionary<string, SignatureEntry> ById,
         byte[] CanonicalCompressed);
 
@@ -161,15 +164,18 @@ public static class VeyloraSignatureService
         var drivers = ReadEntries(root, "drivers", 'D', byId);
         var sha256 = ReadEntries(root, "sha256", 'H', byId);
         var patterns = ReadEntries(root, "patterns", 'B', byId);
+        var crc32 = ReadEntries(root, "crc32", 'C', byId);
+        var fileMappings = ReadEntries(root, "file_mappings", 'F', byId);
+        var registry = ReadEntries(root, "registry", 'R', byId);
 
-        var canonical = SerializeCanonical(version, processes, windows, modules, drivers, sha256, patterns);
+        var canonical = SerializeCanonical(version, processes, windows, modules, drivers, sha256, patterns, crc32, fileMappings, registry);
         if (canonical.Length > MaxRawDbBytes)
         {
             throw new InvalidOperationException($"Signature database canonical size ({canonical.Length}) exceeds {MaxRawDbBytes} bytes.");
         }
 
         var compressed = CompressLz(canonical);
-        return new SignatureDatabase(version, DateTime.UtcNow, processes, windows, modules, drivers, sha256, patterns, byId, compressed);
+        return new SignatureDatabase(version, DateTime.UtcNow, processes, windows, modules, drivers, sha256, patterns, crc32, fileMappings, registry, byId, compressed);
     }
 
     /// <summary>
@@ -228,7 +234,10 @@ public static class VeyloraSignatureService
         IReadOnlyList<SignatureEntry> modules,
         IReadOnlyList<SignatureEntry> drivers,
         IReadOnlyList<SignatureEntry> sha256,
-        IReadOnlyList<SignatureEntry> patterns)
+        IReadOnlyList<SignatureEntry> patterns,
+        IReadOnlyList<SignatureEntry>? crc32 = null,
+        IReadOnlyList<SignatureEntry>? fileMappings = null,
+        IReadOnlyList<SignatureEntry>? registry = null)
     {
         var sb = new StringBuilder(4096);
         sb.Append("V1\n");
@@ -239,6 +248,21 @@ public static class VeyloraSignatureService
         AppendSection(sb, drivers);
         AppendSection(sb, sha256);
         AppendSection(sb, patterns);
+        if (crc32 is { Count: > 0 })
+        {
+            AppendSection(sb, crc32);
+        }
+
+        if (fileMappings is { Count: > 0 })
+        {
+            AppendSection(sb, fileMappings);
+        }
+
+        if (registry is { Count: > 0 })
+        {
+            AppendSection(sb, registry);
+        }
+
         return Encoding.UTF8.GetBytes(sb.ToString());
     }
 
@@ -403,7 +427,7 @@ public static class VeyloraSignatureService
     public static IReadOnlyList<byte[]> BuildSignedPackets(ReadOnlySpan<byte> nonce, ReadOnlySpan<byte> key, out int rawLength)
     {
         var db = Current;
-        var canonical = SerializeCanonical(db.Version, db.Processes, db.Windows, db.Modules, db.Drivers, db.Sha256Hashes, db.Patterns);
+        var canonical = SerializeCanonical(db.Version, db.Processes, db.Windows, db.Modules, db.Drivers, db.Sha256Hashes, db.Patterns, db.Crc32Hashes, db.FileMappings, db.RegistryKeys);
         rawLength = canonical.Length;
         var compressed = db.CanonicalCompressed.Length > 0 ? db.CanonicalCompressed : CompressLz(canonical);
         var mac = ComputeDbMac(key, nonce, compressed, rawLength);
@@ -585,7 +609,7 @@ public static class VeyloraSignatureService
     public static string GetStatsSummary()
     {
         var db = Current;
-        return $"v={db.Version} P={db.Processes.Count} W={db.Windows.Count} M={db.Modules.Count} D={db.Drivers.Count} H={db.Sha256Hashes.Count} B={db.Patterns.Count} lz={db.CanonicalCompressed.Length}B matches={TotalMatches} key={VeyloraGuardCrypto.IsKeyConfigured}";
+        return $"v={db.Version} P={db.Processes.Count} W={db.Windows.Count} M={db.Modules.Count} D={db.Drivers.Count} H={db.Sha256Hashes.Count} B={db.Patterns.Count} C={db.Crc32Hashes.Count} F={db.FileMappings.Count} R={db.RegistryKeys.Count} lz={db.CanonicalCompressed.Length}B matches={TotalMatches} key={VeyloraGuardCrypto.IsKeyConfigured}";
     }
 
     private static string ResolvePath()
@@ -661,12 +685,22 @@ public static class VeyloraSignatureService
             // Strip delimiter chars from wire-serialized fields.
             id = id.Replace('|', '_').Replace('\n', ' ').Replace('\r', ' ');
             var cleanVal = val.Replace('|', ' ').Replace('\n', ' ').Replace('\r', ' ');
-            if (category is 'P' or 'W' or 'M' or 'D' or 'H')
+            if (category is 'P' or 'W' or 'M' or 'D' or 'H' or 'C' or 'F' or 'R')
             {
                 cleanVal = cleanVal.ToLowerInvariant();
             }
 
             if (category == 'H' && cleanVal.Length != 64)
+            {
+                continue;
+            }
+
+            if (category == 'C' && (cleanVal.Length != 8 || !cleanVal.All(Uri.IsHexDigit)))
+            {
+                continue;
+            }
+
+            if (category == 'R' && !cleanVal.StartsWith("hkcu\\", StringComparison.Ordinal) && !cleanVal.StartsWith("hklm\\", StringComparison.Ordinal))
             {
                 continue;
             }
