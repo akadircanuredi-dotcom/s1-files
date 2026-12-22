@@ -42,25 +42,41 @@ internal static class PartyExperienceBonus
     /// <returns>The multiplier, which is <c>1</c> if the party doesn't get a bonus.</returns>
     public static double GetMultiplier(IReadOnlyList<Player> members)
     {
-        if (members.Count < MinimumBonusPartySize || members[0].Attributes is not { } attributes)
+        if (members.Count < MinimumBonusPartySize)
         {
-            return 1;
+            return 1.0;
         }
 
-        var multiplier = 1.0;
-        var partyMultiplier = ToDouble(attributes[Stats.PartyExperienceMultiplier]);
-        if (partyMultiplier > 0)
+        var isSetParty = IsSetParty(members);
+        return members.Count switch
         {
-            multiplier = Math.Pow(partyMultiplier, members.Count - 1);
+            2 => 1.05,
+            3 => isSetParty ? 1.25 : 1.15,
+            4 => isSetParty ? 1.38 : 1.25,
+            _ => isSetParty ? 1.50 : 1.35,
+        };
+    }
+
+    /// <summary>
+    /// Gets the Zen multiplier applied to party money drops before distribution.
+    /// </summary>
+    /// <param name="members">The party members sharing the Zen.</param>
+    /// <returns>The Zen multiplier (<c>1.0</c> for solo players).</returns>
+    public static double GetZenMultiplier(IReadOnlyList<Player> members)
+    {
+        if (members.Count < MinimumBonusPartySize)
+        {
+            return 1.0;
         }
 
-        var setPartyBonus = ToDouble(attributes[Stats.SetPartyExperienceBonus]);
-        if (setPartyBonus > 0 && IsSetParty(members))
+        var isSetParty = IsSetParty(members);
+        return members.Count switch
         {
-            multiplier += setPartyBonus;
-        }
-
-        return multiplier;
+            2 => 1.15,
+            3 => 1.30,
+            4 => 1.45,
+            _ => isSetParty ? 1.75 : 1.60,
+        };
     }
 
     /// <summary>

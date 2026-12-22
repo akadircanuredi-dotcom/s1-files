@@ -281,7 +281,11 @@ public sealed class Party : AsyncDisposable
         // _distributionList, and paying out the pre-computed shares is consistent with the lock-free
         // pick up path in DroppedMoney.
         this._logger.LogDebug("Distributing money after killing {name}", killed.GetName());
-        _ = MoneyDistribution.TryPayShares(shares, player => this.IsEligibleForMoney(player, killer));
+        var zenMultiplier = PartyExperienceBonus.GetZenMultiplier(shares.Select(s => s.Player).ToList());
+        var boostedShares = zenMultiplier > 1.0
+            ? shares.Select(s => new MoneyShare(s.Player, (uint)Math.Min(uint.MaxValue, Math.Round(s.Amount * zenMultiplier)))).ToList()
+            : shares;
+        _ = MoneyDistribution.TryPayShares(boostedShares, player => this.IsEligibleForMoney(player, killer));
         return ValueTask.CompletedTask;
     }
 
