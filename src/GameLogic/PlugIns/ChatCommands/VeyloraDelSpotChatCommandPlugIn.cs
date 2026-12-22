@@ -62,12 +62,14 @@ public sealed class VeyloraDelSpotChatCommandPlugIn : IChatCommandPlugIn
             return;
         }
 
-        var nearbyMonsters = gameMap.GetAttackablesInRange(player.Position, 7)
+        var nearbyMonsters = gameMap.GetAttackablesInRange(player.Position, 12)
             .OfType<Monster>()
             .Where(m => m.Definition.ObjectKind == NpcObjectKind.Monster
                         && m.SpawnArea.SpawnTrigger == SpawnTrigger.Automatic
-                        && Math.Abs(m.SpawnArea.X1 - x) <= 5
-                        && Math.Abs(m.SpawnArea.Y1 - y) <= 5)
+                        && x >= Math.Min(m.SpawnArea.X1, m.SpawnArea.X2) - 5
+                        && x <= Math.Max(m.SpawnArea.X1, m.SpawnArea.X2) + 5
+                        && y >= Math.Min(m.SpawnArea.Y1, m.SpawnArea.Y2) - 5
+                        && y <= Math.Max(m.SpawnArea.Y1, m.SpawnArea.Y2) + 5)
             .ToList();
 
         var removed = 0;

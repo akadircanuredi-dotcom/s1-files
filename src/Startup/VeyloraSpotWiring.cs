@@ -112,12 +112,14 @@ internal static class VeyloraSpotWiring
         await using var cmd = new NpgsqlCommand(
             """
             DELETE FROM config."MonsterSpawnArea" msa
-            USING config."GameMapDefinition" gm
+            USING config."GameMapDefinition" gm, config."MonsterDefinition" md
             WHERE msa."GameMapId" = gm."Id"
+              AND msa."MonsterDefinitionId" = md."Id"
+              AND md."ObjectKind" = 0
               AND gm."Number" = @mapNumber
               AND msa."SpawnTrigger" = 0
-              AND ABS(msa."X1" - @x) <= 2
-              AND ABS(msa."Y1" - @y) <= 2;
+              AND @x BETWEEN LEAST(msa."X1", msa."X2") - 5 AND GREATEST(msa."X1", msa."X2") + 5
+              AND @y BETWEEN LEAST(msa."Y1", msa."Y2") - 5 AND GREATEST(msa."Y1", msa."Y2") + 5;
             """,
             conn);
         cmd.Parameters.AddWithValue("mapNumber", mapNumber);
