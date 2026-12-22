@@ -12,21 +12,22 @@ using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// A GM chat command (<c>/addspot &lt;monsterNumber&gt; [quantity]</c>) that permanently saves a point spot
-/// at the GM's current coordinates in PostgreSQL and spawns it immediately on the map.
+/// A GM chat command (<c>/addspot &lt;monsterNumber&gt; [quantity] [respawnSeconds] [mode: 1=point, 2=spread]</c>)
+/// that permanently saves a point or spread spot at the GM's current coordinates in PostgreSQL and spawns it immediately on the map.
 /// </summary>
 [Guid("B3E8F1A2-4C7D-49E0-9A15-6D2C8E4B7F10")]
 [PlugIn]
-[Display(Name = "Veylora Add Spot Command", Description = "Adds a permanent point spot at your current coordinates (/addspot <monsterNumber> [quantity]).")]
+[Display(Name = "Veylora Add Spot Command", Description = "Adds a permanent point or spread spot at your current coordinates (/addspot <monsterNumber> [quantity] [respawnSeconds] [1|2]).")]
 [ChatCommandHelp(Command, typeof(AddSpotChatCommandArgs), CharacterStatus.GameMaster)]
 public sealed class VeyloraAddSpotChatCommandPlugIn : ChatCommandPlugInBase<AddSpotChatCommandArgs>
 {
     private const string Command = "/addspot";
+    private const int SpreadRadius = 6;
 
     /// <summary>
-    /// Gets or sets the database callback that persists a new point spot in <c>config."MonsterSpawnArea"</c>.
+    /// Gets or sets the database callback that persists a new spot in <c>config."MonsterSpawnArea"</c>.
     /// </summary>
-    public static Func<short, short, byte, byte, short, TimeSpan?, CancellationToken, Task<bool>>? SpotInserter { get; set; }
+    public static Func<short, short, byte, byte, byte, byte, short, TimeSpan?, CancellationToken, Task<bool>>? SpotInserter { get; set; }
 
     /// <inheritdoc />
     public override string Key => Command;
@@ -72,9 +73,15 @@ public sealed class VeyloraAddSpotChatCommandPlugIn : ChatCommandPlugInBase<AddS
             return;
         }
 
+        var isSpread = arguments.Mode == 2;
+        byte x1 = isSpread ? (byte)Math.Max(0, x - SpreadRadius) : x;
+        byte y1 = isSpread ? (byte)Math.Max(0, y - SpreadRadius) : y;
+        byte x2 = isSpread ? (byte)Math.Min(255, x + SpreadRadius) : x;
+        byte y2 = isSpread ? (byte)Math.Min(255, y + SpreadRadius) : y;
+
         try
         {
-            var ok = await SpotInserter(gameMap.Definition.Number, monsterDef.Number, x, y, qty, respawnOverride, CancellationToken.None).ConfigureAwait(false);
+            var ok = await SpotInserter(gameMap.Definition.Number, monsterDef.Number, x1, y1, x2, y2, qty, respawnOverride, CancellationToken.None).ConfigureAwait(false);
             if (!ok)
             {
                 await player.ShowBlueMessageAsync("[AddSpot] Failed to save spot to database.").ConfigureAwait(false);
@@ -92,10 +99,10 @@ public sealed class VeyloraAddSpotChatCommandPlugIn : ChatCommandPlugInBase<AddS
         {
             GameMap = gameMap.Definition,
             MonsterDefinition = monsterDef,
-            X1 = x,
-            Y1 = y,
-            X2 = x,
-            Y2 = y,
+            X1 = x1,
+            Y1 = y1,
+            X2 = x2,
+            Y2 = y2,
             Direction = Direction.Undefined,
             Quantity = qty,
             SpawnTrigger = SpawnTrigger.Automatic,
@@ -122,8 +129,9 @@ public sealed class VeyloraAddSpotChatCommandPlugIn : ChatCommandPlugInBase<AddS
 
         var mobName = monsterDef.Designation.ValueInNeutralLanguage.Split('|')[0];
         var respawnInfo = respawnOverride is { } r ? $", respawn {(int)r.TotalSeconds}s" : string.Empty;
+        var modeInfo = isSpread ? $", spread ({x1},{y1})-({x2},{y2})" : ", point";
         await player.ShowBlueMessageAsync(
-            $"[AddSpot] Added {qty}x {mobName} (#{monsterDef.Number}) at ({x}, {y}) on {gameMap.Definition.Name}{respawnInfo}.").ConfigureAwait(false);
+            $"[AddSpot] Added {qty}x {mobName} (#{monsterDef.Number}) at ({x}, {y}) on {gameMap.Definition.Name}{modeInfo}{respawnInfo}.").ConfigureAwait(false);
     }
 }
 
@@ -146,4 +154,9 @@ public sealed class AddSpotChatCommandArgs : ArgumentsBase
     /// Gets or sets the optional respawn interval override in seconds (0 uses monster default).
     /// </summary>
     public short RespawnSeconds { get; set; }
+
+    /// <summary>
+    /// Gets or sets the spot mode: <c>1</c> for a single-point spot, <c>2</c> for a spread spot.
+    /// </summary>
+    public short Mode { get; set; } = 1;
 }

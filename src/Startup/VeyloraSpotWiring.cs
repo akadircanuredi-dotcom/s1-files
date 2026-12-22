@@ -41,8 +41,10 @@ internal static class VeyloraSpotWiring
     private static async Task<bool> InsertSpotAsync(
         short mapNumber,
         short monsterNumber,
-        byte x,
-        byte y,
+        byte x1,
+        byte y1,
+        byte x2,
+        byte y2,
         short quantity,
         TimeSpan? respawnDelayOverride,
         CancellationToken cancellationToken)
@@ -63,10 +65,10 @@ internal static class VeyloraSpotWiring
                 @id,
                 md."Id",
                 gm."Id",
-                @x,
-                @y,
-                @x,
-                @y,
+                @x1,
+                @y1,
+                @x2,
+                @y2,
                 0,
                 @quantity,
                 0,
@@ -82,8 +84,10 @@ internal static class VeyloraSpotWiring
         cmd.Parameters.AddWithValue("id", Guid.NewGuid());
         cmd.Parameters.AddWithValue("monsterNumber", monsterNumber);
         cmd.Parameters.AddWithValue("mapNumber", mapNumber);
-        cmd.Parameters.AddWithValue("x", (short)x);
-        cmd.Parameters.AddWithValue("y", (short)y);
+        cmd.Parameters.AddWithValue("x1", (short)x1);
+        cmd.Parameters.AddWithValue("y1", (short)y1);
+        cmd.Parameters.AddWithValue("x2", (short)x2);
+        cmd.Parameters.AddWithValue("y2", (short)y2);
         cmd.Parameters.AddWithValue("quantity", quantity);
         cmd.Parameters.AddWithValue("respawnDelayOverride", (object?)respawnDelayOverride ?? DBNull.Value);
 

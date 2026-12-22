@@ -50,12 +50,6 @@ public static class BotPvpRules
             return true;
         }
 
-        // Outlaws are fair game for everyone - killing them never escalates the killer's state.
-        if (target.SelectedCharacter?.State >= HeroState.PlayerKiller1stStage)
-        {
-            return true;
-        }
-
         // Attacks which are exempted from the player killer penalty, e.g. between the members of
         // different gens in a battle zone.
         if (!ReferenceEquals(bot, target) && bot.IsExemptedFromPlayerKillPenalty(target))
