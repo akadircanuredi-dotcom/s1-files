@@ -27,6 +27,8 @@ using MUnique.OpenMU.PlugIns;
 public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
 {
     private static readonly TimeSpan ReconnectWindow = TimeSpan.FromMinutes(15);
+    private static readonly TimeSpan PersistentMuHelperWindow = TimeSpan.FromMinutes(30);
+    private const short MuHelperActiveSentinelEffectNumber = 32767;
     private static readonly TimeSpan MinRemainingDuration = TimeSpan.FromSeconds(5);
     private static readonly TimeSpan MinPersistentDuration = TimeSpan.FromMinutes(1);
     private static readonly TimeSpan MaxTrackedBuffDuration = TimeSpan.FromDays(365);
@@ -105,6 +107,11 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
                 .Where(e => e.TimeLeft >= MinPersistentDuration)
                 .Select(e => (e.Definition.Number, now.Add(e.TimeLeft)))
                 .ToList();
+            if (wasMuHelperActive)
+            {
+                persistentList.Add((MuHelperActiveSentinelEffectNumber, now.Add(PersistentMuHelperWindow)));
+            }
+
             _ = PersistBuffsSafeAsync(saver, character.Id, persistentList, player);
         }
     }
@@ -167,6 +174,16 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
             var nowUtc = DateTime.UtcNow;
             foreach (var (effectNumber, expiresAt) in persisted)
             {
+                if (effectNumber == MuHelperActiveSentinelEffectNumber)
+                {
+                    if (expiresAt > nowUtc)
+                    {
+                        restoreMuHelper = true;
+                    }
+
+                    continue;
+                }
+
                 var remaining = expiresAt - nowUtc;
                 if (remaining <= MinRemainingDuration)
                 {
