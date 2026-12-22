@@ -88,6 +88,7 @@ public class MuHelper : AsyncDisposable
         await this._player.InvokeViewPlugInAsync<IMuHelperStatusUpdatePlugIn>(p => p.ConsumeMoneyAsync((uint)requiredMoney)).ConfigureAwait(false);
 
         this._player.Attributes?.AddElement(ActiveElement, Stats.IsMuHelperActive);
+        PlugIns.VeyloraReconnectStatePlugIn.CapturePlayerState(this._player);
         this._stopCts?.Dispose();
         this._stopCts = new CancellationTokenSource();
         var cts = this._stopCts.Token;
@@ -109,6 +110,10 @@ public class MuHelper : AsyncDisposable
         try
         {
             this._player.Attributes?.RemoveElement(ActiveElement, Stats.IsMuHelperActive);
+            if (this._player.IsConnected && this._player.PlayerState.CurrentState == PlayerState.EnteredWorld)
+            {
+                PlugIns.VeyloraReconnectStatePlugIn.CapturePlayerState(this._player);
+            }
 
             await stopCts.CancelAsync().ConfigureAwait(false);
 

@@ -73,6 +73,7 @@ public class NpcBuffRequestAction
 
         if (anyApplied)
         {
+            PlugIns.VeyloraReconnectStatePlugIn.CapturePlayerState(player);
             return;
         }
 
