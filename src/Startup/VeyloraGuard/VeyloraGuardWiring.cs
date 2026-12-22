@@ -629,7 +629,24 @@ internal static class VeyloraGuardWiring
         cmd.Parameters.AddWithValue("hash", tokenHashHex);
         cmd.Parameters.AddWithValue("acc", (object?)accountName ?? DBNull.Value);
         cmd.Parameters.AddWithValue("exp", nowUtc.AddHours(24).ToUniversalTime());
-        return await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;
+        var inserted = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;
+        if (inserted)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(accountName))
+        {
+            return false;
+        }
+
+        await using var checkCmd = new NpgsqlCommand(
+            "SELECT account_name FROM veylora.used_launch_tokens WHERE token_hash = @hash AND expires_at >= NOW();",
+            conn);
+        checkCmd.Parameters.AddWithValue("hash", tokenHashHex);
+        var existingAcc = await checkCmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as string;
+        return !string.IsNullOrWhiteSpace(existingAcc)
+            && string.Equals(existingAcc, accountName, StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<(bool IsNewHwid, bool IsNewIpPrefix, bool HasHistory)> CheckNewDeviceAsync(string accountName, string? hwid, string?[]? signals, string? ipPrefix, CancellationToken ct)

@@ -52,7 +52,7 @@ public static class VeyloraGuardService
     private static volatile bool _requireLaunchToken =
         string.Equals(Environment.GetEnvironmentVariable("VEYLORA_REQUIRE_LAUNCH_TOKEN"), "true", StringComparison.OrdinalIgnoreCase);
 
-    private static readonly ConcurrentDictionary<string, DateTime> UsedLaunchTokensCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, (DateTime ExpiresUtc, string? AccountName)> UsedLaunchTokensCache = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets or sets a value indicating whether strict client serial + heartbeat enforcement is active.
@@ -896,17 +896,20 @@ public static class VeyloraGuardService
         {
             foreach (var kvp in UsedLaunchTokensCache)
             {
-                if (kvp.Value <= nowUtc)
+                if (kvp.Value.ExpiresUtc <= nowUtc)
                 {
                     UsedLaunchTokensCache.TryRemove(kvp.Key, out _);
                 }
             }
         }
 
-        if (!UsedLaunchTokensCache.TryAdd(normalized, nowUtc.AddHours(24)))
+        if (UsedLaunchTokensCache.TryGetValue(normalized, out var existing) && existing.ExpiresUtc > nowUtc)
         {
-            return false;
+            return !string.IsNullOrWhiteSpace(accountName)
+                && string.Equals(existing.AccountName, accountName, StringComparison.OrdinalIgnoreCase);
         }
+
+        UsedLaunchTokensCache[normalized] = (nowUtc.AddHours(24), accountName);
 
         if (LaunchTokenConsumer is { } consumer)
         {
