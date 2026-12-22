@@ -22,7 +22,7 @@ using MUnique.OpenMU.PlugIns;
 public sealed class VeyloraAddSpotChatCommandPlugIn : ChatCommandPlugInBase<AddSpotChatCommandArgs>
 {
     private const string Command = "/addspot";
-    private const int SpreadRadius = 6;
+    private const int SpreadRadius = 3;
 
     /// <summary>
     /// Gets or sets the database callback that persists a new spot in <c>config."MonsterSpawnArea"</c>.
@@ -73,11 +73,12 @@ public sealed class VeyloraAddSpotChatCommandPlugIn : ChatCommandPlugInBase<AddS
             return;
         }
 
-        var isSpread = arguments.Mode == 2;
-        byte x1 = isSpread ? (byte)Math.Max(0, x - SpreadRadius) : x;
-        byte y1 = isSpread ? (byte)Math.Max(0, y - SpreadRadius) : y;
-        byte x2 = isSpread ? (byte)Math.Min(255, x + SpreadRadius) : x;
-        byte y2 = isSpread ? (byte)Math.Min(255, y + SpreadRadius) : y;
+        var radius = arguments.Mode <= 1 ? 0 : (arguments.Mode == 2 ? SpreadRadius : Math.Clamp((int)arguments.Mode, 3, 8));
+        var isSpread = radius > 0;
+        byte x1 = isSpread ? (byte)Math.Max(0, x - radius) : x;
+        byte y1 = isSpread ? (byte)Math.Max(0, y - radius) : y;
+        byte x2 = isSpread ? (byte)Math.Min(255, x + radius) : x;
+        byte y2 = isSpread ? (byte)Math.Min(255, y + radius) : y;
 
         try
         {
