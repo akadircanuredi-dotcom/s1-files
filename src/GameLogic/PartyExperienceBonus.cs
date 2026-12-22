@@ -72,10 +72,10 @@ internal static class PartyExperienceBonus
         var isSetParty = IsSetParty(members);
         return members.Count switch
         {
-            2 => 1.15,
-            3 => 1.30,
-            4 => 1.45,
-            _ => isSetParty ? 1.75 : 1.60,
+            2 => 1.50,
+            3 => 2.00,
+            4 => 2.50,
+            _ => isSetParty ? 5.00 : 3.00,
         };
     }
 
