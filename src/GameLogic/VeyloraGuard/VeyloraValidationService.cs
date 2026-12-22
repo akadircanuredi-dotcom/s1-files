@@ -642,7 +642,7 @@ public static class VeyloraValidationService
                 rateExceeded = true;
             }
 
-            if (isPotion)
+            if (isPotion && (player.Attributes?[Stats.IsMuHelperActive] ?? 0) <= 0)
             {
                 if (tracker.LastUseUtc != default)
                 {
