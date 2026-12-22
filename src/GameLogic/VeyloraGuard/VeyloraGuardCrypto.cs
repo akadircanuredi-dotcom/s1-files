@@ -9,6 +9,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Security.Cryptography;
+using System.Threading;
 
 /// <summary>
 /// Cryptographic primitives of the VeyloraGuard session protocol.
@@ -73,6 +74,14 @@ public static class VeyloraGuardCrypto
 
     private static IReadOnlyList<byte[]> _keys = LoadKeys();
     private static IReadOnlySet<string> _expectedDigests = LoadDigests();
+    private static readonly object DigestWatchLock = new();
+    private static FileSystemWatcher? _digestWatcher;
+    private static Timer? _digestDebounceTimer;
+
+    static VeyloraGuardCrypto()
+    {
+        StartDigestWatcher();
+    }
 
     /// <summary>
     /// Client flag bits reported inside the authenticated heartbeat.
@@ -115,7 +124,7 @@ public static class VeyloraGuardCrypto
     public static bool IsKeyConfigured => _keys.Count > 0;
 
     /// <summary>Gets the accepted client file digests (upper-case hex). Empty = not checked.</summary>
-    public static IReadOnlySet<string> ExpectedDigests => _expectedDigests;
+    public static IReadOnlySet<string> ExpectedDigests => Volatile.Read(ref _expectedDigests);
 
     /// <summary>
     /// Replaces the configuration (used by tests and hot reload).
@@ -125,7 +134,7 @@ public static class VeyloraGuardCrypto
     public static void Configure(IEnumerable<byte[]> keys, IEnumerable<string>? digests)
     {
         _keys = keys.Where(k => k.Length >= 16).ToList();
-        _expectedDigests = new HashSet<string>((digests ?? []).Select(d => d.Trim().ToUpperInvariant()).Where(d => d.Length == DigestLength * 2), StringComparer.Ordinal);
+        Volatile.Write(ref _expectedDigests, new HashSet<string>((digests ?? []).Select(d => d.Trim().ToUpperInvariant()).Where(d => d.Length == DigestLength * 2), StringComparer.Ordinal));
     }
 
     /// <summary>
@@ -134,7 +143,65 @@ public static class VeyloraGuardCrypto
     public static void Reload()
     {
         _keys = LoadKeys();
-        _expectedDigests = LoadDigests();
+        Volatile.Write(ref _expectedDigests, LoadDigests());
+    }
+
+    /// <summary>
+    /// Reloads expected client digests from <c>VEYLORA_CLIENT_DIGESTS</c> / <c>VEYLORA_CLIENT_DIGESTS_FILE</c>.
+    /// </summary>
+    /// <returns>The number of active client digests after reload.</returns>
+    public static int ReloadDigests()
+    {
+        var updated = LoadDigests();
+        Volatile.Write(ref _expectedDigests, updated);
+        return updated.Count;
+    }
+
+    private static void StartDigestWatcher()
+    {
+        var path = Environment.GetEnvironmentVariable("VEYLORA_CLIENT_DIGESTS_FILE")?.Trim();
+        if (string.IsNullOrEmpty(path))
+        {
+            return;
+        }
+
+        var dir = Path.GetDirectoryName(path);
+        var file = Path.GetFileName(path);
+        if (string.IsNullOrEmpty(dir) || string.IsNullOrEmpty(file) || !Directory.Exists(dir))
+        {
+            return;
+        }
+
+        lock (DigestWatchLock)
+        {
+            try
+            {
+                _digestWatcher?.Dispose();
+                var watcher = new FileSystemWatcher(dir, file)
+                {
+                    NotifyFilter = NotifyFilters.LastWrite | NotifyFilters.Size | NotifyFilters.CreationTime | NotifyFilters.FileName,
+                    EnableRaisingEvents = true,
+                };
+                FileSystemEventHandler handler = (_, _) => ScheduleDigestReload();
+                watcher.Changed += handler;
+                watcher.Created += handler;
+                watcher.Renamed += (_, _) => ScheduleDigestReload();
+                _digestWatcher = watcher;
+            }
+            catch
+            {
+                // Non-fatal: manual /sigreload still reloads digests.
+            }
+        }
+    }
+
+    private static void ScheduleDigestReload()
+    {
+        lock (DigestWatchLock)
+        {
+            _digestDebounceTimer?.Dispose();
+            _digestDebounceTimer = new Timer(_ => ReloadDigests(), null, 500, Timeout.Infinite);
+        }
     }
 
     /// <summary>Creates a cryptographically random nonce.</summary>

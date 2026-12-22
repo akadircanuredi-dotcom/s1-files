@@ -407,10 +407,11 @@ public sealed class VeyloraSigReloadChatCommandPlugIn : IChatCommandPlugIn
     public async ValueTask HandleCommandAsync(Player player, string command)
     {
         var ok = VeyloraSignatureService.Reload();
-        VeyloraGuardService.LogGmAuditEvent(player, "SIG_RELOAD", $"ok={ok} {VeyloraSignatureService.GetStatsSummary()}");
+        var digestCount = VeyloraGuardCrypto.ReloadDigests();
+        VeyloraGuardService.LogGmAuditEvent(player, "SIG_RELOAD", $"ok={ok} digests={digestCount} {VeyloraSignatureService.GetStatsSummary()}");
         await player.ShowBlueMessageAsync(ok
-            ? $"[VeyloraSig] Reloaded: {VeyloraSignatureService.GetStatsSummary()}"
-            : $"[VeyloraSig] Reload FAILED ({VeyloraSignatureService.ConfiguredPath}).").ConfigureAwait(false);
+            ? $"[VeyloraSig] Reloaded (digests={digestCount}): {VeyloraSignatureService.GetStatsSummary()}"
+            : $"[VeyloraSig] Reload FAILED ({VeyloraSignatureService.ConfiguredPath}), digests={digestCount}.").ConfigureAwait(false);
     }
 }
 
