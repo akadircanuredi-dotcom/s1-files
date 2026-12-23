@@ -304,30 +304,42 @@ public static class VeyloraBossDropService
 
                 break;
 
-            case 77: // Dark Phoenix — Weapon: +luck 70%, +skill+luck 50%, +skill+luck+add 30%
+            case 77: // Dark Phoenix — 1 Weapon (+luck 70%, +skill+luck 50%, +skill+luck+add 30%) + 1 Set item (+luck 50%, merged from Dark Phoenix Shield 76)
                 {
-                    var spec = DarkPhoenixWeapons[randomizer.NextInt(0, DarkPhoenixWeapons.Length)];
-                    var item = CreateItem(config, spec);
-                    if (item is not null)
+                    var wSpec = DarkPhoenixWeapons[randomizer.NextInt(0, DarkPhoenixWeapons.Length)];
+                    var weapon = CreateItem(config, wSpec);
+                    if (weapon is not null)
                     {
                         var roll = randomizer.NextInt(0, 100);
                         if (roll < 30)
                         {
-                            AddLuck(item);
-                            AddSkill(item);
-                            AddAdditionalOption(item, randomizer);
+                            AddLuck(weapon);
+                            AddSkill(weapon);
+                            AddAdditionalOption(weapon, randomizer);
                         }
                         else if (roll < 50)
                         {
-                            AddLuck(item);
-                            AddSkill(item);
+                            AddLuck(weapon);
+                            AddSkill(weapon);
                         }
                         else if (roll < 70)
                         {
-                            AddLuck(item);
+                            AddLuck(weapon);
                         }
 
-                        list.Add(item);
+                        list.Add(weapon);
+                    }
+
+                    var sSpec = DarkPhoenixShieldSetItems[randomizer.NextInt(0, DarkPhoenixShieldSetItems.Length)];
+                    var setItem = CreateItem(config, sSpec);
+                    if (setItem is not null)
+                    {
+                        if (randomizer.NextRandomBool(50))
+                        {
+                            AddLuck(setItem);
+                        }
+
+                        list.Add(setItem);
                     }
                 }
 
