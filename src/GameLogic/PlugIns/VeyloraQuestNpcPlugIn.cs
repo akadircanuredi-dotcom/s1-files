@@ -102,7 +102,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         new(44, [37], "Devil", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
         new(45, [40], "Death Knight", "Lost Tower", 5000, 40, 1, 25_000_000, [new(13, 20, 0, 1, "Wizard's Ring (72h)", 72)]),
         new(46, [35], "Death Gorgon", "Lost Tower", 9000, 40, 2, 25_000_000, [new(14, 11, 8, 3, "Box of Kundun +1"), new(13, 76, 0, 1, "Panda Ring (96h)", 96)]),
-        new(47, [38], "Balrog", "Lost Tower", 9000, 40, 2, 35_000_000, [new(14, 11, 8, 3, "Box of Kundun +1"), new(13, 80, 0, 1, "Pet Panda (72h)", 72)]),
+        new(47, [38], "Balrog", "Lost Tower", 9000, 40, 2, 35_000_000, [new(14, 11, 0, 3, "Box of Luck"), new(13, 80, 0, 1, "Pet Panda (72h)", 72)]),
 
         // Tarkan (48-52)
         new(48, [62], "Mutant", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 11, 9, 3, "Box of Kundun +2"), new(14, 13, 0, 3, "Jewel of Bless")]),
