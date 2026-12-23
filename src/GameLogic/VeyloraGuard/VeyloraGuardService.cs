@@ -746,7 +746,7 @@ public static class VeyloraGuardService
     }
 
     /// <summary>
-    /// Checks whether an HWID is banned (uses in-memory cache + DB checker).
+    /// Checks whether an HWID is banned (DB-authoritative with in-memory fallback so unbans apply immediately without restart).
     /// </summary>
     public static async ValueTask<bool> IsHwidBannedAsync(string hwid, CancellationToken ct = default)
     {
@@ -755,24 +755,29 @@ public static class VeyloraGuardService
             return false;
         }
 
-        if (ActiveBanCache.ContainsKey(hwid))
-        {
-            return true;
-        }
-
         if (HwidBanChecker is { } checker)
         {
             try
             {
-                return await checker(hwid, ct).ConfigureAwait(false);
+                var banned = await checker(hwid, ct).ConfigureAwait(false);
+                if (banned)
+                {
+                    ActiveBanCache[hwid] = 1;
+                }
+                else
+                {
+                    ActiveBanCache.TryRemove(hwid, out _);
+                }
+
+                return banned;
             }
             catch
             {
-                return false;
+                return ActiveBanCache.ContainsKey(hwid);
             }
         }
 
-        return false;
+        return ActiveBanCache.ContainsKey(hwid);
     }
 
     /// <summary>
