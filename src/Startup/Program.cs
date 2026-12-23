@@ -172,6 +172,7 @@ internal sealed class Program : IDisposable
         this._logger.Information("Creating host...");
         VeyloraJewelBankWiring.Configure();
         VeyloraSpotWiring.Configure();
+        VeyloraWarehouseWiring.Configure();
         VeyloraBuffWiring.Configure();
         VeyloraGuardWiring.Configure();
         this._serverHost = await this.CreateHostAsync(args).ConfigureAwait(false);

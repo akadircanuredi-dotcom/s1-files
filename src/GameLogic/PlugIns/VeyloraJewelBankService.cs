@@ -72,30 +72,35 @@ public static class VeyloraJewelBankService
     private static readonly ConcurrentDictionary<Guid, bool> AutoDepositCache = new();
 
     /// <summary>
-    /// Whitelisted items supported by the Jewel Bank (Page 1 jewels + Page 2 pets/event boxes/medals/coin).
+    /// Whitelisted items supported by the Jewel Bank:
+    /// Page 1 (Free): jewels, Page 2 (Silver VIP): pets/event boxes/medals/coin, Page 3 (Gold VIP): BC/DS fragments.
     /// </summary>
     public static readonly IReadOnlyList<JewelDef> SupportedJewels =
     [
-        new("chaos", "Chaos", 12, 15, ["c", "chaos", "jchaos"], "c"),
-        new("bless", "Bless", 14, 13, ["b", "bless", "jbless"], "b"),
-        new("soul", "Soul", 14, 14, ["s", "soul", "jsoul"], "s"),
-        new("life", "Life", 14, 16, ["l", "life", "jlife"], "l"),
-        new("creation", "Creation", 14, 22, ["cr", "cre", "creation", "jcreation"], "cr"),
-        new("guardian", "Guardian", 14, 31, ["g", "guard", "guardian", "jguardian"], "g"),
-        new("harmony", "Harmony", 14, 42, ["h", "joh", "harmony", "jharmony"], "h"),
-        new("lowstone", "Low Refine Stone", 14, 43, ["ls", "lowstone", "low", "lrs"], "ls"),
-        new("highstone", "High Refine Stone", 14, 44, ["hs", "highstone", "high", "hrs"], "hs"),
-        new("gemstone", "Gemstone", 14, 41, ["gem", "gemstone", "gm"], "gm"),
-        new("imp", "Imp", 13, 1, ["imp", "im", "satan"], "im", ItemLevel: 0, RequireFullDurability: true, IsStackable: false, IsPageTwo: true),
-        new("angel", "Guardian Angel", 13, 0, ["angel", "ga", "an", "guardianangel"], "an", ItemLevel: 0, RequireFullDurability: true, IsStackable: false, IsPageTwo: true),
-        new("boxluck", "Box of Luck", 14, 11, ["box", "boxluck", "bol", "bl"], "bl", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, IsPageTwo: true),
-        new("firecracker", "Firecracker", 14, 11, ["fc", "fire", "firecracker"], "fc", ItemLevel: 2, RequireFullDurability: false, IsStackable: false, IsPageTwo: true),
-        new("heartlove", "Heart of Love", 14, 11, ["hl", "heart", "heartlove", "heartoflove"], "hl", ItemLevel: 3, RequireFullDurability: false, IsStackable: false, IsPageTwo: true),
-        new("silvermedal", "Silver Medal", 14, 11, ["sm", "silver", "silvermedal"], "sm", ItemLevel: 5, RequireFullDurability: false, IsStackable: false, IsPageTwo: true),
-        new("goldmedal", "Gold Medal", 14, 11, ["gd", "gold", "goldmedal"], "gd", ItemLevel: 6, RequireFullDurability: false, IsStackable: false, IsPageTwo: true),
-        new("luckycoin", "Lucky Coin", 14, 100, ["lc", "coin", "lucky", "luckycoin"], "lc", ItemLevel: 0, RequireFullDurability: false, IsStackable: true, IsPageTwo: true),
-        new("rena", "Rena", 14, 21, ["rena", "rn"], "rn", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, IsPageTwo: true),
-        new("signoflord", "Sign of Lord", 14, 21, ["sol", "sign", "signoflord"], "sl", ItemLevel: 3, RequireFullDurability: false, IsStackable: false, IsPageTwo: true),
+        new("chaos", "Chaos", 12, 15, ["c", "chaos", "jchaos"], "c", Page: 1),
+        new("bless", "Bless", 14, 13, ["b", "bless", "jbless"], "b", Page: 1),
+        new("soul", "Soul", 14, 14, ["s", "soul", "jsoul"], "s", Page: 1),
+        new("life", "Life", 14, 16, ["l", "life", "jlife"], "l", Page: 1),
+        new("creation", "Creation", 14, 22, ["cr", "cre", "creation", "jcreation"], "cr", Page: 1),
+        new("harmony", "Harmony", 14, 42, ["h", "joh", "harmony", "jharmony"], "h", Page: 1),
+        new("lowstone", "Low Refine Stone", 14, 43, ["ls", "lowstone", "low", "lrs"], "ls", Page: 1),
+        new("highstone", "High Refine Stone", 14, 44, ["hs", "highstone", "high", "hrs"], "hs", Page: 1),
+        new("gemstone", "Gemstone", 14, 41, ["gem", "gemstone", "gm"], "gm", Page: 1),
+        new("imp", "Imp", 13, 1, ["imp", "im", "satan"], "im", ItemLevel: 0, RequireFullDurability: true, IsStackable: false, Page: 2),
+        new("angel", "Guardian Angel", 13, 0, ["angel", "ga", "an", "guardianangel"], "an", ItemLevel: 0, RequireFullDurability: true, IsStackable: false, Page: 2),
+        new("uniria", "Horn of Uniria", 13, 2, ["uniria", "uni", "horn", "hornofuniria"], "un", ItemLevel: 0, RequireFullDurability: true, IsStackable: false, Page: 2),
+        new("boxluck", "Box of Luck", 14, 11, ["box", "boxluck", "bol", "bl"], "bl", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, Page: 2),
+        new("firecracker", "Firecracker", 14, 11, ["fc", "fire", "firecracker"], "fc", ItemLevel: 2, RequireFullDurability: false, IsStackable: false, Page: 2),
+        new("heartlove", "Heart of Love", 14, 11, ["hl", "heart", "heartlove", "heartoflove"], "hl", ItemLevel: 3, RequireFullDurability: false, IsStackable: false, Page: 2),
+        new("silvermedal", "Silver Medal", 14, 11, ["sm", "silver", "silvermedal"], "sm", ItemLevel: 5, RequireFullDurability: false, IsStackable: false, Page: 2),
+        new("goldmedal", "Gold Medal", 14, 11, ["gd", "gold", "goldmedal"], "gd", ItemLevel: 6, RequireFullDurability: false, IsStackable: false, Page: 2),
+        new("luckycoin", "Lucky Coin", 14, 100, ["lc", "coin", "lucky", "luckycoin"], "lc", ItemLevel: 0, RequireFullDurability: false, IsStackable: true, Page: 2),
+        new("rena", "Rena", 14, 21, ["rena", "rn"], "rn", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, Page: 2),
+        new("signoflord", "Sign of Lord", 14, 21, ["sol", "sign", "signoflord"], "sl", ItemLevel: 3, RequireFullDurability: false, IsStackable: false, Page: 2),
+        new("scrollarchangel", "Scroll of Archangel", 13, 16, ["scroll", "archangel", "soa", "scrollarchangel"], "sa", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, Page: 3),
+        new("bloodbone", "Blood Bone", 13, 17, ["bone", "bloodbone", "bb"], "bb", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, Page: 3),
+        new("devilseye", "Devil's Eye", 14, 17, ["eye", "devilseye", "de"], "de", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, Page: 3),
+        new("devilskey", "Devil's Key", 14, 18, ["key", "devilskey", "dk"], "dk", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, Page: 3),
     ];
 
     /// <summary>
@@ -258,7 +263,7 @@ public static class VeyloraJewelBankService
         }
 
         var def = MatchDefinition(pickedItem.Definition.Group, pickedItem.Definition.Number, pickedItem.Level);
-        if (def is null)
+        if (def is null || !await HasAccessToPageAsync(player, def.Page).ConfigureAwait(false))
         {
             return false;
         }
@@ -534,16 +539,19 @@ public static class VeyloraJewelBankService
         }
 
         var zenM = balances.TryGetValue(ZenBalanceKey, out var zv) ? zv : 0;
-        var p1A = SupportedJewels.Where(j => !j.IsPageTwo).Take(5)
+        var p1A = SupportedJewels.Where(j => j.Page == 1).Take(5)
             .Select(j => $"{j.DisplayName}: {(balances.TryGetValue(j.Key, out var v) ? v : 0)}");
-        var p1B = SupportedJewels.Where(j => !j.IsPageTwo).Skip(5)
+        var p1B = SupportedJewels.Where(j => j.Page == 1).Skip(5)
             .Select(j => $"{j.DisplayName}: {(balances.TryGetValue(j.Key, out var v) ? v : 0)}");
-        var p2 = SupportedJewels.Where(j => j.IsPageTwo)
+        var p2 = SupportedJewels.Where(j => j.Page == 2)
+            .Select(j => $"{j.DisplayName}: {(balances.TryGetValue(j.Key, out var v) ? v : 0)}");
+        var p3 = SupportedJewels.Where(j => j.Page == 3)
             .Select(j => $"{j.DisplayName}: {(balances.TryGetValue(j.Key, out var v) ? v : 0)}");
 
         await SendMsgAsync(player, $"[Jewel Bank] Zen: {zenM}kk | {string.Join(" | ", p1A)}").ConfigureAwait(false);
         await SendMsgAsync(player, $"[Jewel Bank] {string.Join(" | ", p1B)}").ConfigureAwait(false);
-        await SendMsgAsync(player, $"[Jewel Bank P2] {string.Join(" | ", p2)}").ConfigureAwait(false);
+        await SendMsgAsync(player, $"[Jewel Bank P2 - Silver] {string.Join(" | ", p2)}").ConfigureAwait(false);
+        await SendMsgAsync(player, $"[Jewel Bank P3 - Gold] {string.Join(" | ", p3)}").ConfigureAwait(false);
         await SendMsgAsync(player, GetText(player, "usage")).ConfigureAwait(false);
     }
 
@@ -591,6 +599,12 @@ public static class VeyloraJewelBankService
             {
                 await SendMsgAsync(player, GetText(player, "unknown_jewel")).ConfigureAwait(false);
                 return new JewelBankResult(false, 0, "unknown_jewel");
+            }
+
+            if (!await HasAccessToPageAsync(player, targetJewel.Page).ConfigureAwait(false))
+            {
+                await SendMsgAsync(player, GetVipRequiredMessage(targetJewel.Page)).ConfigureAwait(false);
+                return new JewelBankResult(false, 0, "vip_required");
             }
         }
 
@@ -657,6 +671,11 @@ public static class VeyloraJewelBankService
                     if (def is not null)
                     {
                         if (targetJewel is not null && !string.Equals(def.Key, targetJewel.Key, StringComparison.Ordinal))
+                        {
+                            continue;
+                        }
+
+                        if (targetJewel is null && !await HasAccessToPageAsync(player, def.Page).ConfigureAwait(false))
                         {
                             continue;
                         }
@@ -822,6 +841,12 @@ public static class VeyloraJewelBankService
         {
             await SendMsgAsync(player, GetText(player, "unknown_jewel")).ConfigureAwait(false);
             return new JewelBankResult(false, 0, "unknown_jewel");
+        }
+
+        if (!await HasAccessToPageAsync(player, jewel.Page).ConfigureAwait(false))
+        {
+            await SendMsgAsync(player, GetVipRequiredMessage(jewel.Page)).ConfigureAwait(false);
+            return new JewelBankResult(false, 0, "vip_required");
         }
 
         var maxWithdraw = jewel.IsStackable ? MaxStackWithdrawPerCommand : MaxWithdrawPerCommand;
@@ -1280,7 +1305,6 @@ public static class VeyloraJewelBankService
             31 => "soul",
             136 => "life",
             137 => "creation",
-            138 => "guardian",
             139 => "gemstone",
             140 => "harmony",
             141 => "chaos",
@@ -1398,6 +1422,55 @@ public static class VeyloraJewelBankService
     }
 
     /// <summary>
+    /// Determines whether the player meets the VIP tier required for the given Jewel Bank page
+    /// (Page 1: Free, Page 2: Silver VIP+, Page 3: Gold VIP).
+    /// </summary>
+    private static async ValueTask<bool> HasAccessToPageAsync(Player player, byte page)
+    {
+        if (page <= 1)
+        {
+            return true;
+        }
+
+        var requiredTier = page == 2 ? 1 : 2;
+        var tier = await GetVipTierAsync(player).ConfigureAwait(false);
+        return tier >= requiredTier;
+    }
+
+    private static async ValueTask<int> GetVipTierAsync(Player player)
+    {
+        if (player.Account is { } acc && VeyloraVipBonusPlugIn.VipTierProvider is { } provider)
+        {
+            try
+            {
+                var tierName = await provider(acc.GetId(), CancellationToken.None).ConfigureAwait(false);
+                if (string.Equals(tierName, "gold", StringComparison.OrdinalIgnoreCase))
+                {
+                    return 2;
+                }
+
+                if (string.Equals(tierName, "silver", StringComparison.OrdinalIgnoreCase))
+                {
+                    return 1;
+                }
+
+                return 0;
+            }
+            catch
+            {
+                // Fall back to attribute check below.
+            }
+        }
+
+        var attrVal = (int)(player.Attributes?[Attributes.Stats.IsVip] ?? 0);
+        return Math.Max(0, attrVal);
+    }
+
+    private static string GetVipRequiredMessage(byte page) => page == 2
+        ? "[Jewel Bank] Page 2 requires Silver VIP or Gold VIP."
+        : "[Jewel Bank] Page 3 (BC/DS fragments) requires Gold VIP.";
+
+    /// <summary>
     /// Describes a supported item definition for the Jewel Bank.
     /// </summary>
     public sealed record JewelDef(
@@ -1410,7 +1483,13 @@ public static class VeyloraJewelBankService
         byte ItemLevel = 0,
         bool RequireFullDurability = false,
         bool IsStackable = false,
-        bool IsPageTwo = false);
+        byte Page = 1)
+    {
+        /// <summary>
+        /// Gets a value indicating whether this item belongs to Page 2.
+        /// </summary>
+        public bool IsPageTwo => this.Page == 2;
+    }
 
     /// <summary>
     /// Represents the outcome of a Jewel Bank operation.
