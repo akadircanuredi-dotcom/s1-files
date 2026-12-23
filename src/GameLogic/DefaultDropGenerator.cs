@@ -36,6 +36,7 @@ public class DefaultDropGenerator : IDropGenerator
 
     private readonly AsyncLock _lock = new();
     private readonly IRandomizer _randomizer;
+    private readonly GameConfiguration _config;
     private readonly IList<ItemDefinition> _ancientItems;
     private readonly IList<ItemDefinition> _droppableItems;
     private readonly IList<ItemDefinition>?[] _droppableItemsPerMonsterLevel = new IList<ItemDefinition>?[byte.MaxValue + 1];
@@ -53,6 +54,7 @@ public class DefaultDropGenerator : IDropGenerator
     {
         this._excellentItemDropLevelDelta = config.ExcellentItemDropLevelDelta;
         this._randomizer = randomizer;
+        this._config = config;
         this._maxItemOptionLevelDrop = IsValidOptionLevelDrop(config.MaximumItemOptionLevelDrop)
             ? config.MaximumItemOptionLevelDrop
             : DefaultMaxItemOptionLevelDrop;
@@ -72,6 +74,11 @@ public class DefaultDropGenerator : IDropGenerator
         if (map is null || character is null)
         {
             return ([], null);
+        }
+
+        if (PlugIns.VeyloraBossDropService.TryGenerateDrops(monster, this._config, this._randomizer, out var bossItems, out var bossMoney))
+        {
+            return (bossItems, bossMoney);
         }
 
         using var l = await this._lock.LockAsync().ConfigureAwait(false);

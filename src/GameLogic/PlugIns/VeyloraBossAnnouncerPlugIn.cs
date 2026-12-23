@@ -38,6 +38,13 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
         362, // Maya (Hand Left)
         363, // Maya (Hand Right)
         364, // Maya
+        18,  // Gorgon
+        25,  // Ice Queen
+        49,  // Hydra
+        63,  // Death Beam Knight
+        67,  // Metal Balrog
+        76,  // Dark Phoenix Shield
+        77,  // Dark Phoenix
     ];
 
     private static readonly Dictionary<short, int> BossRewards = new()
