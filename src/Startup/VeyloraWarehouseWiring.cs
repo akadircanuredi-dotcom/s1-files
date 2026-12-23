@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.Startup;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.Persistence.EntityFramework;
 using Npgsql;
@@ -32,6 +33,7 @@ internal static class VeyloraWarehouseWiring
 
         _connectionString = connStr;
         VeyloraWarehouseChatCommandPlugIn.SwitchVaultStorageAsync = SwitchVaultStorageAsync;
+        VeyloraQuestNpcPlugIn.GrantVipDaysAsync = GrantVipDaysAsync;
 
         try
         {
@@ -172,5 +174,42 @@ internal static class VeyloraWarehouseWiring
 
         await tx.CommitAsync(cancellationToken).ConfigureAwait(false);
         return targetStorageId;
+    }
+
+    private static async Task GrantVipDaysAsync(
+        Guid accountId,
+        string vipTier,
+        int days,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(_connectionString) || days <= 0 || string.IsNullOrWhiteSpace(vipTier))
+        {
+            return;
+        }
+
+        var normalizedTier = vipTier.Trim().ToUpperInvariant();
+        await using var conn = new NpgsqlConnection(_connectionString);
+        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var cmd = new NpgsqlCommand(
+            """
+            INSERT INTO data."AccountVip" ("AccountId", "VipType", "StartDate", "ExpireDate")
+            VALUES (@aid, @tier, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP + make_interval(days => @days))
+            ON CONFLICT ("AccountId") DO UPDATE
+            SET "VipType" = CASE
+                    WHEN UPPER(TRIM(data."AccountVip"."VipType")) = 'GOLD' AND data."AccountVip"."ExpireDate" > CURRENT_TIMESTAMP
+                        THEN data."AccountVip"."VipType"
+                    ELSE EXCLUDED."VipType"
+                END,
+                "ExpireDate" = CASE
+                    WHEN data."AccountVip"."ExpireDate" > CURRENT_TIMESTAMP
+                        THEN data."AccountVip"."ExpireDate" + make_interval(days => @days)
+                    ELSE CURRENT_TIMESTAMP + make_interval(days => @days)
+                END;
+            """,
+            conn);
+        cmd.Parameters.AddWithValue("aid", accountId);
+        cmd.Parameters.AddWithValue("tier", normalizedTier);
+        cmd.Parameters.AddWithValue("days", days);
+        await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
     }
 }

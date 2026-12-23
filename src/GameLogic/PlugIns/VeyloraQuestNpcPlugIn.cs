@@ -22,6 +22,7 @@ using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Character;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
@@ -37,93 +38,98 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
 
     private static readonly ConcurrentDictionary<Guid, CharacterQuestState> States = new();
 
+    /// <summary>
+    /// Gets or sets a DB delegate that grants or extends VIP days in <c>data."AccountVip"</c>.
+    /// </summary>
+    public static Func<Guid, string, int, CancellationToken, Task>? GrantVipDaysAsync { get; set; }
+
     private static readonly QuestStage[] Quests =
     [
         // Lorencia (1-8)
-        new(1, [3], "Spider", "Lorencia", 500, 10, 500_000, [new(13, 80, 0, 1, "Pet Panda (24h)", 24)]),
-        new(2, [2], "Budge Dragon", "Lorencia", 500, 10, 500_000, [new(13, 43, 0, 1, "Seal of Ascension (24h)", 24)]),
-        new(3, [0], "Bull Fighter", "Lorencia", 500, 15, 750_000, [new(13, 76, 0, 1, "Panda Ring (24h)", 24)]),
-        new(4, [1], "Hound", "Lorencia", 500, 15, 1_000_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
-        new(5, [4], "Elite Bull Fighter", "Lorencia", 500, 20, 1_250_000, []),
-        new(6, [6], "Lich", "Lorencia", 500, 20, 1_500_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
-        new(7, [7], "Giant", "Lorencia", 500, 25, 1_750_000, []),
-        new(8, [14], "Skeleton Warrior", "Lorencia", 500, 25, 2_000_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
+        new(1, [3], "Spider", "Lorencia", 300, 10, 0, 500_000, []),
+        new(2, [2], "Budge Dragon", "Lorencia", 300, 10, 0, 500_000, []),
+        new(3, [0], "Bull Fighter", "Lorencia", 300, 10, 0, 750_000, []),
+        new(4, [1], "Hound", "Lorencia", 300, 10, 0, 1_000_000, []),
+        new(5, [4], "Elite Bull Fighter", "Lorencia", 350, 10, 0, 1_250_000, []),
+        new(6, [6], "Lich", "Lorencia", 350, 10, 0, 1_500_000, []),
+        new(7, [7], "Giant", "Lorencia", 350, 10, 0, 1_750_000, []),
+        new(8, [14], "Skeleton Warrior", "Lorencia", 350, 10, 0, 2_000_000, []),
 
         // Noria (9-16)
-        new(9, [26], "Goblin", "Noria", 500, 25, 2_250_000, []),
-        new(10, [27], "Chain Scorpion", "Noria", 500, 25, 2_500_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
-        new(11, [30], "Forest Monster", "Noria", 500, 25, 2_750_000, []),
-        new(12, [31], "Agon", "Noria", 500, 30, 3_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
-        new(13, [28], "Beetle Monster", "Noria", 500, 30, 3_250_000, []),
-        new(14, [33], "Elite Goblin", "Noria", 500, 30, 3_500_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
-        new(15, [29], "Hunter", "Noria", 500, 35, 3_750_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
-        new(16, [32], "Stone Golem", "Noria", 500, 35, 4_000_000, [new(14, 14, 0, 1, "Jewel of Soul"), new(12, 15, 0, 1, "Jewel of Chaos")]),
+        new(9, [26], "Goblin", "Noria", 300, 10, 0, 2_250_000, []),
+        new(10, [27], "Chain Scorpion", "Noria", 300, 10, 0, 2_500_000, []),
+        new(11, [30], "Forest Monster", "Noria", 300, 10, 0, 2_750_000, [new(14, 4, 0, 3, "Small Mana Potion (255)", 0, 255)]),
+        new(12, [31], "Agon", "Noria", 500, 10, 0, 3_000_000, [new(13, 0, 0, 1, "Guardian Angel")]),
+        new(13, [28], "Beetle Monster", "Noria", 500, 10, 0, 3_250_000, [new(14, 1, 0, 3, "Small Healing Potion (255)", 0, 255)]),
+        new(14, [33], "Elite Goblin", "Noria", 500, 10, 0, 3_500_000, [new(13, 1, 0, 1, "Imp")]),
+        new(15, [29], "Hunter", "Noria", 500, 10, 0, 3_750_000, [new(14, 1, 0, 3, "Small Healing Potion (255)", 0, 255)]),
+        new(16, [32], "Stone Golem", "Noria", 500, 10, 0, 4_000_000, [new(14, 4, 0, 3, "Small Mana Potion (255)", 0, 255)]),
 
         // Devias (17-22)
-        new(17, [24], "Worm", "Devias", 700, 45, 6_500_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
-        new(18, [22], "Ice Monster", "Devias", 700, 50, 7_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
-        new(19, [23], "Hommerd", "Devias", 700, 50, 7_500_000, [new(14, 13, 0, 1, "Jewel of Bless"), new(14, 14, 0, 1, "Jewel of Soul")]),
-        new(20, [21], "Assassin", "Devias", 700, 55, 8_000_000, [new(12, 15, 0, 2, "Jewel of Chaos")]),
-        new(21, [19], "Yeti", "Devias", 700, 55, 8_500_000, [new(14, 14, 0, 2, "Jewel of Soul")]),
-        new(22, [20], "Elite Yeti", "Devias", 700, 60, 9_000_000, [new(14, 16, 0, 1, "Jewel of Life"), new(14, 13, 0, 1, "Jewel of Bless")]),
+        new(17, [24], "Worm", "Devias", 500, 15, 1, 6_500_000, []),
+        new(18, [22], "Ice Monster", "Devias", 500, 15, 0, 7_000_000, []),
+        new(19, [23], "Hommerd", "Devias", 500, 15, 0, 7_500_000, []),
+        new(20, [21], "Assassin", "Devias", 600, 15, 0, 8_000_000, []),
+        new(21, [19], "Yeti", "Devias", 600, 15, 0, 10_500_000, [], RewardVipTier: "SILVER", RewardVipDays: 3),
+        new(22, [20], "Elite Yeti", "Devias", 3000, 30, 1, 30_000_000, [new(14, 16, 0, 1, "Jewel of Life"), new(14, 13, 0, 1, "Jewel of Bless"), new(14, 14, 0, 1, "Jewel of Soul"), new(12, 15, 0, 1, "Jewel of Chaos")]),
 
         // Dungeon (23-32)
-        new(23, [12, 532], "Larva", "Dungeon", 700, 60, 9_500_000, [new(12, 15, 0, 2, "Jewel of Chaos")]),
-        new(24, [11], "Ghost", "Dungeon", 700, 60, 10_000_000, [new(14, 13, 0, 2, "Jewel of Bless")]),
-        new(25, [15], "Skeleton Archer", "Dungeon", 700, 65, 10_500_000, [new(14, 14, 0, 2, "Jewel of Soul")]),
-        new(26, [16], "Elite Skeleton", "Dungeon", 700, 65, 11_000_000, [new(14, 16, 0, 1, "Jewel of Life"), new(12, 15, 0, 1, "Jewel of Chaos")]),
-        new(27, [17], "Cyclops", "Dungeon", 700, 70, 11_500_000, [new(14, 13, 0, 2, "Jewel of Bless")]),
-        new(28, [13], "Hell Spider", "Dungeon", 700, 70, 12_000_000, [new(14, 13, 0, 2, "Jewel of Bless"), new(14, 14, 0, 2, "Jewel of Soul")]),
-        new(29, [5], "Hell Hound", "Dungeon", 750, 75, 12_500_000, [new(14, 22, 0, 1, "Jewel of Creation"), new(12, 15, 0, 2, "Jewel of Chaos")]),
-        new(30, [9], "Thunder Lich", "Dungeon", 750, 75, 13_000_000, [new(14, 14, 0, 2, "Jewel of Soul"), new(14, 16, 0, 1, "Jewel of Life")]),
-        new(31, [10], "Dark Knight", "Dungeon", 750, 80, 13_500_000, [new(14, 13, 0, 2, "Jewel of Bless"), new(12, 15, 0, 2, "Jewel of Chaos")]),
-        new(32, [8], "Poison Bull", "Dungeon", 750, 80, 14_000_000, [new(14, 11, 9, 1, "Box of Kundun +2")]),
+        new(23, [12, 532], "Larva", "Dungeon", 2000, 20, 0, 15_000_000, [new(14, 4, 0, 3, "Small Mana Potion (255)", 0, 255)]),
+        new(24, [11], "Ghost", "Dungeon", 2000, 20, 0, 15_000_000, [new(13, 0, 0, 1, "Guardian Angel")]),
+        new(25, [15], "Skeleton Archer", "Dungeon", 2000, 20, 0, 15_000_000, [new(14, 1, 0, 3, "Small Healing Potion (255)", 0, 255)]),
+        new(26, [16], "Elite Skeleton", "Dungeon", 2000, 20, 0, 15_000_000, [new(14, 22, 0, 1, "Jewel of Creation")]),
+        new(27, [17], "Cyclops", "Dungeon", 2000, 20, 0, 15_000_000, [new(13, 1, 0, 1, "Imp")]),
+        new(28, [13], "Hell Spider", "Dungeon", 2000, 20, 0, 15_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
+        new(29, [5], "Hell Hound", "Dungeon", 2000, 20, 0, 15_000_000, [new(14, 22, 0, 1, "Jewel of Creation")]),
+        new(30, [9], "Thunder Lich", "Dungeon", 2000, 20, 0, 15_000_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
+        new(31, [10], "Dark Knight", "Dungeon", 2000, 20, 0, 15_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
+        new(32, [8], "Poison Bull", "Dungeon", 2000, 20, 1, 15_000_000, [new(14, 22, 0, 1, "Jewel of Creation")]),
 
         // Atlans (33-39)
-        new(33, [45], "Bahamut", "Atlans", 750, 85, 15_000_000, [new(14, 13, 0, 2, "Jewel of Bless"), new(12, 15, 0, 1, "Jewel of Chaos")]),
-        new(34, [46], "Vepar", "Atlans", 750, 85, 16_000_000, [new(14, 14, 0, 2, "Jewel of Soul"), new(14, 16, 0, 1, "Jewel of Life")]),
-        new(35, [47], "Valkyrie", "Atlans", 750, 90, 17_000_000, [new(14, 11, 9, 1, "Box of Kundun +2"), new(14, 13, 0, 2, "Jewel of Bless")]),
-        new(36, [51], "Great Bahamut", "Atlans", 750, 90, 18_000_000, [new(12, 15, 0, 2, "Jewel of Chaos"), new(14, 14, 0, 2, "Jewel of Soul")]),
-        new(37, [52], "Silver Valkyrie", "Atlans", 750, 95, 19_000_000, [new(14, 22, 0, 1, "Jewel of Creation"), new(14, 13, 0, 2, "Jewel of Bless")]),
-        new(38, [50], "Sea Worm", "Atlans", 750, 95, 20_000_000, [new(14, 16, 0, 2, "Jewel of Life"), new(14, 14, 0, 2, "Jewel of Soul")]),
-        new(39, [48], "Lizard King", "Atlans", 800, 100, 21_000_000, [new(14, 11, 9, 1, "Box of Kundun +2"), new(14, 22, 0, 1, "Jewel of Creation")]),
+        new(33, [45], "Bahamut", "Atlans", 2500, 30, 1, 20_000_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
+        new(34, [46], "Vepar", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
+        new(35, [47], "Valkyrie", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
+        new(36, [51], "Great Bahamut", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
+        new(37, [52], "Silver Valkyrie", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 22, 0, 1, "Jewel of Creation")]),
+        new(38, [50], "Sea Worm", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
+        new(39, [48], "Lizard King", "Atlans", 2500, 30, 1, 20_000_000, [new(13, 44, 0, 1, "Seal of Wealth (72h)", 72)]),
 
         // Lost Tower (40-47)
-        new(40, [36], "Shadow", "Lost Tower", 800, 105, 22_000_000, [new(14, 13, 0, 3, "Jewel of Bless")]),
-        new(41, [39], "Poison Shadow", "Lost Tower", 800, 105, 23_000_000, [new(12, 15, 0, 3, "Jewel of Chaos")]),
-        new(42, [34], "Cursed Wizard", "Lost Tower", 800, 110, 24_000_000, [new(14, 14, 0, 3, "Jewel of Soul")]),
-        new(43, [41], "Death Cow", "Lost Tower", 800, 110, 25_000_000, [new(14, 13, 0, 2, "Jewel of Bless"), new(14, 14, 0, 2, "Jewel of Soul")]),
-        new(44, [37], "Devil", "Lost Tower", 800, 115, 26_000_000, [new(14, 16, 0, 2, "Jewel of Life"), new(14, 22, 0, 1, "Jewel of Creation")]),
-        new(45, [40], "Death Knight", "Lost Tower", 800, 115, 27_000_000, [new(12, 15, 0, 3, "Jewel of Chaos"), new(14, 13, 0, 2, "Jewel of Bless")]),
-        new(46, [35], "Death Gorgon", "Lost Tower", 800, 120, 28_000_000, [new(14, 11, 10, 1, "Box of Kundun +3"), new(14, 14, 0, 2, "Jewel of Soul")]),
-        new(47, [38], "Balrog", "Lost Tower", 850, 125, 30_000_000, [new(14, 11, 10, 1, "Box of Kundun +3"), new(14, 22, 0, 2, "Jewel of Creation")]),
+        new(40, [36], "Shadow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
+        new(41, [39], "Poison Shadow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
+        new(42, [34], "Cursed Wizard", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
+        new(43, [41], "Death Cow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
+        new(44, [37], "Devil", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
+        new(45, [40], "Death Knight", "Lost Tower", 5000, 40, 1, 25_000_000, [new(13, 20, 0, 1, "Wizard's Ring (72h)", 72)]),
+        new(46, [35], "Death Gorgon", "Lost Tower", 9000, 40, 2, 25_000_000, [new(14, 11, 8, 3, "Box of Kundun +1"), new(13, 76, 0, 1, "Panda Ring (96h)", 96)]),
+        new(47, [38], "Balrog", "Lost Tower", 9000, 40, 2, 35_000_000, [new(14, 11, 8, 3, "Box of Kundun +1"), new(13, 80, 0, 1, "Pet Panda (72h)", 72)]),
 
         // Tarkan (48-52)
-        new(48, [62], "Mutant", "Tarkan", 850, 130, 32_000_000, [new(14, 11, 10, 1, "Box of Kundun +3"), new(14, 13, 0, 3, "Jewel of Bless")]),
-        new(49, [60], "Bloody Wolf", "Tarkan", 850, 135, 34_000_000, [new(13, 14, 0, 1, "Loch's Feather"), new(14, 22, 0, 2, "Jewel of Creation"), new(12, 15, 0, 3, "Jewel of Chaos")]),
-        new(50, [57], "Iron Wheel", "Tarkan", 850, 140, 36_000_000, [new(14, 14, 0, 3, "Jewel of Soul"), new(14, 31, 0, 2, "Jewel of Guardian")]),
-        new(51, [58], "Tantallos", "Tarkan", 900, 145, 38_000_000, [new(13, 14, 1, 1, "Crest of Monarch"), new(14, 11, 11, 1, "Box of Kundun +4")]),
-        new(52, [61], "Beam Knight", "Tarkan", 900, 150, 40_000_000, [new(14, 31, 0, 2, "Jewel of Guardian"), new(14, 16, 0, 2, "Jewel of Life"), new(14, 13, 0, 3, "Jewel of Bless")]),
+        new(48, [62], "Mutant", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 11, 9, 3, "Box of Kundun +2"), new(14, 13, 0, 3, "Jewel of Bless")]),
+        new(49, [60], "Bloody Wolf", "Tarkan", 10000, 100, 2, 50_000_000, [new(13, 14, 0, 3, "Loch's Feather"), new(14, 22, 0, 10, "Jewel of Creation"), new(12, 15, 0, 10, "Jewel of Chaos")]),
+        new(50, [57], "Iron Wheel", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 14, 0, 3, "Jewel of Soul"), new(14, 13, 0, 2, "Jewel of Bless")]),
+        new(51, [58], "Tantallos", "Tarkan", 10000, 100, 2, 50_000_000, [new(13, 14, 1, 3, "Crest of Monarch"), new(14, 11, 9, 3, "Box of Kundun +2")]),
+        new(52, [61], "Beam Knight", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 16, 0, 3, "Jewel of Life"), new(14, 13, 0, 3, "Jewel of Bless")]),
 
-        // Icarus (53-59)
-        new(53, [69], "Alquamos", "Icarus", 950, 185, 52_000_000, [new(12, 15, 0, 3, "Jewel of Chaos"), new(14, 13, 0, 3, "Jewel of Bless")]),
-        new(54, [71], "Mega Crust", "Icarus", 950, 190, 54_000_000, [new(14, 14, 0, 3, "Jewel of Soul"), new(14, 22, 0, 2, "Jewel of Creation")]),
-        new(55, [70], "Queen Rainer", "Icarus", 950, 195, 56_000_000, [new(14, 31, 0, 2, "Jewel of Guardian"), new(14, 16, 0, 2, "Jewel of Life")]),
-        new(56, [73], "Drakan", "Icarus", 950, 200, 58_000_000, [new(14, 16, 0, 3, "Jewel of Life"), new(12, 15, 0, 3, "Jewel of Chaos")]),
-        new(57, [74], "Alpha Crust", "Icarus", 950, 205, 60_000_000, [new(14, 22, 0, 2, "Jewel of Creation"), new(14, 16, 0, 2, "Jewel of Life")]),
-        new(58, [72], "Phantom Knight", "Icarus", 950, 215, 64_000_000, [new(14, 16, 0, 3, "Jewel of Life"), new(14, 13, 0, 3, "Jewel of Bless")]),
-        new(59, [75], "Great Drakan", "Icarus", 1000, 225, 68_000_000, [new(14, 11, 11, 1, "Box of Kundun +4"), new(14, 14, 0, 3, "Jewel of Soul"), new(14, 31, 0, 2, "Jewel of Guardian")]),
+        // Icarus (53-59) - Packed 30x jewels (ItemLevel 2)
+        new(53, [69], "Alquamos", "Icarus", 15000, 150, 3, 60_000_000, [new(12, 141, 2, 1, "Packed Chaos (30)"), new(12, 30, 2, 1, "Packed Bless (30)")]),
+        new(54, [71], "Mega Crust", "Icarus", 16000, 160, 4, 70_000_000, [new(12, 31, 2, 1, "Packed Soul (30)"), new(12, 137, 2, 1, "Packed Creation (30)")]),
+        new(55, [70], "Queen Rainer", "Icarus", 17000, 170, 5, 80_000_000, [new(12, 136, 2, 1, "Packed Life (30)"), new(14, 11, 10, 5, "Box of Kundun +3")]),
+        new(56, [73], "Drakan", "Icarus", 18000, 180, 6, 90_000_000, [new(12, 136, 2, 1, "Packed Life (30)"), new(12, 141, 2, 1, "Packed Chaos (30)")]),
+        new(57, [74], "Alpha Crust", "Icarus", 19000, 190, 7, 100_000_000, [new(14, 11, 10, 10, "Box of Kundun +3"), new(12, 136, 2, 1, "Packed Life (30)")]),
+        new(58, [72], "Phantom Knight", "Icarus", 20000, 200, 8, 110_000_000, [new(12, 136, 2, 2, "Packed Life (30)"), new(12, 30, 2, 2, "Packed Bless (30)")]),
+        new(59, [75], "Great Drakan", "Icarus", 21000, 210, 9, 120_000_000, [new(14, 11, 11, 10, "Box of Kundun +4"), new(12, 31, 2, 3, "Packed Soul (30)"), new(12, 30, 2, 3, "Packed Bless (30)")]),
     ];
 
     /// <summary>
-    /// Computes the progressive stat point reward for a given quest stage (5 on #1 up to 50 on #59).
+    /// Returns the explicit stat point reward for a given quest stage.
     /// </summary>
     /// <param name="questNumber">The 1-based quest stage number.</param>
     /// <returns>The stat point reward.</returns>
     public static int GetStatReward(int questNumber)
     {
         var clamped = Math.Clamp(questNumber, 1, Quests.Length);
-        return 5 + (int)Math.Round(45.0 * (clamped - 1) / (Quests.Length - 1));
+        return Quests[clamped - 1].RewardStats;
     }
 
     /// <summary>
@@ -548,43 +554,16 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
 
     private static IReadOnlyList<QuestRewardItem> GetEffectiveRewardItems(QuestStage quest, CharacterClass? characterClass)
     {
-        var hasLuckyCoin = quest.Number >= 30;
-        var loadout = quest.Number >= LostTowerQuestStart ? GetClassLostTowerLoadout(characterClass) : null;
-        if (!hasLuckyCoin && loadout is null)
+        if (quest.Number == 49 && characterClass is { Number: 16 or 17 })
         {
-            return quest.RewardItems;
+            return quest.RewardItems
+                .Select(r => r.Group == 13 && r.Number == 14 && r.ItemLevel == 0
+                    ? r with { ItemLevel = 1, Label = "Crest of Monarch" }
+                    : r)
+                .ToArray();
         }
 
-        var list = new List<QuestRewardItem>(quest.RewardItems.Length + 3);
-        list.AddRange(quest.RewardItems);
-        if (hasLuckyCoin)
-        {
-            list.Add(LuckyCoinReward);
-        }
-
-        if (loadout is { } classGear)
-        {
-            var offset = quest.Number - LostTowerQuestStart;
-            if (offset >= 0 && offset < classGear.SetParts.Length)
-            {
-                list.Add(classGear.SetParts[offset]);
-            }
-            else if (offset == classGear.SetParts.Length)
-            {
-                list.Add(classGear.Weapon);
-            }
-        }
-
-        if (quest.Number >= IcarusNewJewelQuestStart)
-        {
-            var jewelIndex = quest.Number - IcarusNewJewelQuestStart;
-            if (jewelIndex < IcarusNewJewels.Length)
-            {
-                list.Add(IcarusNewJewels[jewelIndex]);
-            }
-        }
-
-        return list;
+        return quest.RewardItems;
     }
 
     private static string FormatRewardSummary(QuestStage quest, CharacterClass? characterClass)
@@ -598,6 +577,11 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         foreach (var item in GetEffectiveRewardItems(quest, characterClass))
         {
             parts.Add($"{item.Count}x {item.Label}");
+        }
+
+        if (!string.IsNullOrEmpty(quest.RewardVipTier) && quest.RewardVipDays > 0)
+        {
+            parts.Add($"{quest.RewardVipDays}d {quest.RewardVipTier} VIP");
         }
 
         if (!string.IsNullOrEmpty(quest.RewardBuffLabel))
@@ -773,6 +757,21 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
             await player.InvokeViewPlugInAsync<IUpdateMoneyPlugIn>(p => p.UpdateMoneyAsync()).ConfigureAwait(false);
         }
 
+        if (player.Account is { } vipAccount
+            && !string.IsNullOrEmpty(quest.RewardVipTier)
+            && quest.RewardVipDays > 0
+            && GrantVipDaysAsync is { } grantVip)
+        {
+            try
+            {
+                await grantVip(vipAccount.GetId(), quest.RewardVipTier, quest.RewardVipDays, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                player.Logger.LogWarning(ex, "Failed to grant {Days}d {Tier} VIP for quest #{Quest} to {Account}.", quest.RewardVipDays, quest.RewardVipTier, quest.Number, vipAccount.LoginName);
+            }
+        }
+
         if (quest.RewardBuffEffectNumber is { } effectNumber
             && quest.RewardBuffHours > 0
             && player.Attributes is { } attributes
@@ -825,12 +824,15 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         string TargetName,
         string MapName,
         int RequiredKills,
+        int RewardStats,
         int RewardGp,
         int RewardZen,
         QuestRewardItem[] RewardItems,
         short? RewardBuffEffectNumber = null,
         int RewardBuffHours = 0,
-        string? RewardBuffLabel = null);
+        string? RewardBuffLabel = null,
+        string? RewardVipTier = null,
+        int RewardVipDays = 0);
 
     private sealed class CharacterQuestState
     {
