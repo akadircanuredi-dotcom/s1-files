@@ -9,14 +9,21 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.CastleSiege;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.GameLogic.Views.NPC;
+using MUnique.OpenMU.Interfaces;
 
 /// <summary>
 /// An abstract item crafting handler which can be overwritten to handle specific crafting requirements.
 /// </summary>
 public abstract class BaseItemCraftingHandler : IItemCraftingHandler
 {
+    private static readonly Item RequiredSpaceProbeItem = new TemporaryItem
+    {
+        Definition = new ItemDefinition { Width = 4, Height = 4 },
+    };
+
     private readonly CastleSiegeTaxProvider _castleSiegeTaxProvider = new();
 
     /// <inheritdoc/>
@@ -37,6 +44,21 @@ public abstract class BaseItemCraftingHandler : IItemCraftingHandler
         if (error is not null)
         {
             return (error.Value, null);
+        }
+
+        if (player.Inventory is not null && player.Inventory.CheckInvSpace(RequiredSpaceProbeItem) is null)
+        {
+            var lang = player.Culture.TwoLetterISOLanguageName.ToLowerInvariant();
+            var spaceMsg = lang switch
+            {
+                "ru" => "Недостаточно места в инвентаре! Освободите минимум 4x4.",
+                "tr" => "Envanterde yeterli yer yok! En az 4x4 boş alan açın.",
+                "es" => "¡No hay suficiente espacio! Libera al menos 4x4 en tu inventario.",
+                "pt" => "Espaço insuficiente! Libere pelo menos 4x4 no inventário.",
+                _ => "Not enough inventory space! Free at least 4x4 slots before crafting.",
+            };
+            await player.InvokeViewPlugInAsync<IShowMessagePlugIn>(p => p.ShowMessageAsync(spaceMsg, MessageType.BlueNormal)).ConfigureAwait(false);
+            return (CraftingResult.Failed, null);
         }
 
         player.Logger.LogInformation("Crafting success chance: {successRate} %", successRate);
