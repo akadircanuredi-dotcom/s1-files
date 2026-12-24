@@ -860,11 +860,8 @@ public static class VeyloraJewelBankService
             return new JewelBankResult(false, 0, "unknown_jewel");
         }
 
-        if (!await HasAccessToPageAsync(player, jewel.Page).ConfigureAwait(false))
-        {
-            await SendMsgAsync(player, GetVipRequiredMessage(jewel.Page)).ConfigureAwait(false);
-            return new JewelBankResult(false, 0, "vip_required");
-        }
+        // Withdrawing already-stored items is always allowed even if VIP expired;
+        // depositing and auto-depositing Page 2/3 items still require VIP.
 
         var maxWithdraw = jewel.IsStackable ? MaxStackWithdrawPerCommand : MaxWithdrawPerCommand;
         if (count <= 0 || count > maxWithdraw)
