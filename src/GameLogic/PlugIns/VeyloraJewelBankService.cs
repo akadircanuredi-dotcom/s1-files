@@ -466,6 +466,11 @@ public static class VeyloraJewelBankService
             tokens.Add($"z={zenVal}");
         }
 
+        if (balances.TryGetValue(AutoDepositSettingKey, out var autoVal) && autoVal > 0)
+        {
+            tokens.Add("auto=1");
+        }
+
         foreach (var jewel in SupportedJewels)
         {
             if (balances.TryGetValue(jewel.Key, out var amount) && amount > 0 && !string.IsNullOrEmpty(jewel.SyncCode))
