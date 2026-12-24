@@ -305,7 +305,9 @@ public class MagicEffectsList : AsyncDisposable
     /// </summary>
     public async ValueTask ClearEffectsAfterDeathAsync()
     {
-        var effectsToRemove = this.GetActiveEffectsSnapshot().Where(effect => effect.Definition.StopByDeath).ToList();
+        var effectsToRemove = this.GetActiveEffectsSnapshot()
+            .Where(effect => effect.Definition.StopByDeath || effect.Definition.Number is 1 or 2 or 3 or 4 or 5 or 8 or 82 or 135 or 148)
+            .ToList();
         foreach (var effect in effectsToRemove)
         {
             await effect.DisposeAsync().ConfigureAwait(false);
