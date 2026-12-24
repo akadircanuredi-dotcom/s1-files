@@ -23,6 +23,23 @@ public class WarpAction
     /// <param name="warpInfo">The warp information.</param>
     public async ValueTask WarpToAsync(Player player, WarpInfo warpInfo)
     {
+        if (player.PlayerState.CurrentState != PlayerState.EnteredWorld
+            || player.OpenedNpc is not null
+            || player.TradingPartner is not null)
+        {
+            var lang = player.Culture.TwoLetterISOLanguageName.ToLowerInvariant();
+            var blockedMsg = lang switch
+            {
+                "ru" => "Закройте торг / сундук / NPC перед телепортацией!",
+                "tr" => "Işınlanmadan önce Trade / Depo / NPC penceresini kapatın!",
+                "es" => "¡Cierra el intercambio / baúl / NPC antes de teletransportarte!",
+                "pt" => "Feche a troca / baú / NPC antes de se teleportar!",
+                _ => "Please close Trade / Vault / NPC before warping.",
+            };
+            await player.ShowBlueMessageAsync(blockedMsg).ConfigureAwait(false);
+            return;
+        }
+
         if (!warpInfo.IsWarpable && player.SelectedCharacter?.CharacterStatus != CharacterStatus.GameMaster)
         {
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.WarpOnlyForGameMasters)).ConfigureAwait(false);
