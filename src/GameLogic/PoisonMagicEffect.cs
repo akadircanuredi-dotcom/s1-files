@@ -13,6 +13,11 @@ using MUnique.OpenMU.GameLogic.Attributes;
 /// </summary>
 public sealed class PoisonMagicEffect : MagicEffect
 {
+    private static readonly HashSet<short> BossAndGoldenMonsterNumbers =
+    [
+        18, 25, 43, 44, 49, 53, 54, 59, 77, 78, 79, 80, 81, 82, 83, 135,
+    ];
+
     private readonly Timer _damageTimer;
 
     /// <summary>
@@ -24,13 +29,23 @@ public sealed class PoisonMagicEffect : MagicEffect
     /// <param name="attacker">The attacker.</param>
     /// <param name="owner">The owner.</param>
     public PoisonMagicEffect(IElement powerUp, MagicEffectDefinition definition, TimeSpan duration, IAttacker attacker, IAttackable owner)
-        : base(powerUp, definition, duration)
+        : base(powerUp, definition, AdjustDuration(duration, owner))
     {
         this.Attacker = attacker;
         this.Owner = owner;
         this._damageTimer = new Timer(3000);
         this._damageTimer.Elapsed += this.OnDamageTimerElapsed;
         this._damageTimer.Start();
+    }
+
+    private static TimeSpan AdjustDuration(TimeSpan duration, IAttackable owner)
+    {
+        if (owner is NPC.Monster monster && BossAndGoldenMonsterNumbers.Contains(monster.Definition.Number))
+        {
+            return TimeSpan.FromTicks(duration.Ticks / 2);
+        }
+
+        return duration;
     }
 
     /// <summary>
