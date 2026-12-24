@@ -145,6 +145,7 @@ public sealed class VeyloraWeeklyGoldenBossPlugIn : IPeriodicTaskPlugIn
             {
                 "tr" => $"[HAFTALIK BOSS] {bossLabel}, {mapLabel} haritasinda ortaya cikti! (6 saat sure)",
                 "ru" => $"[ЕЖЕНЕДЕЛЬНЫЙ БОСС] {bossLabel} появился в {mapLabel}! (время: 6 часов)",
+                "pl" => $"[TYGODNIOWY BOSS] {bossLabel} pojawił się w {mapLabel}! (czas: 6 godzin)",
                 "es" => $"[JEFE SEMANAL] {bossLabel} ha aparecido en {mapLabel}! (6 horas)",
                 "pt" => $"[CHEFE SEMANAL] {bossLabel} apareceu em {mapLabel}! (6 horas)",
                 _ => $"[WEEKLY BOSS] {bossLabel} has spawned in {mapLabel}! (6 hours)",
@@ -173,6 +174,7 @@ public sealed class VeyloraWeeklyGoldenBossPlugIn : IPeriodicTaskPlugIn
                     {
                         "tr" => $"[HAFTALIK BOSS] {label} suresi doldugu icin kayboldu.",
                         "ru" => $"[ЕЖЕНЕДЕЛЬНЫЙ БОСС] {label} исчез (время вышло).",
+                        "pl" => $"[TYGODNIOWY BOSS] {label} zniknął (czas minął).",
                         "es" => $"[JEFE SEMANAL] {label} ha desaparecido.",
                         "pt" => $"[CHEFE SEMANAL] {label} desapareceu.",
                         _ => $"[WEEKLY BOSS] {label} has vanished.",

@@ -135,6 +135,7 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
             {
                 "tr" => $"[BOSS ODULU] +{rewardGp} Goblin Point (GP) kazandiniz!",
                 "ru" => $"[НАГРАДА ЗА БОССА] Вы получили +{rewardGp} Goblin Points (GP)!",
+                "pl" => $"[NAGRODA ZA BOSSA] Otrzymałeś +{rewardGp} Goblin Points (GP)!",
                 "es" => $"[RECOMPENSA JEFE] +{rewardGp} Goblin Points (GP) ganados!",
                 "pt" => $"[RECOMPENSA CHEFE] +{rewardGp} Goblin Points (GP) ganhos!",
                 _ => $"[BOSS REWARD] You earned +{rewardGp} Goblin Points (GP)!",
@@ -153,6 +154,7 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
                     {
                         "tr" => ("[SISTEM]", $"[BOSS] {cleanName}, {character.Name} tarafindan katledildi! ({mapName})"),
                         "ru" => ("[СИСТЕМА]", $"[БОСС] {cleanName} повержен игроком {character.Name}! ({mapName})"),
+                        "pl" => ("[SYSTEM]", $"[BOSS] {cleanName} został pokonany przez {character.Name}! ({mapName})"),
                         "es" => ("[SISTEMA]", $"[JEFE] {cleanName} ha sido derrotado por {character.Name}! ({mapName})"),
                         "pt" => ("[SISTEMA]", $"[CHEFE] {cleanName} foi derrotado por {character.Name}! ({mapName})"),
                         _ => ("[SYSTEM]", $"[BOSS] {cleanName} has been slain by {character.Name}! ({mapName})"),
@@ -181,6 +183,7 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
                 {
                     "tr" => ("[ISTILA]", $"[ISTILA] {invName} basladi! (Harita: {mapNames})"),
                     "ru" => ("[ВТОРЖЕНИЕ]", $"[ВТОРЖЕНИЕ] {invName} началось! (Карта: {mapNames})"),
+                    "pl" => ("[INWAZJA]", $"[INWAZJA] {invName} rozpoczęła się! (Mapa: {mapNames})"),
                     "es" => ("[INVASION]", $"[INVASION] {invName} ha comenzado! (Mapa: {mapNames})"),
                     "pt" => ("[INVASAO]", $"[INVASAO] {invName} comecou! (Mapa: {mapNames})"),
                     _ => ("[INVASION]", $"[INVASION] {invName} has started! (Map: {mapNames})"),
@@ -204,6 +207,7 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
                 {
                     "tr" => ("[ISTILA]", $"[ISTILA] {invName} sona erdi!"),
                     "ru" => ("[ВТОРЖЕНИЕ]", $"[ВТОРЖЕНИЕ] {invName} завершилось!"),
+                    "pl" => ("[INWAZJA]", $"[INWAZJA] {invName} zakończyła się!"),
                     "es" => ("[INVASION]", $"[INVASION] {invName} ha terminado!"),
                     "pt" => ("[INVASAO]", $"[INVASAO] {invName} terminou!"),
                     _ => ("[INVASION]", $"[INVASION] {invName} has ended!"),
@@ -221,6 +225,7 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
             {
                 "tr" => "Altin Ejderha (Golden Invasion)",
                 "ru" => "Золотое вторжение (Golden Invasion)",
+                "pl" => "Złota Inwazja (Golden Invasion)",
                 "es" => "Invasion Dorada (Golden Invasion)",
                 "pt" => "Invasao Dourada (Golden Invasion)",
                 _ => "Golden Invasion",
@@ -233,6 +238,7 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
             {
                 "tr" => "Kirmizi Ejderha (Red Dragon Attack)",
                 "ru" => "Атака Красного Дракона (Red Dragon)",
+                "pl" => "Atak Czerwonego Smoka (Red Dragon)",
                 "es" => "Ataque del Dragon Rojo (Red Dragon)",
                 "pt" => "Ataque do Dragao Vermelho (Red Dragon)",
                 _ => "Red Dragon Attack",
@@ -245,6 +251,7 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
             {
                 "tr" => "Beyaz Buyucu (White Wizard Attack)",
                 "ru" => "Атака Белого Волшебника (White Wizard)",
+                "pl" => "Atak Białego Czarodzieja (White Wizard)",
                 "es" => "Ataque del Mago Blanco (White Wizard)",
                 "pt" => "Ataque do Mago Branco (White Wizard)",
                 _ => "White Wizard Attack",

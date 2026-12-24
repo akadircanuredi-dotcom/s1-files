@@ -333,7 +333,17 @@ public static class VeyloraPunishmentService
             switch (action)
             {
                 case PunishmentAction.Warn:
-                    await player.ShowBlueMessageAsync("[VeyloraGuard] Supheli aktivite kaydedildi / Suspicious activity logged.").ConfigureAwait(false);
+                    var warnLang = player.Culture.TwoLetterISOLanguageName.ToLowerInvariant();
+                    var warnMsg = warnLang switch
+                    {
+                        "tr" => "[VeyloraGuard] Şüpheli aktivite kaydedildi.",
+                        "ru" => "[VeyloraGuard] Зафиксирована подозрительная активность.",
+                        "pl" => "[VeyloraGuard] Wykryto podejrzaną aktywność.",
+                        "es" => "[VeyloraGuard] Actividad sospechosa registrada.",
+                        "pt" => "[VeyloraGuard] Atividade suspeita registrada.",
+                        _ => "[VeyloraGuard] Suspicious activity logged.",
+                    };
+                    await player.ShowBlueMessageAsync(warnMsg).ConfigureAwait(false);
                     break;
                 case PunishmentAction.Kick:
                     await player.DisconnectAsync().ConfigureAwait(false);
