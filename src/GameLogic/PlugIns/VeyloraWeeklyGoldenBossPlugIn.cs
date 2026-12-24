@@ -31,7 +31,7 @@ public sealed class VeyloraWeeklyGoldenBossPlugIn : IPeriodicTaskPlugIn
     private const short GoldenLizardKingNumber = 80;
     private const short GoldenTantallosNumber = 82;
     private static readonly TimeSpan CheckInterval = TimeSpan.FromMinutes(1);
-    private static readonly TimeSpan BossLifetime = TimeSpan.FromHours(6);
+    private static readonly TimeSpan BossLifetime = TimeSpan.FromDays(7) - TimeSpan.FromMinutes(5);
 
     private readonly PerServerSchedule _schedule = new();
     private readonly ConcurrentDictionary<string, DateOnly> _lastSpawnDate = new();
