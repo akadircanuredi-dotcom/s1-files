@@ -473,6 +473,22 @@ public static class VeyloraBossDropService
 
                 break;
 
+            case 80: // Golden Lizard King (Weekly) — Box of Kundun +4
+                if (CreateItem(config, new(14, 11, 11)) is { } box4)
+                {
+                    list.Add(box4);
+                }
+
+                break;
+
+            case 82: // Golden Tantallos (Weekly) — Box of Kundun +5
+                if (CreateItem(config, new(14, 11, 12)) is { } box5)
+                {
+                    list.Add(box5);
+                }
+
+                break;
+
             default:
                 return false;
         }

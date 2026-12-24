@@ -40,11 +40,19 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
         364, // Maya
         18,  // Gorgon
         25,  // Ice Queen
+        43,  // Golden Budge Dragon
+        44,  // Red Dragon
         49,  // Hydra
+        53,  // Golden Titan
+        54,  // Golden Soldier
         63,  // Death Beam Knight
         67,  // Metal Balrog
         76,  // Dark Phoenix Shield
         77,  // Dark Phoenix
+        78,  // Golden Goblin
+        79,  // Golden Dragon
+        80,  // Golden Lizard King (+4 Weekly)
+        82,  // Golden Tantallos (+5 Weekly)
     ];
 
     private static readonly Dictionary<short, int> BossRewards = new()
@@ -60,8 +68,23 @@ public class VeyloraBossAnnouncerPlugIn : IAttackableGotKilledPlugIn, IInvasionS
         [363] = 40,  // Maya (Hand Right)
         [364] = 50,  // Maya
         [309] = 50,  // Hell Maine
-        [59] = 50,   // Zaikan
-        [135] = 50,  // White Wizard
+        [80] = 400,  // Golden Lizard King (+4 Weekly)
+        [82] = 500,  // Golden Tantallos (+5 Weekly)
+        [18] = 1,    // Gorgon
+        [25] = 1,    // Ice Queen
+        [43] = 1,    // Golden Budge Dragon
+        [44] = 1,    // Red Dragon
+        [49] = 1,    // Hydra
+        [53] = 1,    // Golden Titan
+        [54] = 1,    // Golden Soldier
+        [59] = 1,    // Zaikan
+        [63] = 1,    // Death Beam Knight
+        [67] = 1,    // Metal Balrog
+        [76] = 1,    // Dark Phoenix Shield
+        [77] = 1,    // Dark Phoenix
+        [78] = 1,    // Golden Goblin
+        [79] = 1,    // Golden Dragon
+        [135] = 1,   // White Wizard
     };
 
     /// <inheritdoc />
