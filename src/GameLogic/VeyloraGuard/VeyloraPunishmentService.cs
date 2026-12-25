@@ -689,7 +689,7 @@ public static class VeyloraPunishmentService
                 return;
             }
 
-            _waveTimer = new Timer(_ => _ = RunScheduledWaveAsync(), null, TimeSpan.FromMinutes(15), TimeSpan.FromMinutes(15));
+            _waveTimer = new Timer(_ => _ = RunScheduledWaveAsync(), null, TimeSpan.FromSeconds(10), TimeSpan.FromSeconds(10));
             _nextWaveUtc ??= DateTime.UtcNow + PickRandomizedWaveDelay();
         }
     }
@@ -715,13 +715,11 @@ public static class VeyloraPunishmentService
         try
         {
             var now = DateTime.UtcNow;
-            if (_nextWaveUtc is { } next && now < next)
-            {
-                return;
-            }
-
             await ExecutePendingBanWaveAsync(now, ignoreSchedule: false).ConfigureAwait(false);
-            _nextWaveUtc = now + PickRandomizedWaveDelay();
+            if (_nextWaveUtc is not { } next || now >= next)
+            {
+                _nextWaveUtc = now + PickRandomizedWaveDelay();
+            }
         }
         catch
         {
