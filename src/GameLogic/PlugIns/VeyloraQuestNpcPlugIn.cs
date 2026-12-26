@@ -337,6 +337,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
     {
         var killerPlayer = killer switch
         {
+            Bodyguard.IVeyloraBodyguard bodyguard => bodyguard.Owner,
             Player p => p,
             AttackerSurrogate surrogate when surrogate.Owner is Player owner => owner,
             _ => null,

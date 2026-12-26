@@ -302,6 +302,11 @@ public abstract class AttackableNpcBase : NonPlayerCharacter, IAttackable
     /// <returns>The target player of a hit notification.</returns>
     protected virtual Player? GetHitNotificationTarget(IAttacker attacker)
     {
+        if (attacker is PlugIns.Bodyguard.IVeyloraBodyguard bodyguard)
+        {
+            return bodyguard.Owner;
+        }
+
         return attacker as Player ?? (attacker as IPlayerSurrogate)?.Owner;
     }
 
