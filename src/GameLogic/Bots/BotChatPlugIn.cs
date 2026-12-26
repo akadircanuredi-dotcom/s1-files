@@ -451,34 +451,6 @@ public class BotChatPlugIn
             this.GetThrottle(sender.GameContext).RecordHumanChat(senderMap, sender.Position, DateTime.UtcNow, busyConfiguration.BusyChatWindow);
         }
 
-        if (this.Configuration is { } aiWhisperConfig
-            && IsBot(receiver)
-            && sender is not OfflinePlayer
-            && this.GetThrottle(receiver.GameContext).TryReserveWhisperReply(receiver, DateTime.UtcNow, aiWhisperConfig.WhisperReplyCooldown))
-        {
-            var botName = receiver.SelectedCharacter?.Name ?? "Player";
-            var aiSenderName = sender.SelectedCharacter?.Name ?? string.Empty;
-            var mapName = receiver.CurrentMap?.Definition.Name.ValueInNeutralLanguage ?? "Lorencia";
-            var delay = TimeSpan.FromMilliseconds(Rand.NextInt(2000, 5000));
-            RunLater(
-                receiver.GameContext,
-                delay,
-                async () =>
-                {
-                    if (!IsAvailable(receiver) || sender.PlayerState.CurrentState != PlayerState.EnteredWorld)
-                    {
-                        return;
-                    }
-
-                    var aiReply = await BotAiChatClient.TryGetReplyAsync("whisper", botName, aiSenderName, mapName, message).ConfigureAwait(false);
-                    if (!string.IsNullOrWhiteSpace(aiReply))
-                    {
-                        await BotChatSpeaker.WhisperAsync(receiver, sender, new LocalizedString(aiReply), CreateBotValues(receiver)).ConfigureAwait(false);
-                    }
-                });
-            return;
-        }
-
         if (this.Configuration is not { WhisperReplyChancePercent: > 0 } configuration
             || messageType is not (ChatMessageType.Normal or ChatMessageType.Party)
             || sender is OfflinePlayer
