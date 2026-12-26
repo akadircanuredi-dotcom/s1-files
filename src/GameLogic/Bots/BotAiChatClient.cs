@@ -7,6 +7,7 @@ namespace MUnique.OpenMU.GameLogic.Bots;
 using System.Net.Http;
 using System.Text;
 using System.Text.Json;
+using System.Threading;
 
 /// <summary>
 /// Calls the local VeyloraMU Cloudflare AI bot chat service (<c>http://127.0.0.1:18890/reply</c>)

@@ -282,7 +282,7 @@ public class BotChatPlugIn
             && this.GetThrottle(receiver.GameContext).TryReserveWhisperReply(receiver, DateTime.UtcNow, aiWhisperConfig.WhisperReplyCooldown))
         {
             var botName = receiver.SelectedCharacter?.Name ?? "Player";
-            var senderName = sender.SelectedCharacter?.Name ?? string.Empty;
+            var aiSenderName = sender.SelectedCharacter?.Name ?? string.Empty;
             var mapName = receiver.CurrentMap?.Definition.Name.ValueInNeutralLanguage ?? "Lorencia";
             var delay = TimeSpan.FromMilliseconds(Rand.NextInt(2000, 5000));
             RunLater(
@@ -295,7 +295,7 @@ public class BotChatPlugIn
                         return;
                     }
 
-                    var aiReply = await BotAiChatClient.TryGetReplyAsync("whisper", botName, senderName, mapName, message).ConfigureAwait(false);
+                    var aiReply = await BotAiChatClient.TryGetReplyAsync("whisper", botName, aiSenderName, mapName, message).ConfigureAwait(false);
                     if (!string.IsNullOrWhiteSpace(aiReply))
                     {
                         await BotChatSpeaker.WhisperAsync(receiver, sender, new LocalizedString(aiReply), CreateBotValues(receiver)).ConfigureAwait(false);
@@ -457,7 +457,7 @@ public class BotChatPlugIn
             && this.GetThrottle(receiver.GameContext).TryReserveWhisperReply(receiver, DateTime.UtcNow, aiWhisperConfig.WhisperReplyCooldown))
         {
             var botName = receiver.SelectedCharacter?.Name ?? "Player";
-            var senderName = sender.SelectedCharacter?.Name ?? string.Empty;
+            var aiSenderName = sender.SelectedCharacter?.Name ?? string.Empty;
             var mapName = receiver.CurrentMap?.Definition.Name.ValueInNeutralLanguage ?? "Lorencia";
             var delay = TimeSpan.FromMilliseconds(Rand.NextInt(2000, 5000));
             RunLater(
@@ -470,7 +470,7 @@ public class BotChatPlugIn
                         return;
                     }
 
-                    var aiReply = await BotAiChatClient.TryGetReplyAsync("whisper", botName, senderName, mapName, message).ConfigureAwait(false);
+                    var aiReply = await BotAiChatClient.TryGetReplyAsync("whisper", botName, aiSenderName, mapName, message).ConfigureAwait(false);
                     if (!string.IsNullOrWhiteSpace(aiReply))
                     {
                         await BotChatSpeaker.WhisperAsync(receiver, sender, new LocalizedString(aiReply), CreateBotValues(receiver)).ConfigureAwait(false);
@@ -515,17 +515,17 @@ public class BotChatPlugIn
 
         if (messageType == ChatMessageType.Normal
             && sender is not OfflinePlayer
-            && sender.CurrentMap is { } senderMap
+            && sender.CurrentMap is { } aiMap
             && sender.SelectedCharacter?.Name is { } localSenderName)
         {
-            var nearbyBot = senderMap.GetObjectsInRange(sender.Position, 8)
+            var nearbyBot = aiMap.GetAttackablesInRange(sender.Position, 8)
                 .OfType<OfflinePlayer>()
                 .FirstOrDefault(b => IsBot(b) && IsAvailable(b));
             if (nearbyBot is not null
                 && this.GetThrottle(nearbyBot.GameContext).TryReserveWhisperReply(nearbyBot, DateTime.UtcNow, configuration.WhisperReplyCooldown))
             {
                 var botName = nearbyBot.SelectedCharacter?.Name ?? "Player";
-                var mapName = senderMap.Definition.Name.ValueInNeutralLanguage ?? "Lorencia";
+                var mapName = aiMap.Definition.Name.ValueInNeutralLanguage ?? "Lorencia";
                 var delay = TimeSpan.FromMilliseconds(Rand.NextInt(2000, 5000));
                 RunLater(
                     nearbyBot.GameContext,
