@@ -83,7 +83,7 @@ public static class VeyloraBodyguardGearService
             ? GetBaseStat(characterClass, Stats.BaseLeadership, 15)
             : 0;
 
-        var totalBudget = (int)((clampedLevel - 1) * (spec.SevenPointsPerLevel ? 7 : 5) * 1.40);
+        var totalBudget = (clampedLevel - 1) * (spec.SevenPointsPerLevel ? 7 : 5);
 
         // Reserve points needed beyond base stats so gear & skills always meet requirements.
         var reqStr = Math.Max(0, minStr - baseStr);
@@ -143,14 +143,14 @@ public static class VeyloraBodyguardGearService
     }
 
     /// <summary>
-    /// Computes the normal item upgrade level (<c>+2</c> to <c>+7</c>) for a given character level.
+    /// Computes the normal item upgrade level (<c>+1</c> to <c>+4</c>) for a given character level.
     /// </summary>
     public static byte GetTargetItemLevel(int level) => Math.Clamp(level, 1, 400) switch
     {
-        < 60 => 2,
-        < 160 => 4,
-        < 280 => 6,
-        _ => 7,
+        < 80 => 1,
+        < 180 => 2,
+        < 300 => 3,
+        _ => 4,
     };
 
     /// <summary>
