@@ -30,6 +30,11 @@ public class LuckyCoinReward
     /// </summary>
     public byte ItemLevel { get; set; }
 
+    /// <summary>
+    /// Gets or sets the optional expiration duration in hours (0 = permanent).
+    /// </summary>
+    public int DurationHours { get; set; }
+
     /// <inheritdoc />
     public override string ToString()
     {
