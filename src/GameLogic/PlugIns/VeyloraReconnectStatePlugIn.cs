@@ -66,7 +66,7 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
                 continue;
             }
 
-            if (effect.Definition.Number <= 0)
+            if (effect.Definition.Number <= 0 || effect.Definition.Number == 18)
             {
                 continue;
             }
@@ -80,7 +80,8 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
                 p.Target == Stats.IsIced
                 || p.Target == Stats.IsFrozen
                 || p.Target == Stats.IsPoisoned
-                || p.Target == Stats.IsStunned);
+                || p.Target == Stats.IsStunned
+                || p.Target == Stats.IsInvisible);
             if (isDebuff)
             {
                 continue;
@@ -136,6 +137,11 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
             var elapsed = DateTime.UtcNow - state.SavedAtUtc;
             foreach (var saved in state.Effects)
             {
+                if (saved.Definition.Number == 18 || saved.PowerUps.Any(p => p.Target == Stats.IsInvisible))
+                {
+                    continue;
+                }
+
                 var remaining = saved.TimeLeft - elapsed;
                 if (remaining <= MinRemainingDuration)
                 {
@@ -181,6 +187,11 @@ public sealed class VeyloraReconnectStatePlugIn : IPlayerStateChangedPlugIn
                         restoreMuHelper = true;
                     }
 
+                    continue;
+                }
+
+                if (effectNumber == 18)
+                {
                     continue;
                 }
 
