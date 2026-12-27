@@ -7,7 +7,9 @@ namespace MUnique.OpenMU.Startup;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
+using MUnique.OpenMU.GameLogic.Offline;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns.Bodyguard;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
 using MUnique.OpenMU.Persistence.EntityFramework;
 using Npgsql;
@@ -34,6 +36,9 @@ internal static class VeyloraWarehouseWiring
         _connectionString = connStr;
         VeyloraWarehouseChatCommandPlugIn.SwitchVaultStorageAsync = SwitchVaultStorageAsync;
         VeyloraQuestNpcPlugIn.GrantVipDaysAsync = GrantVipDaysAsync;
+        VeyloraVipBonusPlugIn.VipTierProvider = GetActiveVipTierAsync;
+        OfflinePlayerManager.VipTierProvider = GetActiveVipTierAsync;
+        VeyloraBodyguardManager.VipTierProvider = GetActiveVipTierAsync;
 
         try
         {
@@ -211,5 +216,30 @@ internal static class VeyloraWarehouseWiring
         cmd.Parameters.AddWithValue("tier", normalizedTier);
         cmd.Parameters.AddWithValue("days", days);
         await cmd.ExecuteNonQueryAsync(cancellationToken).ConfigureAwait(false);
+    }
+
+    private static async Task<string?> GetActiveVipTierAsync(
+        Guid accountId,
+        CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(_connectionString))
+        {
+            return null;
+        }
+
+        await using var conn = new NpgsqlConnection(_connectionString);
+        await conn.OpenAsync(cancellationToken).ConfigureAwait(false);
+        await using var cmd = new NpgsqlCommand(
+            """
+            SELECT "VipType"
+            FROM data."AccountVip"
+            WHERE "AccountId" = @aid AND "ExpireDate" > CURRENT_TIMESTAMP
+            LIMIT 1;
+            """,
+            conn);
+        cmd.Parameters.AddWithValue("aid", accountId);
+        var result = await cmd.ExecuteScalarAsync(cancellationToken).ConfigureAwait(false);
+        var tier = result as string;
+        return string.IsNullOrWhiteSpace(tier) ? null : tier.Trim();
     }
 }
