@@ -90,8 +90,9 @@ public class DeActivateMagicEffectPlugIn : IActivateMagicEffectPlugIn, IDeactiva
     /// <param name="connection">The connection of the player who has the effect.</param>
     /// <param name="effect">The effect.</param>
     /// <param name="duration">The duration which is sent.</param>
+    /// <param name="isActive">If set to <c>true</c>, the effect is added; otherwise removed.</param>
     /// <returns><c>true</c>, if a packet was sent.</returns>
-    internal static async ValueTask<bool> SendEffectItemConsumptionAsync(IConnection connection, MagicEffect effect, TimeSpan duration)
+    internal static async ValueTask<bool> SendEffectItemConsumptionAsync(IConnection connection, MagicEffect effect, TimeSpan duration, bool isActive = true)
     {
         bool effectWasSent = false;
         foreach (var powerUpDefinition in effect.Definition.PowerUpDefinitions)
@@ -100,8 +101,8 @@ public class DeActivateMagicEffectPlugIn : IActivateMagicEffectPlugIn, IDeactiva
                 && EffectTypeMapping.TryGetValue(targetAttribute, out var effectType))
             {
                 var origin = EffectItemConsumption.EffectOrigin.HalloweenAndCherryBlossomEvent; // Basically, all normal consumable items which add effects
-                var action = EffectItemConsumption.EffectAction.Add;
-                await connection.SendEffectItemConsumptionAsync(origin, effectType, action, (uint)duration.TotalSeconds, (byte)effect.Definition.Number).ConfigureAwait(false);
+                var action = isActive ? EffectItemConsumption.EffectAction.Add : EffectItemConsumption.EffectAction.Remove;
+                await connection.SendEffectItemConsumptionAsync(origin, effectType, action, isActive ? (uint)duration.TotalSeconds : 0, (byte)effect.Definition.Number).ConfigureAwait(false);
                 effectWasSent = true;
             }
         }
@@ -116,11 +117,13 @@ public class DeActivateMagicEffectPlugIn : IActivateMagicEffectPlugIn, IDeactiva
             return;
         }
 
-        if (isActive
-            && affectedObject == this._player
-            && await SendEffectItemConsumptionAsync(connection, effect, duration).ConfigureAwait(false))
+        if (affectedObject == this._player)
         {
-            return;
+            var sent = await SendEffectItemConsumptionAsync(connection, effect, isActive ? duration : TimeSpan.Zero, isActive).ConfigureAwait(false);
+            if (isActive && sent)
+            {
+                return;
+            }
         }
 
         await SendShortMagicEffectStatusAsync(connection, this._player, effect, affectedObject, isActive).ConfigureAwait(false);

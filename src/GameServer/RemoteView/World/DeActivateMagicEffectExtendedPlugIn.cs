@@ -71,6 +71,11 @@ public class DeActivateMagicEffectExtendedPlugIn : IActivateMagicEffectPlugIn, I
     {
         if (DeActivateMagicEffectPlugIn.TryGetConnection(this._player, effect, out var connection))
         {
+            if (affectedObject == this._player)
+            {
+                await DeActivateMagicEffectPlugIn.SendEffectItemConsumptionAsync(connection, effect, TimeSpan.Zero, false).ConfigureAwait(false);
+            }
+
             await DeActivateMagicEffectPlugIn.SendShortMagicEffectStatusAsync(connection, this._player, effect, affectedObject, false).ConfigureAwait(false);
         }
     }
