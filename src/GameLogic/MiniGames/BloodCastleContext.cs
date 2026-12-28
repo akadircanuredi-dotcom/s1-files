@@ -6,6 +6,9 @@ namespace MUnique.OpenMU.GameLogic.MiniGames;
 
 using System.Collections.Concurrent;
 using System.Threading;
+// [VEYLORA-CUSTOM START: Stats.Level for Blood Castle kill scoring]
+using MUnique.OpenMU.GameLogic.Attributes;
+// [VEYLORA-CUSTOM END]
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Character;
@@ -207,6 +210,19 @@ public sealed class BloodCastleContext : MiniGameContext
     }
 
     /// <inheritdoc />
+    // [VEYLORA-CUSTOM START: Award live monster kill score during Blood Castle]
+    protected override void OnMonsterDied(object? sender, DeathInformation e)
+    {
+        base.OnMonsterDied(sender, e);
+
+        if (this._gameStates.TryGetValue(e.KillerName, out var state))
+        {
+            var monsterLevel = sender is AttackableNpcBase npc ? (int)npc.Attributes[Stats.Level] : 0;
+            state.AddScore(Math.Max(this.Definition.GameLevel, monsterLevel / 2));
+        }
+    }
+
+    // [VEYLORA-CUSTOM END]
     protected override async ValueTask GameEndedAsync(ICollection<Player> finishers)
     {
         await this.UpdateStateForAllAsync(BloodCastleStatus.Ended).ConfigureAwait(false);
@@ -226,11 +242,23 @@ public sealed class BloodCastleContext : MiniGameContext
             var (bonusScore, givenMoney) = await this.GiveRewardsAndGetBonusScoreAsync(state.Player, rank, sortedFinishers.Count).ConfigureAwait(false);
             state.AddScore(bonusScore);
 
+            // [VEYLORA-CUSTOM START: Sum flat Experience and ExperiencePerRemainingSeconds for accurate score table display]
+            var remainingSeconds = Math.Max(0, (int)this._remainingTime.TotalSeconds);
+            var displayedBonusExp = this.Definition.Rewards
+                .Where(r => r.IsApplicableToRank(rank, sortedFinishers.Count))
+                .Sum(r => r.RewardType switch
+                {
+                    MiniGameRewardType.Experience => r.RewardAmount,
+                    MiniGameRewardType.ExperiencePerRemainingSeconds => r.RewardAmount * remainingSeconds,
+                    _ => 0,
+                });
+
             scoreList.Add((
                 state.Player.Name,
                 state.Score,
-                this.Definition.Rewards.FirstOrDefault(r => r.RewardType == MiniGameRewardType.Experience && r.IsApplicableToRank(rank, sortedFinishers.Count))?.RewardAmount ?? 0,
+                displayedBonusExp,
                 givenMoney));
+            // [VEYLORA-CUSTOM END]
 
             await this.TryRemoveQuestItemFromPlayerAsync(state.Player).ConfigureAwait(false);
         }

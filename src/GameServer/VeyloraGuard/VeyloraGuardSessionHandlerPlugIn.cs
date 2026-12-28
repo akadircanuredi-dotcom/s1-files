@@ -9,6 +9,9 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlugIns;
+// [VEYLORA-CUSTOM START: In-game Ranking 0xFA 0x10 handler]
+using MUnique.OpenMU.GameServer.VeyloraRanking;
+// [VEYLORA-CUSTOM END]
 using MUnique.OpenMU.Network;
 using MUnique.OpenMU.PlugIns;
 
@@ -44,6 +47,15 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
         }
 
         var subCode = packet.Span[3];
+
+        // [VEYLORA-CUSTOM START: Dispatch 0xFA 0x10 in-game ranking requests]
+        if (subCode == VeyloraRankingService.RequestSubCode)
+        {
+            await VeyloraRankingPacketHandler.HandleRequestAsync(player, packet).ConfigureAwait(false);
+            return;
+        }
+
+        // [VEYLORA-CUSTOM END]
         if (subCode == VeyloraGuardCrypto.SessionSignalsSubCode)
         {
             await this.HandleSessionSignalsAsync(player, packet).ConfigureAwait(false);

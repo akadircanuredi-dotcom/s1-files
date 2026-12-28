@@ -6,6 +6,10 @@ namespace MUnique.OpenMU.GameLogic.MiniGames;
 
 using System.Collections.Concurrent;
 using System.Threading;
+// [VEYLORA-CUSTOM START: Monster level scaling for Devil Square scoring]
+using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.NPC;
+// [VEYLORA-CUSTOM END]
 using Nito.Disposables.Internals;
 
 /// <summary>
@@ -36,7 +40,10 @@ public sealed class DevilSquareContext : MiniGameContext
 
         if (this._gameStates.TryGetValue(e.KillerName, out var state))
         {
-            state.AddScore(this.Definition.GameLevel);
+            // [VEYLORA-CUSTOM START: Scale Devil Square score by killed monster level (bosses yield higher score)]
+            var monsterLevel = sender is AttackableNpcBase npc ? (int)npc.Attributes[Stats.Level] : 0;
+            state.AddScore(Math.Max(this.Definition.GameLevel, monsterLevel / 2));
+            // [VEYLORA-CUSTOM END]
 
             // todo add money? -> in the original servers, in DS drops no money!
         }

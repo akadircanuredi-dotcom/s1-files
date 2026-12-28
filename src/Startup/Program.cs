@@ -180,6 +180,7 @@ internal sealed class Program : IDisposable
         VeyloraBuffWiring.Configure();
         VeyloraGuardWiring.Configure();
         VeyloraQuestWiring.Configure();
+        VeyloraRankingWiring.Configure();
         // [VEYLORA-CUSTOM END]
         this._serverHost = await this.CreateHostAsync(args).ConfigureAwait(false);
 
