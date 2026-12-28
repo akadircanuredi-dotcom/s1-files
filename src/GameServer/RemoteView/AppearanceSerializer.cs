@@ -19,7 +19,9 @@ using MUnique.OpenMU.PlugIns;
 [PlugIn]
 [Display(Name = nameof(PlugInResources.AppearanceSerializer_Name), Description = nameof(PlugInResources.AppearanceSerializer_Description), ResourceType = typeof(PlugInResources))]
 [MinimumClient(5, 0, ClientLanguage.Invariant)]
-public class AppearanceSerializer : IAppearanceSerializer
+// [VEYLORA-CUSTOM START: Make partial for AppearanceSerializer.Veylora.cs]
+public partial class AppearanceSerializer : IAppearanceSerializer
+// [VEYLORA-CUSTOM END]
 {
     /// <summary>
     /// A cache which holds the results of the serializer.
@@ -249,6 +251,13 @@ public class AppearanceSerializer : IAppearanceSerializer
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Encode custom wings (12-262..267, 12-414..422) into preview[17] bits 1..4]
+        if (this.TryAddVeyloraCustomWing(preview, wing))
+        {
+            return;
+        }
+        // [VEYLORA-CUSTOM END]
+
         switch ((WingIndex)wing.Definition.Number)
         {
             case WingIndex.WingsOfElf:
@@ -351,6 +360,13 @@ public class AppearanceSerializer : IAppearanceSerializer
             preview[5] |= 0b0000_0011;
             return;
         }
+
+        // [VEYLORA-CUSTOM START: Encode custom mounts (13-200, 13-201) into preview[16] bits 2..4]
+        if (this.TryAddVeyloraCustomMount(preview, pet))
+        {
+            return;
+        }
+        // [VEYLORA-CUSTOM END]
 
         switch ((PetIndex)pet.Definition.Number)
         {
