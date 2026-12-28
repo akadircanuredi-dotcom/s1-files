@@ -241,8 +241,11 @@ public class AreaSkillAttackAction
             filter = AreaSkillTargetSelector.GetLaneFilter(areaSkillSettings);
             projectileCount = areaSkillSettings.ProjectileCount + extraProjectiles;
             attackRounds = 1; // One attack round per projectile
-            maxAttacks = projectileCount;
-            minAttacks = projectileCount;
+            if (areaSkillSettings.MaximumNumberOfHitsPerAttack > 0)
+            {
+                maxAttacks = projectileCount;
+                minAttacks = projectileCount;
+            }
 
             extraTarget = orderedTargets.FirstOrDefault(t => t.Id == extraTargetId);
             if (extraTarget is not null)
@@ -303,7 +306,7 @@ public class AreaSkillAttackAction
 
                     await scheduler.DeliverHitAsync(target, attackDelay, projectileIndex).ConfigureAwait(false);
 
-                    if (filter != null)
+                    if (filter != null && areaSkillSettings.MaximumNumberOfHitsPerAttack > 0)
                     {
                         break;  // This projectile has hit, so we move on to the next projectile
                     }

@@ -148,13 +148,13 @@ public static class VeyloraValidationService
 
             if (i == 0 && !map.Terrain.WalkMap[step.To.X, step.To.Y])
             {
+                // Log-only so 1-tile client/server terrain differences don't freeze movement.
                 await ReportDebouncedAsync(
                     player,
                     "MOVE_HACK",
                     "blocked_first",
                     $"First walk step enters blocked tile {step.To} (attr=0x{map.Terrain.AttributeMap[step.To.X, step.To.Y]:X2}).",
                     nowUtc).ConfigureAwait(false);
-                return false;
             }
 
             totalDistance += dist;
