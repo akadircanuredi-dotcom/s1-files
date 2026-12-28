@@ -44,6 +44,7 @@ public static class GameMasterActions
         }
 
         await player.ForEachWorldObserverAsync<IShowEffectPlugIn>(p => p.ShowEffectAsync(player, IShowEffectPlugIn.EffectType.LevelUp), true).ConfigureAwait(false);
+        // [VEYLORA-CUSTOM: GM audit log for set level]
         MUnique.OpenMU.GameLogic.PlugIns.VeyloraGuardService.LogGmAuditEvent(null, "GM_SET_LEVEL", $"target={player.SelectedCharacter.Name} acc={player.Account?.LoginName ?? "-"} level={level} master={master}");
         return GameServerAdminResult.Success;
     }
@@ -68,6 +69,7 @@ public static class GameMasterActions
             return new(false, "The destination is blocked or not hosted by this game server.");
         }
 
+        // [VEYLORA-CUSTOM: Authorize GM teleport for VeyloraGuard]
         MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(10));
         if (map == current)
         {
@@ -78,6 +80,7 @@ public static class GameMasterActions
             await player.WarpToAsync(new ExitGate { Map = map.Definition, X1 = x, X2 = x, Y1 = y, Y2 = y }).ConfigureAwait(false);
         }
 
+        // [VEYLORA-CUSTOM: GM audit log for teleport]
         MUnique.OpenMU.GameLogic.PlugIns.VeyloraGuardService.LogGmAuditEvent(null, "GM_TELEPORT", $"target={player.SelectedCharacter?.Name ?? "-"} map={mapNumber} x={x} y={y}");
 
         return player.SelectedCharacter?.CurrentMap == map.Definition && player.Position == new Point(x, y)
@@ -117,10 +120,12 @@ public static class GameMasterActions
         }
 
         await player.InvokeViewPlugInAsync<IItemAppearPlugIn>(p => p.ItemAppearAsync(item)).ConfigureAwait(false);
+        // [VEYLORA-CUSTOM START: GM audit log for give item]
         MUnique.OpenMU.GameLogic.PlugIns.VeyloraGuardService.LogGmAuditEvent(
             null,
             "GM_GIVE_ITEM",
             $"target={player.SelectedCharacter?.Name ?? "-"} acc={player.Account?.LoginName ?? "-"} group={specification.Group} num={specification.Number} lvl={specification.Level} exc={specification.ExcellentOptions} anc={specification.AncientSet}");
+        // [VEYLORA-CUSTOM END]
         return GameServerAdminResult.Success;
     }
 

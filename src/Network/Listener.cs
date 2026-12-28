@@ -14,7 +14,7 @@ using Pipelines.Sockets.Unofficial;
 /// <summary>
 /// A tcp listener which automatically creates instances of <see cref="Connection"/>s for accepted clients.
 /// </summary>
-public class Listener
+public partial class Listener
 {
     private readonly ILogger _logger;
     private readonly int _port;
@@ -54,11 +54,6 @@ public class Listener
     /// Gets a value indicating whether this listener is bound to a specific local port.
     /// </summary>
     public bool IsBound => this._clientListener?.Server.IsBound ?? false;
-
-    /// <summary>
-    /// Gets or sets a value indicating whether Veylora X25519 + AES-256-GCM transport encryption is enabled on accepted sockets.
-    /// </summary>
-    public bool EnableVeyloraPacketCrypto { get; set; }
 
     /// <summary>
     /// Starts the tcp listener and begins to accept connections.
@@ -102,26 +97,8 @@ public class Listener
     private IConnection CreateConnection(Socket clientSocket)
     {
         var socketConnection = SocketConnection.Create(clientSocket);
-        PipeReader input = socketConnection.Input;
-        PipeWriter output = socketConnection.Output;
-        VeyloraPacketCryptoSession? cryptoSession = null;
-        if (this.EnableVeyloraPacketCrypto
-            && VeyloraPacketCryptoConfig.Mode != VeyloraPacketCryptoMode.Off
-            && VeyloraPacketCryptoConfig.HasKeys)
-        {
-            cryptoSession = new VeyloraPacketCryptoSession(isServer: true, VeyloraPacketCryptoConfig.Mode);
-            var transportEncryptor = new VeyloraPacketEncryptor(output, cryptoSession);
-            var transportDecryptor = new VeyloraPacketDecryptor(input, cryptoSession, transportEncryptor);
-            input = transportDecryptor.Reader;
-            output = transportEncryptor.Writer;
-        }
-
-        var connection = new Connection(socketConnection, this.CreateDecryptor(input), this.CreateEncryptor(output), this._loggerFactory.CreateLogger<Connection>())
-        {
-            PacketCryptoSession = cryptoSession,
-            FallbackOutputWriter = output,
-        };
-        return connection;
+        // [VEYLORA-CUSTOM: Wrap connection with X25519 + AES-256-GCM crypto when enabled (see Listener.Veylora.cs)]
+        return this.CreateVeyloraConnection(socketConnection);
     }
 
     [System.Diagnostics.CodeAnalysis.SuppressMessage("Usage", "VSTHRD100:Avoid async void methods", Justification = "Exceptions are catched.")]
@@ -162,6 +139,7 @@ public class Listener
                 this._clientListener.BeginAcceptSocket(this.OnAccept, null);
             }
 
+            // [VEYLORA-CUSTOM START: Per-IP connection guard & guaranteed slot release]
             if (!VeyloraConnectionGuard.TryAcquire(socket.RemoteEndPoint, out var clientIp, out var rejectReason))
             {
                 this._logger.LogDebug("Rejected connection from {RemoteEndPoint}: {Reason}", socket.RemoteEndPoint, rejectReason);
@@ -219,6 +197,7 @@ public class Listener
                 socket.Dispose();
                 throw;
             }
+            // [VEYLORA-CUSTOM END]
         }
         catch (Exception ex)
         {

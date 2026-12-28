@@ -40,6 +40,7 @@ public class SellItemToNpcAction
             return false;
         }
 
+        // [VEYLORA-CUSTOM: Validate NPC proximity on sell]
         if (player.OpenedNpc?.Definition.MerchantStore is null
             || !await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, false, "sell").ConfigureAwait(false))
         {
@@ -59,7 +60,7 @@ public class SellItemToNpcAction
             return false;
         }
 
-        if (item.Definition is null)
+        if (item.Definition is null) // [VEYLORA-CUSTOM: Allow selling bound/time-limited items]
         {
             await player.InvokeViewPlugInAsync<IItemSoldToNpcPlugIn>(p => p.ItemSoldToNpcAsync(false)).ConfigureAwait(false);
             return false;
@@ -77,12 +78,12 @@ public class SellItemToNpcAction
     /// <returns><c>true</c>, if the item can be sold; otherwise, <c>false</c>.</returns>
     private static bool CanBeSold(Item item)
     {
-        return item.Definition is not null;
+        return item.Definition is not null; // [VEYLORA-CUSTOM: Allow selling all defined items]
     }
 
     private async ValueTask<bool> SellItemAsync(Player player, Item item)
     {
-        var sellingPrice = item.IsTimeLimited() ? 0 : (int)this._itemPriceCalculator.CalculateSellingPrice(item, item.Durability());
+        var sellingPrice = item.IsTimeLimited() ? 0 : (int)this._itemPriceCalculator.CalculateSellingPrice(item, item.Durability()); // [VEYLORA-CUSTOM: 0 zen for timed items]
         player.Logger.LogDebug("Calculated selling price {0} for item {1}", sellingPrice, item);
         if (!player.TryAddMoney(sellingPrice))
         {

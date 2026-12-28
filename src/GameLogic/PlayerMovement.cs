@@ -134,18 +134,22 @@ internal sealed class PlayerMovement : IDisposable
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Log and resync walk attempts while dead]
         if (!this._player.IsAlive)
         {
             await VeyloraValidationService.RecordIncapacitatedWalkAsync(this._player, "dead").ConfigureAwait(false);
             await this.ResynchronizeClientAsync().ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (attributes[Stats.IsFrozen] > 0 || attributes[Stats.IsStunned] > 0 || attributes[Stats.IsAsleep] > 0)
         {
+            // [VEYLORA-CUSTOM START: Log and resync walk attempts while CC'd]
             var reason = attributes[Stats.IsFrozen] > 0 ? "frozen" : attributes[Stats.IsStunned] > 0 ? "stunned" : "asleep";
             await VeyloraValidationService.RecordIncapacitatedWalkAsync(this._player, reason).ConfigureAwait(false);
             await this.ResynchronizeClientAsync().ConfigureAwait(false);
+            // [VEYLORA-CUSTOM END]
             return;
         }
 
@@ -175,7 +179,7 @@ internal sealed class PlayerMovement : IDisposable
             this._player.Logger.LogDebug(
                 "WalkToAsync: Player requested to walk to {0}, but the first path step is blocked. Keeping the server position.",
                 requestedTarget);
-            await VeyloraValidationService.RecordBlockedWalkAsync(this._player, steps.Span[0].To).ConfigureAwait(false);
+            await VeyloraValidationService.RecordBlockedWalkAsync(this._player, steps.Span[0].To).ConfigureAwait(false); // [VEYLORA-CUSTOM: Log blocked walk step]
             await this.RejectWalkAndResynchronizeClientAsync().ConfigureAwait(false);
             return;
         }
@@ -196,11 +200,13 @@ internal sealed class PlayerMovement : IDisposable
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Check combat safezone entry abuse]
         if (await VeyloraValidationService.CheckSafezoneEntryAbuseAsync(this._player, target, DateTime.UtcNow).ConfigureAwait(false))
         {
             await this.RejectWalkAndResynchronizeClientAsync().ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         this._player.Logger.LogDebug("WalkToAsync: Player is walking to {0}", target);
 
@@ -231,7 +237,7 @@ internal sealed class PlayerMovement : IDisposable
             this.MarkPositionChanged();
         }
 
-        VeyloraValidationService.RecordPositionAccepted(this._player, target);
+        VeyloraValidationService.RecordPositionAccepted(this._player, target); // [VEYLORA-CUSTOM: Track last accepted position]
     }
 
     /// <summary>
@@ -589,6 +595,7 @@ internal sealed class PlayerMovement : IDisposable
     {
         await this._walker.StopAsync().ConfigureAwait(false);
         await this.ResetMovementStateAsync().ConfigureAwait(false);
+        // [VEYLORA-CUSTOM START: Snap back to last valid walkable tile if stuck on unwalkable tile]
         if (this._player.CurrentMap is { } map
             && !map.Terrain.WalkMap[this._player.Position.X, this._player.Position.Y]
             && VeyloraValidationService.GetLastValidPosition(this._player) is { } lastValid
@@ -598,6 +605,7 @@ internal sealed class PlayerMovement : IDisposable
             await this.MoveOnMapAsync(map, lastValid, MoveType.Instant).ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         await this.ResynchronizeClientAsync().ConfigureAwait(false);
     }

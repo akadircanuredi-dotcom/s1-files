@@ -16,7 +16,7 @@ using static MUnique.OpenMU.DataModel.InventoryConstants;
 /// <summary>
 /// Action to move an item between <see cref="Storages"/> or the same storage.
 /// </summary>
-public class MoveItemAction
+public partial class MoveItemAction
 {
     private readonly ItemCraftAction _craftAction = new();
 
@@ -47,12 +47,14 @@ public class MoveItemAction
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Validate NPC proximity when moving items to/from NPC storages (see MoveItemAction.Veylora.cs)]
         if ((RequiresNpcProximity(fromStorage) || RequiresNpcProximity(toStorage))
             && !await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, false, "move_npc_storage").ConfigureAwait(false))
         {
             await player.InvokeViewPlugInAsync<IItemMoveFailedPlugIn>(p => p.ItemMoveFailedAsync(null)).ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var fromStorageInfo = this.GetStorageInfo(player, fromStorage);
         var fromItemStorage = fromStorageInfo?.Storage;
@@ -383,17 +385,12 @@ public class MoveItemAction
                     return Movement.None;
                 }
 
-                if (item.IsTransformationRing()
-                    && (toSlot == InventoryConstants.Ring1Slot || toSlot == InventoryConstants.Ring2Slot))
+                // [VEYLORA-CUSTOM START: Prevent equipping two transformation rings simultaneously (see MoveItemAction.Veylora.cs)]
+                if (IsDuplicateTransformationRing(item, toSlot, storage))
                 {
-                    var otherRingSlot = toSlot == InventoryConstants.Ring1Slot
-                        ? InventoryConstants.Ring2Slot
-                        : InventoryConstants.Ring1Slot;
-                    if (storage.GetItem(otherRingSlot) is { } otherRing && otherRing != item && otherRing.IsTransformationRing())
-                    {
-                        return Movement.None;
-                    }
+                    return Movement.None;
                 }
+                // [VEYLORA-CUSTOM END]
 
                 return Movement.Normal;
             }
@@ -501,24 +498,6 @@ public class MoveItemAction
                 usedSlots[r, c] = true;
             }
         }
-    }
-
-    private static bool RequiresNpcProximity(Storages storage)
-    {
-        return storage is Storages.Vault
-            or Storages.ChaosMachine
-            or Storages.PetTrainer
-            or Storages.Refinery
-            or Storages.Smelting
-            or Storages.ItemRestore
-            or Storages.ChaosCardMaster
-            or Storages.CherryBlossomSpirit
-            or Storages.SeedCrafting
-            or Storages.SeedSphereCrafting
-            or Storages.SeedMountCrafting
-            or Storages.SeedUnmountCrafting
-            or Storages.LuckyItemTrade
-            or Storages.LuckyItemRefinery;
     }
 
     private bool IsMoveAllowed(Player player, Storages fromStorage, Storages toStorage)

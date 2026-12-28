@@ -105,11 +105,13 @@ public sealed class DiscordMessageFormatter
                 this.Format(nameof(Resources.BossKilled_Title)),
                 this.Format(nameof(Resources.BossKilled_Description), Escape(e.KillerName), this.Translate(e.MonsterName), this.Translate(e.MapName)),
                 BossKillColor)),
+            // [VEYLORA-CUSTOM START: Format PvP kill news event for Discord]
             PlayerKilledEvent e => (DiscordChannelCategory.WorldNews, this.CreateEmbed(
                 e,
                 "PvP Kill",
                 $"**{Escape(e.KillerName)}** defeated **{Escape(e.VictimName)}** in **{this.Translate(e.MapName)}**!",
                 BossKillColor)),
+            // [VEYLORA-CUSTOM END]
             CharacterLevelMilestoneEvent e => (DiscordChannelCategory.WorldNews, this.CreateEmbed(
                 e,
                 this.Format(nameof(Resources.LevelMilestone_Title)),

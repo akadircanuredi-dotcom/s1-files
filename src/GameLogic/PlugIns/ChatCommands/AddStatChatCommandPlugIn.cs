@@ -38,7 +38,7 @@ public class AddStatChatCommandPlugIn : ChatCommandPlugInBase<AddStatChatCommand
         }
 
         var attribute = await this.TryGetAttributeAsync(player, arguments.StatType).ConfigureAwait(false);
-        if (attribute is null || arguments.Amount < 1)
+        if (attribute is null || arguments.Amount < 1) // [VEYLORA-CUSTOM: Reject negative/zero stat add amount]
         {
             return;
         }

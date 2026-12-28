@@ -14,7 +14,7 @@ using MUnique.OpenMU.PlugIns;
 [Guid("A1B2C3D4-E5F6-7890-ABCD-EF1234567891")]
 [PlugIn]
 [Display(Name = nameof(PlugInResources.ResetStatsChatCommandPlugIn_Name), Description = nameof(PlugInResources.ResetStatsChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
-[ChatCommandHelp(Command, CharacterStatus.GameMaster)]
+[ChatCommandHelp(Command, CharacterStatus.GameMaster)] // [VEYLORA-CUSTOM: GM-only /resetstats]
 public class ResetStatsChatCommandPlugIn : IChatCommandPlugIn
 {
     private const string Command = "/resetstats";
@@ -23,7 +23,7 @@ public class ResetStatsChatCommandPlugIn : IChatCommandPlugIn
     public string Key => Command;
 
     /// <inheritdoc />
-    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+    public CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster; // [VEYLORA-CUSTOM: GM-only /resetstats]
 
     /// <inheritdoc />
     public async ValueTask HandleCommandAsync(Player player, string command)

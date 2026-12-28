@@ -223,6 +223,7 @@ public class GameEventPublisherPlugIn
     /// <inheritdoc />
     public ValueTask AttackableGotKilledAsync(IAttackable killed, IAttacker? killer)
     {
+        // [VEYLORA-CUSTOM START: Publish PlayerKilledEvent for PvP Discord news]
         if (killed is Player victim && victim.SelectedCharacter is not null)
         {
             var killerPlayer = killer as Player ?? (killer as Monster)?.SummonedBy;
@@ -242,6 +243,7 @@ public class GameEventPublisherPlugIn
 
             return ValueTask.CompletedTask;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (killed is not Monster monster
             || this.Configuration is not { PublishBossKills: true } configuration

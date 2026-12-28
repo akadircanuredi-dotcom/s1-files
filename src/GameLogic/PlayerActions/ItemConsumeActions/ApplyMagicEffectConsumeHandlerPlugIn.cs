@@ -6,9 +6,9 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.ItemConsumeActions;
 
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Attributes;
-using MUnique.OpenMU.GameLogic.PlugIns;
-using MUnique.OpenMU.GameLogic.Views;
-using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.GameLogic.PlugIns; // [VEYLORA-CUSTOM]
+using MUnique.OpenMU.GameLogic.Views; // [VEYLORA-CUSTOM]
+using MUnique.OpenMU.Interfaces; // [VEYLORA-CUSTOM]
 
 /// <summary>
 /// <see cref="IItemConsumeHandlerPlugIn"/> for <see cref="Item"/>s which have a defined <see cref="ItemDefinition.ConsumeEffect"/>.
@@ -44,12 +44,14 @@ public class ApplyMagicEffectConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
     /// </returns>
     protected async ValueTask<bool> ConsumeItemCoreAsync(Player player, Item item, Item? targetItem, FruitUsage fruitUsage, MagicEffectDefinition effectDefinition)
     {
+        // [VEYLORA-CUSTOM START: Activate timed inventory seal directly in buff bar (#89)]
         if (item.IsTimeLimited() && !item.IsExpired(DateTime.UtcNow) && VeyloraInventorySealPlugIn.IsValidInventorySeal(item))
         {
             // Activate timed Seal directly in top buff bar and consume it from inventory (#89).
             await VeyloraInventorySealPlugIn.EnsureTimedInventorySealActiveAsync(player, item).ConfigureAwait(false);
             return true;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (!effectDefinition.PowerUpDefinitions.Any()
             || effectDefinition.Duration?.ConstantValue.Value is not { } durationInSeconds)
@@ -57,10 +59,12 @@ public class ApplyMagicEffectConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
             return false;
         }
 
+        // [VEYLORA-CUSTOM START: Derive effect duration from item ExpiresAt]
         if (item.IsTimeLimited() && item.ExpiresAt is { } expiresAt)
         {
             durationInSeconds = (float)Math.Max(60.0, (expiresAt - DateTime.UtcNow).TotalSeconds);
         }
+        // [VEYLORA-CUSTOM END]
 
         if (player.MagicEffectList.TryGetActiveEffectOfSubType(effectDefinition.SubType) is { } existingEffect)
         {
@@ -83,7 +87,7 @@ public class ApplyMagicEffectConsumeHandlerPlugIn : BaseConsumeHandlerPlugIn
 
         var effect = new MagicEffect(TimeSpan.FromSeconds(durationInSeconds), effectDefinition, boosts!);
         await player.MagicEffectList.AddEffectAsync(effect).ConfigureAwait(false);
-        VeyloraReconnectStatePlugIn.CapturePlayerState(player);
+        VeyloraReconnectStatePlugIn.CapturePlayerState(player); // [VEYLORA-CUSTOM: Persist active buff state]
         return true;
     }
 }

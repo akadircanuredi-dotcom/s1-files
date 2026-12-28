@@ -48,10 +48,12 @@ internal class AreaSkillHitHandlerPlugIn : IPacketHandlerPlugIn
 
         if (player.SkillList?.GetSkill(skillId) is not { Skill: { } skill } skillEntry)
         {
+            // [VEYLORA-CUSTOM START: Log unlearned area skill hit attempt]
             if (player.SkillList is not null)
             {
                 await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.RecordInvalidSkillAsync(player, skillId, "unlearned_area_hit").ConfigureAwait(false);
             }
+            // [VEYLORA-CUSTOM END]
 
             return;
         }
@@ -69,7 +71,7 @@ internal class AreaSkillHitHandlerPlugIn : IPacketHandlerPlugIn
             && targetCount > 0
             && !player.SkillHitValidator.IsHitCounterValid(skillId, message[0].AnimationCounter, message.HitCounter))
         {
-            await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.RecordSkillHitViolationAsync(player, skillId, "replayed_hit_counter").ConfigureAwait(false);
+            await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.RecordSkillHitViolationAsync(player, skillId, "replayed_hit_counter").ConfigureAwait(false); // [VEYLORA-CUSTOM: Log replayed hit counter]
             return;
         }
 
@@ -85,7 +87,7 @@ internal class AreaSkillHitHandlerPlugIn : IPacketHandlerPlugIn
                 increaseCounterAfterLoop |= increaseCounter;
                 if (!isHitValid)
                 {
-                    await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.RecordSkillHitViolationAsync(player, skillId, "invalid_hit_sequence").ConfigureAwait(false);
+                    await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.RecordSkillHitViolationAsync(player, skillId, "invalid_hit_sequence").ConfigureAwait(false); // [VEYLORA-CUSTOM: Log invalid hit sequence]
                     return;
                 }
 

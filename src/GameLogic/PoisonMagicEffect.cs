@@ -13,10 +13,12 @@ using MUnique.OpenMU.GameLogic.Attributes;
 /// </summary>
 public sealed class PoisonMagicEffect : MagicEffect
 {
+    // [VEYLORA-CUSTOM START: Halve poison duration on bosses and golden monsters]
     private static readonly HashSet<short> BossAndGoldenMonsterNumbers =
     [
         18, 25, 43, 44, 49, 53, 54, 59, 77, 78, 79, 80, 81, 82, 83, 135,
     ];
+    // [VEYLORA-CUSTOM END]
 
     private readonly Timer _damageTimer;
 
@@ -29,7 +31,7 @@ public sealed class PoisonMagicEffect : MagicEffect
     /// <param name="attacker">The attacker.</param>
     /// <param name="owner">The owner.</param>
     public PoisonMagicEffect(IElement powerUp, MagicEffectDefinition definition, TimeSpan duration, IAttacker attacker, IAttackable owner)
-        : base(powerUp, definition, AdjustDuration(duration, owner))
+        : base(powerUp, definition, AdjustDuration(duration, owner)) // [VEYLORA-CUSTOM: Adjust boss poison duration]
     {
         this.Attacker = attacker;
         this.Owner = owner;
@@ -38,6 +40,7 @@ public sealed class PoisonMagicEffect : MagicEffect
         this._damageTimer.Start();
     }
 
+    // [VEYLORA-CUSTOM START: Halve poison duration for boss/golden monsters]
     private static TimeSpan AdjustDuration(TimeSpan duration, IAttackable owner)
     {
         if (owner is NPC.Monster monster && BossAndGoldenMonsterNumbers.Contains(monster.Definition.Number))
@@ -47,6 +50,7 @@ public sealed class PoisonMagicEffect : MagicEffect
 
         return duration;
     }
+    // [VEYLORA-CUSTOM END]
 
     /// <summary>
     /// Gets the owner of the effect.

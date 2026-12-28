@@ -170,12 +170,14 @@ internal sealed class Program : IDisposable
         JsonConverterRegistry.RegisterConverter(new BinaryAsHexJsonConverter());
 
         this._logger.Information("Creating host...");
+        // [VEYLORA-CUSTOM START: Wire Veylora runtime services and DB callbacks]
         VeyloraJewelBankWiring.Configure();
         VeyloraSpotWiring.Configure();
         VeyloraWarehouseWiring.Configure();
         VeyloraBuffWiring.Configure();
         VeyloraGuardWiring.Configure();
         VeyloraQuestWiring.Configure();
+        // [VEYLORA-CUSTOM END]
         this._serverHost = await this.CreateHostAsync(args).ConfigureAwait(false);
 
         var autoStart = _systemConfiguration?.AutoStart is true

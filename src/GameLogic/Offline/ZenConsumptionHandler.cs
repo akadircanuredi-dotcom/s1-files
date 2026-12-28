@@ -37,6 +37,7 @@ internal sealed class ZenConsumptionHandler
         // Bots and rented bodyguards are exempt from the PC-Cafe fee: they don't accumulate Zen fast enough
         // to cover it and would otherwise go bankrupt and stop. Human offline-leveling
         // players (IsBot == false) keep paying as before.
+        // [VEYLORA-CUSTOM: Exempt rented bodyguards from PC-Cafe zen fee]
         if (this._player.Account?.IsBot == true || this._player is PlugIns.Bodyguard.IVeyloraBodyguard)
         {
             return true;

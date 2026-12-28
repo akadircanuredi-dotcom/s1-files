@@ -31,11 +31,13 @@ public class ItemConsumeAction
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Anti-cheat rate/validity check on item consume]
         if (!await VeyloraValidationService.CheckConsumeRequestAsync(player, item, DateTime.UtcNow).ConfigureAwait(false))
         {
             await player.InvokeViewPlugInAsync<IRequestedItemConsumptionFailedPlugIn>(p => p.RequestedItemConsumptionFailedAsync()).ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var consumeHandler = player.GameContext.PlugInManager.GetStrategy<ItemIdentifier, IItemConsumeHandlerPlugIn>(new ItemIdentifier(item.Definition.Number, item.Definition.Group))
                       ?? player.GameContext.PlugInManager.GetStrategy<ItemIdentifier, IItemConsumeHandlerPlugIn>(new ItemIdentifier(null, item.Definition.Group));

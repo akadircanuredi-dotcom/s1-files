@@ -189,6 +189,7 @@ public class Storage : IStorage
     /// <inheritdoc/>
     public bool TryAddMoney(int value)
     {
+        // [VEYLORA-CUSTOM START: Prevent int32 overflow on Zen addition]
         long updated = (long)this.ItemStorage.Money + value;
         if (updated < 0 || updated > int.MaxValue)
         {
@@ -196,12 +197,14 @@ public class Storage : IStorage
         }
 
         this.ItemStorage.Money = (int)updated;
+        // [VEYLORA-CUSTOM END]
         return true;
     }
 
     /// <inheritdoc/>
     public bool TryRemoveMoney(int value)
     {
+        // [VEYLORA-CUSTOM START: Prevent int32 overflow on Zen removal]
         long updated = (long)this.ItemStorage.Money - value;
         if (updated < 0 || updated > int.MaxValue)
         {
@@ -209,6 +212,7 @@ public class Storage : IStorage
         }
 
         this.ItemStorage.Money = (int)updated;
+        // [VEYLORA-CUSTOM END]
         return true;
     }
 

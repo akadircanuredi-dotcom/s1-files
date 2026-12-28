@@ -27,7 +27,7 @@ using System.Text.Json.Serialization;
 [JsonDerivedType(typeof(MonsterItemDroppedEvent), nameof(MonsterItemDroppedEvent))]
 [JsonDerivedType(typeof(GlobalNoticeEvent), nameof(GlobalNoticeEvent))]
 [JsonDerivedType(typeof(BossKilledEvent), nameof(BossKilledEvent))]
-[JsonDerivedType(typeof(PlayerKilledEvent), nameof(PlayerKilledEvent))]
+[JsonDerivedType(typeof(PlayerKilledEvent), nameof(PlayerKilledEvent))] // [VEYLORA-CUSTOM: PvP kill event]
 [JsonDerivedType(typeof(CharacterLevelMilestoneEvent), nameof(CharacterLevelMilestoneEvent))]
 [JsonDerivedType(typeof(AccountUnlinkedEvent), nameof(AccountUnlinkedEvent))]
 [JsonDerivedType(typeof(ChatMessageEvent), nameof(ChatMessageEvent))]

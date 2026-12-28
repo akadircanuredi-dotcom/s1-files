@@ -28,6 +28,7 @@ public class AreaSkillHitAction
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Log out-of-area hits and enforce line-of-sight]
         if (!player.SkillHitValidator.IsTargetInArea((ushort)usedSkill.Number, target.Position, animationCounter))
         {
             await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.RecordOutOfRangeAttackAsync(player, (ushort)usedSkill.Number, player.Position.EuclideanDistanceTo(target.Position), usedSkill.Range).ConfigureAwait(false);
@@ -38,6 +39,7 @@ public class AreaSkillHitAction
         {
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (target.CheckSkillTargetRestrictions(player, usedSkill))
         {

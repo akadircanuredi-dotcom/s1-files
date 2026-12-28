@@ -9,20 +9,22 @@ using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.CastleSiege;
 using MUnique.OpenMU.GameLogic.PlugIns;
-using MUnique.OpenMU.GameLogic.Views;
+using MUnique.OpenMU.GameLogic.Views; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.GameLogic.Views.NPC;
-using MUnique.OpenMU.Interfaces;
+using MUnique.OpenMU.Interfaces; // [VEYLORA-CUSTOM]
 
 /// <summary>
 /// An abstract item crafting handler which can be overwritten to handle specific crafting requirements.
 /// </summary>
 public abstract class BaseItemCraftingHandler : IItemCraftingHandler
 {
+    // [VEYLORA-CUSTOM START: Require 4x4 free inventory space before Chaos Machine crafting]
     private static readonly Item RequiredSpaceProbeItem = new TemporaryItem
     {
         Definition = new ItemDefinition { Width = 4, Height = 4 },
     };
+    // [VEYLORA-CUSTOM END]
 
     private readonly CastleSiegeTaxProvider _castleSiegeTaxProvider = new();
 
@@ -46,6 +48,7 @@ public abstract class BaseItemCraftingHandler : IItemCraftingHandler
             return (error.Value, null);
         }
 
+        // [VEYLORA-CUSTOM START: Block crafting if inventory lacks 4x4 free space]
         if (player.Inventory is not null && player.Inventory.CheckInvSpace(RequiredSpaceProbeItem) is null)
         {
             var lang = player.Culture.TwoLetterISOLanguageName.ToLowerInvariant();
@@ -60,6 +63,7 @@ public abstract class BaseItemCraftingHandler : IItemCraftingHandler
             await player.InvokeViewPlugInAsync<IShowMessagePlugIn>(p => p.ShowMessageAsync(spaceMsg, MessageType.BlueNormal)).ConfigureAwait(false);
             return (CraftingResult.Failed, null);
         }
+        // [VEYLORA-CUSTOM END]
 
         player.Logger.LogInformation("Crafting success chance: {successRate} %", successRate);
 

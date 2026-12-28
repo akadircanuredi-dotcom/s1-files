@@ -40,6 +40,7 @@ internal static class PartyExperienceBonus
     /// </summary>
     /// <param name="members">The party members which share the experience.</param>
     /// <returns>The multiplier, which is <c>1</c> if the party doesn't get a bonus.</returns>
+    // [VEYLORA-CUSTOM START: Fixed party EXP curve and added party Zen multiplier]
     public static double GetMultiplier(IReadOnlyList<Player> members)
     {
         if (members.Count < MinimumBonusPartySize)
@@ -78,6 +79,7 @@ internal static class PartyExperienceBonus
             _ => isSetParty ? 5.00 : 3.00,
         };
     }
+    // [VEYLORA-CUSTOM END]
 
     /// <summary>
     /// Determines whether the members form a set party, which means that they are at least

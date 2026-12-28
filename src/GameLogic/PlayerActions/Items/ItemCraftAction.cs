@@ -6,7 +6,7 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.Items;
 
 using System.Collections.Concurrent;
 using MUnique.OpenMU.DataModel.Configuration.ItemCrafting;
-using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic.Views.NPC;
 
 /// <summary>
@@ -25,11 +25,13 @@ public class ItemCraftAction
     public async ValueTask MixItemsAsync(Player player, short craftingNumber, byte socketSlot)
     {
         var npcStats = player.OpenedNpc?.Definition;
+        // [VEYLORA-CUSTOM START: Validate NPC proximity on mix]
         if (!await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, false, "mix").ConfigureAwait(false))
         {
             await player.InvokeViewPlugInAsync<IShowItemCraftingResultPlugIn>(p => p.ShowResultAsync(CraftingResult.IncorrectMixItems, null)).ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var crafting = this.FindCrafting(player, npcStats, craftingNumber);
         if (crafting is null)

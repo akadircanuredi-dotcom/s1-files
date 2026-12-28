@@ -23,6 +23,7 @@ public class WarpAction
     /// <param name="warpInfo">The warp information.</param>
     public async ValueTask WarpToAsync(Player player, WarpInfo warpInfo)
     {
+        // [VEYLORA-CUSTOM START: Block warping while Trade/Vault/NPC window is open]
         if (player.PlayerState.CurrentState != PlayerState.EnteredWorld
             || player.OpenedNpc is not null
             || player.TradingPartner is not null)
@@ -39,6 +40,7 @@ public class WarpAction
             await player.ShowBlueMessageAsync(blockedMsg).ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (!warpInfo.IsWarpable && player.SelectedCharacter?.CharacterStatus != CharacterStatus.GameMaster)
         {

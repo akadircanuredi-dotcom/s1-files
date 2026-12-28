@@ -27,6 +27,7 @@ public class ChatMessageCommandProcessor : IChatMessageProcessor
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Audit log all GM chat commands]
         if (commandHandler.MinCharacterStatusRequirement >= CharacterStatus.GameMaster)
         {
             var sanitized = content.Message.Replace('\r', ' ').Replace('\n', ' ');
@@ -37,6 +38,7 @@ public class ChatMessageCommandProcessor : IChatMessageProcessor
 
             MUnique.OpenMU.GameLogic.PlugIns.VeyloraGuardService.LogGmAuditEvent(sender, "GM_COMMAND", $"cmd={commandKey} args={sanitized}");
         }
+        // [VEYLORA-CUSTOM END]
 
         await commandHandler.HandleCommandAsync(sender, content.Message).ConfigureAwait(false);
     }

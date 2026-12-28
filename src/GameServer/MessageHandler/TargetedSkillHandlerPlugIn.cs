@@ -46,11 +46,13 @@ internal class TargetedSkillHandlerPlugIn : IPacketHandlerPlugIn
     /// <param name="targetId">The target identifier.</param>
     protected async ValueTask HandleAsync(Player player, ushort skillId, ushort targetId)
     {
+        // [VEYLORA-CUSTOM START: Reject and log unlearned targeted skill]
         if (player.SkillList is not null && !player.SkillList.ContainsSkill(skillId))
         {
             await VeyloraValidationService.RecordInvalidSkillAsync(player, skillId, "unlearned_targeted").ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var strategy = player.GameContext.
             PlugInManager.GetStrategy<short, ITargetedSkillPlugin>((short)skillId) ??

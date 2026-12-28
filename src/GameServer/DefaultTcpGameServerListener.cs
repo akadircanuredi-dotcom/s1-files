@@ -120,10 +120,12 @@ public class DefaultTcpGameServerListener : IGameServerListener
 
         var port = this.ListenerPort;
         this._logger.LogInformation("Starting Server Listener, port {port}", port);
+        // [VEYLORA-CUSTOM START: Enable Veylora X25519 + AES-256-GCM packet crypto on listener]
         this._listener = new Listener(port, this.CreateDecryptor, this.CreateEncryptor, this._loggerFactory)
         {
             EnableVeyloraPacketCrypto = true,
         };
+        // [VEYLORA-CUSTOM END]
         this._listener.ClientAccepted += this.OnClientAcceptedAsync;
         this._listener.ClientAccepting += this.OnClientAcceptingAsync;
         if (this.PublishedPort != port)
@@ -276,6 +278,7 @@ public class DefaultTcpGameServerListener : IGameServerListener
         {
             ExpectedClientSerial = this._endPoint.Client?.Serial ?? [],
         };
+        // [VEYLORA-CUSTOM START: Send packet crypto capability packet on connect]
         if (connection is Connection concreteConnection
             && concreteConnection.PacketCryptoSession is { } crypto
             && crypto.Mode != VeyloraPacketCryptoMode.Off)
@@ -287,6 +290,7 @@ public class DefaultTcpGameServerListener : IGameServerListener
                 return capability.Length;
             }).ConfigureAwait(false);
         }
+        // [VEYLORA-CUSTOM END]
 
         await this.OnPlayerConnectedAsync(remotePlayer).ConfigureAwait(false);
 

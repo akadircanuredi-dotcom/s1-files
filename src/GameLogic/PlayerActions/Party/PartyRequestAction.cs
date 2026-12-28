@@ -7,7 +7,7 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.Party;
 using System.ComponentModel;
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.PlugIns;
-using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic.Views.Party;
 
 /// <summary>
@@ -33,11 +33,13 @@ public class PartyRequestAction
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Respect /re off mode]
         if (VeyloraRequestModeChatCommandPlugIn.GetMode(toRequest) == VeyloraRequestMode.Off)
         {
             await player.ShowBlueMessageAsync($"{toRequest.Name}: /re off").ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (toRequest.Party != null || toRequest.LastPartyRequester != null)
         {
@@ -122,11 +124,13 @@ public class PartyRequestAction
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Respect /re auto mode]
         if (VeyloraRequestModeChatCommandPlugIn.GetMode(invitation.Recipient) == VeyloraRequestMode.Auto)
         {
             await new PartyResponseAction().HandleResponseAsync(invitation.Recipient, true).ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (await PartyRequestHandler.TryAutoAcceptPartyRequestAsync(invitation.Recipient, invitation.Requester).ConfigureAwait(false))
         {
@@ -154,8 +158,10 @@ public class PartyRequestAction
             return true;
         }
 
+        // [VEYLORA-CUSTOM START: Also auto-accept party join when target has /re auto]
         return requester.Party is null
             && VeyloraRequestModeChatCommandPlugIn.GetMode(target) == VeyloraRequestMode.Auto
             && await target.Party.AddAsync(requester).ConfigureAwait(false);
+        // [VEYLORA-CUSTOM END]
     }
 }

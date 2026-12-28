@@ -6,9 +6,9 @@ namespace MUnique.OpenMU.GameServer.MessageHandler.Vault;
 
 using System.ComponentModel;
 using System.Runtime.InteropServices;
-using MUnique.OpenMU.DataModel.Configuration;
+using MUnique.OpenMU.DataModel.Configuration; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic;
-using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic.Properties;
 using MUnique.OpenMU.GameLogic.Views.Vault;
 using MUnique.OpenMU.Network.Packets.ClientToServer;
@@ -32,12 +32,14 @@ internal class VaultMoneyHandlerPlugIn : IPacketHandlerPlugIn
     /// <inheritdoc/>
     public async ValueTask HandlePacketAsync(Player player, Memory<byte> packet)
     {
+        // [VEYLORA-CUSTOM START: Validate Vault NPC proximity on money move]
         if (player.Vault is null
             || !await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, NpcWindow.VaultStorage, false, "vault_money").ConfigureAwait(false))
         {
             await player.InvokeViewPlugInAsync<IUpdateVaultMoneyPlugIn>(p => p.UpdateVaultMoneyAsync(false)).ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         VaultMoveMoneyRequest request = packet;
         switch (request.Direction)

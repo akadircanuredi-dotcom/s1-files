@@ -76,6 +76,7 @@ public class MonsterAttributeHolder : IAttributeSystem
     /// <inheritdoc/>
     public float GetValueOfAttribute(AttributeDefinition attributeDefinition)
     {
+        // [VEYLORA-CUSTOM: Hold lock during attribute lookup for thread safety]
         lock (this._attributesLock)
         {
             if (this._attributes is { } attributes
@@ -112,6 +113,7 @@ public class MonsterAttributeHolder : IAttributeSystem
     /// <inheritdoc/>
     public void AddElement(IElement element, AttributeDefinition targetAttribute)
     {
+        // [VEYLORA-CUSTOM: Hold lock across full AddElement mutation for thread safety]
         lock (this._attributesLock)
         {
             var attributeDictionary = this.GetAttributeDictionary();
@@ -132,6 +134,7 @@ public class MonsterAttributeHolder : IAttributeSystem
     /// <inheritdoc/>
     public void RemoveElement(IElement element, AttributeDefinition targetAttribute)
     {
+        // [VEYLORA-CUSTOM: Hold lock across full RemoveElement mutation for thread safety]
         lock (this._attributesLock)
         {
             var attributes = this._attributes;
@@ -173,6 +176,7 @@ public class MonsterAttributeHolder : IAttributeSystem
     /// </remarks>
     public IElement GetOrCreateAttribute(AttributeDefinition attributeDefinition)
     {
+        // [VEYLORA-CUSTOM: Hold lock during GetOrCreateAttribute lookup for thread safety]
         lock (this._attributesLock)
         {
             if (this._attributes is { } attributes && attributes.TryGetValue(attributeDefinition, out var attribute))

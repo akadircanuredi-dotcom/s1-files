@@ -242,6 +242,7 @@ public sealed class BuffHandler
     /// <returns>True if the buff was applied to a party member.</returns>
     private async ValueTask<bool> TryApplyPartyBuffAsync(SkillEntry skillEntry)
     {
+        // [VEYLORA-CUSTOM START: Support bodyguard owner/party buffing]
         if (this._config is not { SupportParty: true })
         {
             return false;
@@ -256,6 +257,7 @@ public sealed class BuffHandler
         }
 
         foreach (var member in members.OfType<IAttackable>())
+        // [VEYLORA-CUSTOM END]
         {
             if (member == this._player)
             {
@@ -292,7 +294,7 @@ public sealed class BuffHandler
     /// </summary>
     private bool NeedsBuff(IAttackable target, SkillEntry skillEntry)
     {
-        if (!this.IsTargetReachable(target, skillEntry))
+        if (!this.IsTargetReachable(target, skillEntry)) // [VEYLORA-CUSTOM: Use skill range]
         {
             return false;
         }
@@ -312,7 +314,7 @@ public sealed class BuffHandler
     /// </summary>
     private bool NeedsPartyBuff(IAttackable target, SkillEntry skillEntry)
     {
-        if (!this.IsTargetReachable(target, skillEntry))
+        if (!this.IsTargetReachable(target, skillEntry)) // [VEYLORA-CUSTOM: Use skill range]
         {
             return false;
         }
@@ -346,6 +348,7 @@ public sealed class BuffHandler
                || skill.TargetRestriction == SkillTargetRestriction.Self;
     }
 
+    // [VEYLORA-CUSTOM START: Use max(HuntingRange, skillRange + 2) for buff reachability]
     private bool IsTargetReachable(IAttackable target, SkillEntry skillEntry)
     {
         var range = Math.Max(this._config!.HuntingRange, (skillEntry.Skill?.Range ?? 6) + 2);
@@ -355,6 +358,7 @@ public sealed class BuffHandler
                && target.CurrentMap == this._player.CurrentMap
                && this._player.IsInRange(target, range);
     }
+    // [VEYLORA-CUSTOM END]
 
     private bool IsEffectActive(IAttackable target, SkillEntry skillEntry)
     {

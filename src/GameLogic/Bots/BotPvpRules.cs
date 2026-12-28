@@ -50,6 +50,8 @@ public static class BotPvpRules
             return true;
         }
 
+        // [VEYLORA-CUSTOM: Removed stock rule allowing bots to freely attack PK/outlaw players]
+
         // Attacks which are exempted from the player killer penalty, e.g. between the members of
         // different gens in a battle zone.
         if (!ReferenceEquals(bot, target) && bot.IsExemptedFromPlayerKillPenalty(target))

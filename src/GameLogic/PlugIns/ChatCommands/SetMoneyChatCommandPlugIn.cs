@@ -56,12 +56,14 @@ public class SetMoneyChatCommandPlugIn : ChatCommandPlugInBase<SetMoneyChatComma
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Audit log GM /setmoney changes]
         var oldMoney = targetPlayer.Money;
         targetPlayer.Money = checked(arguments.Amount);
         VeyloraGuardService.LogGmAuditEvent(
             player,
             "GM_SET_ZEN",
             $"target={targetPlayer.SelectedCharacter.Name} old={oldMoney} new={arguments.Amount} delta={(long)arguments.Amount - oldMoney}");
+        // [VEYLORA-CUSTOM END]
         await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.SetMoneyResult), arguments.Amount).ConfigureAwait(false);
     }
 

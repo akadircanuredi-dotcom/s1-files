@@ -5,10 +5,10 @@
 namespace MUnique.OpenMU.GameLogic.Resets;
 
 using System.Runtime.InteropServices;
-using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Attributes; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
-using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands;
+using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
@@ -31,6 +31,7 @@ public class ResetCharacterNpcPlugin : NpcTalkPlugInBase
     protected override async ValueTask PlayerTalksToConfiguredNpcAsync(Player player, NonPlayerCharacter npc, NpcTalkEventArgs eventArgs)
     {
         eventArgs.HasBeenHandled = true;
+        // [VEYLORA-CUSTOM START: Trigger Grand Reset automatically at 70 resets via Reset NPC]
         if (player.Attributes is { } attributes && (int)attributes[Stats.Resets] >= 70)
         {
             player.OpenedNpc = null;
@@ -39,6 +40,7 @@ public class ResetCharacterNpcPlugin : NpcTalkPlugInBase
             await grandReset.HandleCommandAsync(player, "/grandreset").ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var resetAction = new ResetCharacterAction(player, npc);
         await resetAction.ResetCharacterAsync().ConfigureAwait(false);

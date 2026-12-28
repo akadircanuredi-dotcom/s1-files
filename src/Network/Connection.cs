@@ -106,6 +106,7 @@ public sealed class Connection : PacketPipeReaderBase, IConnection
     /// </summary>
     internal static string MeterName => typeof(Connection).FullName ?? nameof(Connection);
 
+    // [VEYLORA-CUSTOM START: Packet crypto session and fallback output writer]
     /// <summary>
     /// Gets the Veylora transport packet crypto session, if enabled on this connection.
     /// </summary>
@@ -115,6 +116,7 @@ public sealed class Connection : PacketPipeReaderBase, IConnection
     /// Gets or sets the fallback output writer when no <see cref="IPipelinedEncryptor"/> is attached.
     /// </summary>
     internal PipeWriter? FallbackOutputWriter { get; set; }
+    // [VEYLORA-CUSTOM END]
 
     /// <summary>
     /// Gets the socket connection, if the <see cref="_duplexPipe"/> is an instance of <see cref="SocketConnection"/>. Otherwise, it returns null.
@@ -291,7 +293,7 @@ public sealed class Connection : PacketPipeReaderBase, IConnection
             return existingWriter;
         }
 
-        var createdWriter = new ExtendedPipeWriter(this._encryptionPipe?.Writer ?? this.FallbackOutputWriter ?? duplexPipe.Output, OutgoingBytesCounter);
+        var createdWriter = new ExtendedPipeWriter(this._encryptionPipe?.Writer ?? this.FallbackOutputWriter ?? duplexPipe.Output, OutgoingBytesCounter); // [VEYLORA-CUSTOM: Use FallbackOutputWriter]
         return Interlocked.CompareExchange(ref this._outputWriter, createdWriter, null) ?? createdWriter;
     }
 

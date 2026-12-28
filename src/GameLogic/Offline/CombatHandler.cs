@@ -5,7 +5,6 @@
 namespace MUnique.OpenMU.GameLogic.Offline;
 
 using System.Collections.Concurrent;
-using System.Collections.Frozen;
 using MUnique.OpenMU.AttributeSystem;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.Bots;
@@ -19,7 +18,7 @@ using MUnique.OpenMU.Pathfinding;
 /// <summary>
 /// Handles combat logic including target selection, attacks, combo attacks, and skill usage.
 /// </summary>
-public sealed class CombatHandler
+public sealed partial class CombatHandler
 {
     private const byte DefaultRange = 1;
     private const byte BowRange = 6;
@@ -111,60 +110,6 @@ public sealed class CombatHandler
     /// <summary>How long an unreachable target is ignored before it may be considered again.</summary>
     private static readonly TimeSpan UnreachableTargetBlacklistDuration = TimeSpan.FromSeconds(10);
 
-    /// <summary>
-    /// Official cast delays (ms) matching client Skills.json so offline players and bots respect
-    /// cooldowns on delayed skills (e.g. Summoner Pollution/Explosion/Requiem/Weakness/Innovation).
-    /// </summary>
-    private static readonly FrozenDictionary<short, int> SkillCooldownMilliseconds = new Dictionary<short, int>
-    {
-        [62] = 10000,  // Earthshake
-        [63] = 30000,  // Summon
-        [65] = 5000,   // Electric Spike
-        [76] = 1500,   // Plasma Storm
-        [217] = 5000,  // Damage Reflection
-        [218] = 5000,  // Berserker
-        [221] = 4000,  // Weakness
-        [222] = 4000,  // Innovation
-        [223] = 4000,  // Explosion
-        [224] = 4000,  // Requiem
-        [225] = 4000,  // Pollution
-        [262] = 700,   // Chain Drive
-        [264] = 700,   // Dragon Roar
-        [265] = 3000,  // Dragon Slasher
-        [270] = 1200,  // Phoenix Shot
-        [344] = 10000, // Blood Storm
-        [346] = 10000, // Blood Storm Strengthener
-        [425] = 3000,  // Cure
-        [426] = 10000, // Party Healing
-        [427] = 10000, // Poison Arrow
-        [429] = 10000, // Party Healing Strengthener
-        [430] = 3000,  // Bless
-        [433] = 3000,  // Bless Strengthener
-        [434] = 10000, // Poison Arrow Strengthener
-        [459] = 4000,  // Weakness Strengthener
-        [460] = 4000,  // Innovation Strengthener
-        [461] = 10000, // Blind
-        [463] = 10000, // Blind Strengthener
-        [469] = 5000,  // Berserker Strengthener
-        [470] = 5000,  // Berserker Proficiency
-        [472] = 5000,  // Berserker Mastery
-        [495] = 10000, // Earth Prison
-        [497] = 10000, // Earth Prison Strengthener
-        [512] = 10000, // Earthshake Strengthener
-        [516] = 10000, // Earthshake Mastery
-        [519] = 5000,  // Electric Spark Strengthener
-        [521] = 60000, // Iron Defense
-        [524] = 60000, // Iron Defense Strengthener
-        [558] = 700,   // Chain Drive Strengthener
-        [560] = 700,   // Dragon Roar Strengthener
-        [561] = 700,   // Dragon Roar Mastery
-        [562] = 700,   // Chain Drive Mastery
-        [564] = 3000,  // Dragon Slasher Strengthener
-        [565] = 120000,// Blood Howling
-        [566] = 3000,  // Dragon Slasher Mastery
-        [567] = 120000,// Blood Howling Strengthener
-    }.ToFrozenDictionary();
-
     private static readonly TargetedSkillDefaultPlugin DefaultPlugin = new();
 
     /// <summary>
@@ -192,7 +137,6 @@ public sealed class CombatHandler
     private bool _tickBestSkillComputed;
 
     private DateTime _engageAtUtc = DateTime.MinValue;
-    private readonly Dictionary<short, DateTime> _skillNextCastUtc = new();
 
     /// <summary>
     /// Initializes a new instance of the <see cref="CombatHandler"/> class.
@@ -544,6 +488,7 @@ public sealed class CombatHandler
             return;
         }
 
+        // [VEYLORA-CUSTOM: Track skill cooldown timestamp (see CombatHandler.Veylora.cs)]
         this.RecordSkillCast(skill.Number);
 
         if (skill.SkillType is SkillType.AreaSkillAutomaticHits or SkillType.AreaSkillExplicitTarget or SkillType.AreaSkillExplicitHits)
@@ -565,12 +510,12 @@ public sealed class CombatHandler
             return;
         }
 
-        if (this._player is MUnique.OpenMU.GameLogic.PlugIns.Bodyguard.IVeyloraBodyguard bodyguard
-            && (this._player.IsAtSafezone() || bodyguard.Owner.IsAtSafezone()))
+        // [VEYLORA-CUSTOM START: Bodyguard stops attacking when owner or guard is in safezone]
+        if (this.IsBodyguardOrOwnerInSafezone())
         {
-            this._currentTarget = null;
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         // The best-skill choice is cached for the duration of one tick (it is needed for both the range
         // check and the actual attack); a new tick starts with a fresh choice.
@@ -598,29 +543,13 @@ public sealed class CombatHandler
         }
 
         var targets = this.GetAttackableTargetsInHuntingRange().ToList();
-        if (this._player is MUnique.OpenMU.GameLogic.PlugIns.Bodyguard.IVeyloraBodyguard guard)
+        // [VEYLORA-CUSTOM START: Bodyguard target priority (see CombatHandler.Veylora.cs)]
+        if (this.TrySelectBodyguardTarget(targets))
         {
-            if (guard.Owner.LastAttackedTarget.TryGetTarget(out var ownerTarget)
-                && ownerTarget is Monster ownerTargetMonster
-                && ReferenceEquals(ownerTargetMonster.CurrentMap, this._player.CurrentMap)
-                && this.IsMonsterAttackable(ownerTargetMonster)
-                && ownerTargetMonster.IsInRange(guard.Owner.Position, this.HuntingRange + 4))
-            {
-                this._currentTarget = ownerTargetMonster;
-            }
-            else if (targets.OfType<Monster>().Where(m => m.IsTargetingPlayer(guard.Owner)).OrderBy(m => m.GetDistanceTo(guard.Owner)).FirstOrDefault() is { } attackerOfOwner)
-            {
-                this._currentTarget = attackerOfOwner;
-            }
-            else if (this._currentTarget is null)
-            {
-                this._currentTarget = targets
-                    .Where(m => m.Id != this._unreachableTargetId || DateTime.UtcNow >= this._unreachableTargetUntilUtc)
-                    .OrderBy(m => m.GetDistanceTo(guard.Owner))
-                    .FirstOrDefault();
-            }
+            // Target selected by bodyguard helper.
         }
         else if (this._currentTarget is null)
+        // [VEYLORA-CUSTOM END]
         {
             // The competitor lookup is a second area-of-interest query, so it only runs when a new target
             // is actually needed - not on every tick of a fight. The counts below stay unfiltered: claimed
@@ -878,9 +807,11 @@ public sealed class CombatHandler
         if (this._config.BasicSkillId > 0)
         {
             var basicSkill = this._player.SkillList?.GetSkill((ushort)this._config.BasicSkillId);
+            // [VEYLORA-CUSTOM START: Respect skill cooldown on basic skill]
             if (basicSkill?.Skill is { } skill
                 && !this.IsSkillOnCooldown(skill.Number)
                 && this._player.HasEnoughResources(basicSkill))
+            // [VEYLORA-CUSTOM END]
             {
                 return basicSkill;
             }
@@ -938,7 +869,7 @@ public sealed class CombatHandler
                 // skill picked here would simply not go off - the basic attack only steps in when NO
                 // skill was selected, not when the selected one fails.
                 || !BotProgression.MeetsRequirements(skill, attribute => this._player.Attributes?[attribute])
-                || this.IsSkillOnCooldown(skill.Number)
+                || this.IsSkillOnCooldown(skill.Number) // [VEYLORA-CUSTOM: Respect skill cooldown]
                 || !this._player.HasEnoughResources(entry))
             {
                 continue;
@@ -1014,7 +945,7 @@ public sealed class CombatHandler
     /// </summary>
     private SkillEntry? EvaluateConditionalSkill(ConditionalSkillSlot slot)
     {
-        if (slot.SkillId <= 0 || this.IsSkillOnCooldown((short)slot.SkillId))
+        if (slot.SkillId <= 0 || this.IsSkillOnCooldown((short)slot.SkillId)) // [VEYLORA-CUSTOM: Respect skill cooldown]
         {
             return null;
         }
@@ -1197,20 +1128,6 @@ public sealed class CombatHandler
         }
 
         return DefaultRange;
-    }
-
-    private bool IsSkillOnCooldown(short skillNumber)
-    {
-        return this._skillNextCastUtc.TryGetValue(skillNumber, out var nextCastUtc)
-               && DateTime.UtcNow < nextCastUtc;
-    }
-
-    private void RecordSkillCast(short skillNumber)
-    {
-        if (SkillCooldownMilliseconds.TryGetValue(skillNumber, out var cooldownMs) && cooldownMs > 0)
-        {
-            this._skillNextCastUtc[skillNumber] = DateTime.UtcNow.AddMilliseconds(cooldownMs);
-        }
     }
 
     private SkillEntry? FindDrainLifeSkill()

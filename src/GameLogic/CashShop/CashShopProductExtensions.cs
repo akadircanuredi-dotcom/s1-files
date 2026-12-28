@@ -26,7 +26,7 @@ public static class CashShopProductExtensions
     public static bool CanBeDelivered(this CashShopProduct product)
     {
         return product.ItemDefinition is { } definition
-               && (product.Duration == TimeSpan.Zero || definition.CanBeTimeLimited() || definition.ConsumeEffect is not null);
+               && (product.Duration == TimeSpan.Zero || definition.CanBeTimeLimited() || definition.ConsumeEffect is not null); // [VEYLORA-CUSTOM: Allow timed seals with ConsumeEffect]
     }
 
     /// <summary>

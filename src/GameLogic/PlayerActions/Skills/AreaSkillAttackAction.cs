@@ -51,6 +51,7 @@ public class AreaSkillAttackAction
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Area skill range validation]
         var maxRange = skill.Range + VeyloraValidationSettings.SkillRangeToleranceTiles;
         if (skill.SkillType is not SkillType.Buff && !player.IsInRange(targetAreaCenter, maxRange))
         {
@@ -60,6 +61,7 @@ public class AreaSkillAttackAction
                 return;
             }
         }
+        // [VEYLORA-CUSTOM END]
 
         if (!await AttackActionValidator.CanAttackAsync(player, skill).ConfigureAwait(false))
         {
@@ -241,11 +243,13 @@ public class AreaSkillAttackAction
             filter = AreaSkillTargetSelector.GetLaneFilter(areaSkillSettings);
             projectileCount = areaSkillSettings.ProjectileCount + extraProjectiles;
             attackRounds = 1; // One attack round per projectile
+            // [VEYLORA-CUSTOM START: Multi-projectile piercing when MaximumNumberOfHitsPerAttack == 0]
             if (areaSkillSettings.MaximumNumberOfHitsPerAttack > 0)
             {
                 maxAttacks = projectileCount;
                 minAttacks = projectileCount;
             }
+            // [VEYLORA-CUSTOM END]
 
             extraTarget = orderedTargets.FirstOrDefault(t => t.Id == extraTargetId);
             if (extraTarget is not null)
@@ -306,7 +310,7 @@ public class AreaSkillAttackAction
 
                     await scheduler.DeliverHitAsync(target, attackDelay, projectileIndex).ConfigureAwait(false);
 
-                    if (filter != null && areaSkillSettings.MaximumNumberOfHitsPerAttack > 0)
+                    if (filter != null && areaSkillSettings.MaximumNumberOfHitsPerAttack > 0) // [VEYLORA-CUSTOM: Pierce all targets in lane when maxHits == 0]
                     {
                         break;  // This projectile has hit, so we move on to the next projectile
                     }

@@ -166,10 +166,12 @@ public class LuckyCoinActions
         item.Definition = itemDefinition;
         item.Level = Math.Min(reward.ItemLevel, itemDefinition.MaximumItemLevel);
         item.Durability = item.IsStackable() ? 1 : itemDefinition.Durability;
+        // [VEYLORA-CUSTOM START: Apply optional expiration duration to Lucky Coin reward]
         if (reward.DurationHours > 0)
         {
             item.ExpiresAt = DateTime.UtcNow.AddHours(reward.DurationHours);
         }
+        // [VEYLORA-CUSTOM END]
         if (inventory.CheckInvSpace(item) is null)
         {
             await player.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);

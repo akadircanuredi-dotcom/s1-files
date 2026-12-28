@@ -31,6 +31,7 @@ public class BuyNpcItemAction
     /// <param name="slot">The slot of the item.</param>
     public async ValueTask BuyItemAsync(Player player, byte slot)
     {
+        // [VEYLORA-CUSTOM: Validate NPC proximity on buy]
         if (player.OpenedNpc is null
             || !await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, true, "buy").ConfigureAwait(false))
         {

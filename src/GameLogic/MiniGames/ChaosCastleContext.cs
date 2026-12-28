@@ -241,6 +241,7 @@ public sealed class ChaosCastleContext : MiniGameContext
     /// <inheritdoc />
     protected override async ValueTask ShowScoreAsync(Player player)
     {
+        // [VEYLORA-CUSTOM START: Guard against missing score entry (avoid InvalidOperationException)]
         if (this._highScoreTable is { } table
             && this._gameStates.TryGetValue(player.Name, out var state)
             && table.FirstOrDefault(t => t.Name == player.Name) is { Name: not null } entry)
@@ -249,6 +250,7 @@ public sealed class ChaosCastleContext : MiniGameContext
             var (name, _, bonusExp, _) = entry;
             await player.InvokeViewPlugInAsync<IChaosCastleScoreTableViewPlugin>(p => p.ShowScoreTableAsync(isWinner, name, state.MonsterKillCount, state.PlayerKillCount, bonusExp)).ConfigureAwait(false);
         }
+        // [VEYLORA-CUSTOM END]
     }
 
     /// <inheritdoc />

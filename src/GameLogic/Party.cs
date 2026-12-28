@@ -281,11 +281,13 @@ public sealed class Party : AsyncDisposable
         // _distributionList, and paying out the pre-computed shares is consistent with the lock-free
         // pick up path in DroppedMoney.
         this._logger.LogDebug("Distributing money after killing {name}", killed.GetName());
+        // [VEYLORA-CUSTOM START: Apply party Zen drop multiplier]
         var zenMultiplier = PartyExperienceBonus.GetZenMultiplier(shares.Select(s => s.Player).ToList());
         var boostedShares = zenMultiplier > 1.0
             ? shares.Select(s => new MoneyShare(s.Player, (uint)Math.Min(uint.MaxValue, Math.Round(s.Amount * zenMultiplier)))).ToList()
             : shares;
         _ = MoneyDistribution.TryPayShares(boostedShares, player => this.IsEligibleForMoney(player, killer));
+        // [VEYLORA-CUSTOM END]
         return ValueTask.CompletedTask;
     }
 
@@ -570,7 +572,7 @@ public sealed class Party : AsyncDisposable
         {
             this._distributionList.AddRange(
                 this._partyMembers.OfType<Player>()
-                    .Where(p => p is not PlugIns.Bodyguard.IVeyloraBodyguard
+                    .Where(p => p is not PlugIns.Bodyguard.IVeyloraBodyguard // [VEYLORA-CUSTOM: Exclude bodyguard from EXP share]
                                 && p.Attributes is { }
                                 && (p == killer || killer.Observers.Contains(p))));
         }
@@ -605,7 +607,7 @@ public sealed class Party : AsyncDisposable
             try
             {
                 using var l = await player.ObserverLock.ReaderLockAsync().ConfigureAwait(false);
-                attributes[Stats.NearbyPartyMemberCount] = this._partyMembers.Count(m => m is not PlugIns.Bodyguard.IVeyloraBodyguard && player.Observers.Contains(m));
+                attributes[Stats.NearbyPartyMemberCount] = this._partyMembers.Count(m => m is not PlugIns.Bodyguard.IVeyloraBodyguard && player.Observers.Contains(m)); // [VEYLORA-CUSTOM: Exclude bodyguard from nearby party count]
             }
             catch (Exception ex)
             {

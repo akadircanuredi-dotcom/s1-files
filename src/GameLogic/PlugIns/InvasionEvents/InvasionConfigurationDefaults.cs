@@ -65,6 +65,7 @@ internal static class InvasionConfigurationDefaults
         Mobs =
         [
             new(InvasionMonsters.WhiteWizard, 1, [InvasionMaps.Lorencia, InvasionMaps.Noria, InvasionMaps.Devias], SpawnMapStrategy.RandomMap, announceDeath: true),
+            // [VEYLORA-CUSTOM: Reduced White Wizard escort counts (stock: 15 soldiers, 10 archers)]
             new(InvasionMonsters.DestructiveOgreSoldier, 5, [], SpawnMapStrategy.RandomMap),
             new(InvasionMonsters.DestructiveOgreArcher, 5, [], SpawnMapStrategy.RandomMap),
         ],

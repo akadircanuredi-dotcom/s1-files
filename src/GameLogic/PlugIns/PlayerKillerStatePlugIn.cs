@@ -55,6 +55,7 @@ public class PlayerKillerStatePlugIn : IAttackableGotKilledPlugIn
             return true;
         }
 
+        // [VEYLORA-CUSTOM START: Lorencia central PvP Ring (139..142, 126..129) is PK-free]
         if (killer.CurrentMap?.Definition.Number == 0
             && killer.Position.X is >= 139 and <= 142
             && killer.Position.Y is >= 126 and <= 129
@@ -65,6 +66,7 @@ public class PlayerKillerStatePlugIn : IAttackableGotKilledPlugIn
             // Lorencia central PvP Ring is PK-free.
             return true;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (killedPlayer.SelectedCharacter is not { } killedCharacter)
         {

@@ -36,10 +36,12 @@ public class TalkNpcAction
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Validate NPC proximity on talk]
         if (!await VeyloraValidationService.CheckNpcInteractionAsync(player, npc, null, false, "talk").ConfigureAwait(false))
         {
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var isMerchant = npcStats.MerchantStore != null && npcStats.MerchantStore.Items.Count > 0;
         var advancePlayerState = this.AdvancePlayerState(npc);
@@ -156,6 +158,7 @@ public class TalkNpcAction
             case NpcWindow.ChaosMachine:
             case NpcWindow.RemoveJohOption:
             default:
+                // [VEYLORA-CUSTOM START: Apply NPC Elf Helper / dialog buffs directly]
                 if (session.Npc.Definition is { NpcWindow: NpcWindow.NpcDialog, Buffs.Count: > 0 })
                 {
                     await new Quests.NpcBuffRequestAction().RequestBuffAsync(session.Player).ConfigureAwait(false);
@@ -163,6 +166,7 @@ public class TalkNpcAction
                     await session.Player.PlayerState.TryAdvanceToAsync(PlayerState.EnteredWorld).ConfigureAwait(false);
                     break;
                 }
+                // [VEYLORA-CUSTOM END]
 
                 await TryShowNpcWindowAsync(session).ConfigureAwait(false);
                 break;

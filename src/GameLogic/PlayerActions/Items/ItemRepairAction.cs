@@ -4,7 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.PlayerActions.Items;
 
-using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameLogic.Views.Inventory;
 using MUnique.OpenMU.Interfaces;
@@ -22,12 +22,14 @@ public class ItemRepairAction
     public async ValueTask RepairItemAsync(Player player, byte slot)
     {
         using var loggerScope = player.Logger.BeginScope(this.GetType());
+        // [VEYLORA-CUSTOM START: Validate NPC proximity on pet repair]
         if (slot == InventoryConstants.PetSlot
             && !await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, false, "repair_pet").ConfigureAwait(false))
         {
             player.Logger.LogWarning("Cheater Warning: Player tried to repair pet slot, without nearby opened NPC. Character: [{0}], Account: [{1}]", player.SelectedCharacter?.Name, player.Account?.LoginName);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var item = player.Inventory?.GetItem(slot);
         if (item is null)
@@ -79,11 +81,13 @@ public class ItemRepairAction
     /// </remarks>
     public async ValueTask RepairAllItemsAsync(Player player)
     {
+        // [VEYLORA-CUSTOM START: Validate NPC proximity on repair all]
         if (!await VeyloraValidationService.CheckNpcInteractionAsync(player, player.OpenedNpc, null, false, "repair_all").ConfigureAwait(false))
         {
             player.Logger.LogWarning("Cheater Warning: Player tried to repair all items, without nearby opened NPC. Character: [{0}], Account: [{1}]", player.SelectedCharacter?.Name, player.Account?.LoginName);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         // TODO: Check if NPC is able to repair all items. Maybe specified by npc dialog type
         for (byte i = InventoryConstants.FirstEquippableItemSlotIndex; i <= InventoryConstants.LastEquippableItemSlotIndex; i++)

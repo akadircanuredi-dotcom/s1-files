@@ -73,7 +73,7 @@ public class NpcBuffRequestAction
 
         if (anyApplied)
         {
-            PlugIns.VeyloraReconnectStatePlugIn.CapturePlayerState(player);
+            PlugIns.VeyloraReconnectStatePlugIn.CapturePlayerState(player); // [VEYLORA-CUSTOM: Persist NPC Elf Helper buff]
             return;
         }
 

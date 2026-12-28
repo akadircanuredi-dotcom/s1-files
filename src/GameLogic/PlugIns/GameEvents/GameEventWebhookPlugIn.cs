@@ -73,7 +73,7 @@ public sealed class GameEventWebhookPlugIn
         return gameEvent switch
         {
             BossKilledEvent => configuration.ForwardBossKills,
-            PlayerKilledEvent => configuration.ForwardBossKills,
+            PlayerKilledEvent => configuration.ForwardBossKills, // [VEYLORA-CUSTOM: Forward PvP kills to Discord webhook]
             CharacterLevelMilestoneEvent => configuration.ForwardLevelMilestones,
             MonsterItemDroppedEvent drop => configuration.ForwardItemDrops
                 && drop.ItemLevel >= configuration.DropMinimumItemLevel

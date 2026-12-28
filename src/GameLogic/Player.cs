@@ -37,7 +37,7 @@ using Nito.AsyncEx;
 /// <summary>
 /// The base implementation of a player.
 /// </summary>
-public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacker, ITrader, IPartyMember, IRotatable, IHasBucketInformation, ISupportWalk, IMovable, ILoggerOwner<Player>
+public partial class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacker, ITrader, IPartyMember, IRotatable, IHasBucketInformation, ISupportWalk, IMovable, ILoggerOwner<Player>
 {
     private static readonly MagicEffectDefinition GMEffect = new GameMasterMagicEffectDefinition
     {
@@ -1330,6 +1330,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         this.ClearOpenedNpc();
         this.ClearPartyInvitation();
 
+        // [VEYLORA-CUSTOM: Persist player buffs/summon/state on logout/character switch]
         PlugIns.VeyloraReconnectStatePlugIn.CapturePlayerState(this);
 
         await this.SetSelectedCharacterAsync(null).ConfigureAwait(false);
@@ -2029,30 +2030,6 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
     }
 
     /// <summary>
-    /// Removes any leftover Blood Castle Archangel quest items from the character's inventory
-    /// when entering the world outside of a running Blood Castle event.
-    /// </summary>
-    /// <param name="character">The character.</param>
-    private async ValueTask RemoveLeftoverBloodCastleQuestItemsAsync(Character character)
-    {
-        if (character.Inventory is null)
-        {
-            return;
-        }
-
-        var leftoverItems = character.Inventory.Items
-            .Where(item => item.IsArchangelQuestItem())
-            .ToList();
-
-        foreach (var item in leftoverItems)
-        {
-            character.Inventory.Items.Remove(item);
-            await this.PersistenceContext.DeleteAsync(item).ConfigureAwait(false);
-            this.Logger.LogInformation("Removed leftover Blood Castle quest item {item} from character {character} on enter world.", item, character);
-        }
-    }
-
-    /// <summary>
     /// Creates the exception for an operation which needs a character in the game, but there is none.
     /// </summary>
     /// <returns>The exception.</returns>
@@ -2197,6 +2174,7 @@ public class Player : AsyncDisposable, IBucketMapObserver, IAttackable, IAttacke
         if (!await this.GameContext.MiniGames.TryRejoinAsync(this).ConfigureAwait(false))
         {
             this.MoveOutOfMiniGameMap(selectedCharacter);
+            // [VEYLORA-CUSTOM: Clean leftover BC quest items on login outside event (see Player.Veylora.cs)]
             await this.RemoveLeftoverBloodCastleQuestItemsAsync(selectedCharacter).ConfigureAwait(false);
         }
 

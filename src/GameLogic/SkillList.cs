@@ -13,7 +13,7 @@ using MUnique.OpenMU.GameLogic.Views.Character;
 /// <summary>
 /// The implementation of the skill list, which automatically adds the passive skill power ups to the player.
 /// </summary>
-public sealed class SkillList : ISkillList, IDisposable
+public sealed partial class SkillList : ISkillList, IDisposable
 {
     private readonly IDictionary<ushort, SkillEntry> _availableSkills;
 
@@ -50,7 +50,7 @@ public sealed class SkillList : ISkillList, IDisposable
         this._availableSkills = this.CreateAvailableSkills();
         this._itemSkills = new List<SkillEntry>();
         this._player.Inventory.EquippedItems
-            .Where(item => GrantsItemSkill(item) && item.HasEffect(DateTime.UtcNow))
+            .Where(item => GrantsItemSkill(item) && item.HasEffect(DateTime.UtcNow)) // [VEYLORA-CUSTOM: Always grant built-in PetSlot mount skills (see SkillList.Veylora.cs)]
             .Where(item => (item.Definition ?? throw Error.NotInitializedProperty(item, nameof(item.Definition))).Skill != null)
             .ForEach(item => this.TryAddItemSkill(item.Definition!.Skill!));
         this._inventory = this._player.Inventory;
@@ -104,25 +104,6 @@ public sealed class SkillList : ISkillList, IDisposable
         {
             await this._player.InvokeViewPlugInAsync<ISkillListViewPlugIn>(p => p.RemoveSkillAsync(replacedSkill)).ConfigureAwait(false);
         }
-    }
-
-    /// <summary>
-    /// Adds a learned skill entry without creating an EF-tracked entity (used for in-memory template players).
-    /// </summary>
-    /// <param name="skill">The skill definition to add.</param>
-    internal async ValueTask AddInMemorySkillAsync(Skill skill)
-    {
-        if (this.ContainsSkill(skill.Number.ToUnsigned()))
-        {
-            return;
-        }
-
-        var skillEntry = new SkillEntry
-        {
-            Skill = skill,
-            Level = 0,
-        };
-        await this.AddLearnedSkillAsync(skillEntry).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -332,13 +313,10 @@ public sealed class SkillList : ISkillList, IDisposable
         }
     }
 
-    private static bool GrantsItemSkill(Item item) =>
-        item.HasSkill || item.ItemSlot == InventoryConstants.PetSlot;
-
     private async ValueTask Inventory_WearingItemsChangedAsync(ItemEventArgs eventArgs)
     {
         var item = eventArgs.Item;
-        if (!GrantsItemSkill(item) || item.Definition?.Skill is null)
+        if (!GrantsItemSkill(item) || item.Definition?.Skill is null) // [VEYLORA-CUSTOM: Built-in PetSlot mount skills]
         {
             return;
         }

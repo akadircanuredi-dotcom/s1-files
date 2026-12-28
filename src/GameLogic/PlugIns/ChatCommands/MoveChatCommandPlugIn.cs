@@ -15,7 +15,7 @@ using MUnique.OpenMU.PlugIns;
 [Guid("4564AE2B-4819-4155-B5B2-FE2ED0CF7A7F")]
 [PlugIn]
 [Display(Name = nameof(PlugInResources.MoveChatCommandPlugIn_Name), Description = nameof(PlugInResources.MoveChatCommandPlugIn_Description), ResourceType = typeof(PlugInResources))]
-[ChatCommandHelp(Command, typeof(MoveChatCommandArgs), CharacterStatus.GameMaster)]
+[ChatCommandHelp(Command, typeof(MoveChatCommandArgs), CharacterStatus.GameMaster)] // [VEYLORA-CUSTOM: GM-only /move]
 public class MoveChatCommandPlugIn : ChatCommandPlugInBase<MoveChatCommandArgs>
 {
     private const string Command = "/move";
@@ -24,7 +24,7 @@ public class MoveChatCommandPlugIn : ChatCommandPlugInBase<MoveChatCommandArgs>
     public override string Key => Command;
 
     /// <inheritdoc/>
-    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster;
+    public override CharacterStatus MinCharacterStatusRequirement => CharacterStatus.GameMaster; // [VEYLORA-CUSTOM: GM-only /move]
 
     /// <inheritdoc />
     protected override async ValueTask DoHandleCommandAsync(Player player, MoveChatCommandArgs arguments)

@@ -609,7 +609,7 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
             player.PlayerPickedUpItem -= this.OnPlayerPickedUpItemAsync;
             player.Died -= this.OnPlayerDied;
             var remainingPlayerCount = await this._players.RemoveAsync(player).ConfigureAwait(false);
-            var cantGameProceed = remainingPlayerCount == 0 && this.State != MiniGameState.Open && this._disconnectedCharacters.IsEmpty;
+            var cantGameProceed = remainingPlayerCount == 0 && this.State != MiniGameState.Open && this._disconnectedCharacters.IsEmpty; // [VEYLORA-CUSTOM: Wait for reconnecting characters]
 
             if (cantGameProceed)
             {

@@ -11,9 +11,9 @@ using Nito.AsyncEx;
 /// <summary>
 /// The default drop generator.
 /// </summary>
-public class DefaultDropGenerator : IDropGenerator
+public partial class DefaultDropGenerator : IDropGenerator
 {
-    // BaseMoneyDrop deprecated - money drops now scale realistically by monster level.
+    // [VEYLORA-CUSTOM: BaseMoneyDrop deprecated - money drops now scale realistically by monster level (see DefaultDropGenerator.Veylora.cs).]
 
     /// <summary>
     /// The maximum difference between the level of a monster and the drop level of a randomly
@@ -36,7 +36,7 @@ public class DefaultDropGenerator : IDropGenerator
 
     private readonly AsyncLock _lock = new();
     private readonly IRandomizer _randomizer;
-    private readonly GameConfiguration _config;
+    private readonly GameConfiguration _config; // [VEYLORA-CUSTOM]
     private readonly IList<ItemDefinition> _ancientItems;
     private readonly IList<ItemDefinition> _droppableItems;
     private readonly IList<ItemDefinition>?[] _droppableItemsPerMonsterLevel = new IList<ItemDefinition>?[byte.MaxValue + 1];
@@ -54,7 +54,7 @@ public class DefaultDropGenerator : IDropGenerator
     {
         this._excellentItemDropLevelDelta = config.ExcellentItemDropLevelDelta;
         this._randomizer = randomizer;
-        this._config = config;
+        this._config = config; // [VEYLORA-CUSTOM]
         this._maxItemOptionLevelDrop = IsValidOptionLevelDrop(config.MaximumItemOptionLevelDrop)
             ? config.MaximumItemOptionLevelDrop
             : DefaultMaxItemOptionLevelDrop;
@@ -76,10 +76,12 @@ public class DefaultDropGenerator : IDropGenerator
             return ([], null);
         }
 
+        // [VEYLORA-CUSTOM START: Custom boss drop override]
         if (PlugIns.VeyloraBossDropService.TryGenerateDrops(monster, this._config, this._randomizer, out var bossItems, out var bossMoney))
         {
             return (bossItems, bossMoney);
         }
+        // [VEYLORA-CUSTOM END]
 
         using var l = await this._lock.LockAsync().ConfigureAwait(false);
         this._guaranteedDropGroups.Clear();
@@ -104,6 +106,7 @@ public class DefaultDropGenerator : IDropGenerator
         }
 
         uint money = 0;
+        // [VEYLORA-CUSTOM START: BC/DS drop boost (+25%), zen multipliers (Arena 1.8x, others 3.2x), Arena jewel filter]
         var isBcOrDs = map.Number is 9 or 32 or (>= 11 and <= 17) or 52;
         var itemDropRate = (1.0 + (player.Attributes?[Stats.BonusItemDropRate] ?? 0)) * (isBcOrDs ? 1.25 : 1.0);
         var (droppedItems, moneyResult) = this.GenerateDrops(monster, gainedExperience, itemDropRate);
@@ -117,24 +120,11 @@ public class DefaultDropGenerator : IDropGenerator
         {
             droppedItems = droppedItems.Where(item => !IsArenaBlockedDrop(item)).ToList();
         }
+        // [VEYLORA-CUSTOM END]
 
         this._guaranteedDropGroups.Clear();
         this._chanceDropGroups.Clear();
         return (droppedItems ?? Enumerable.Empty<Item>(), money > 0 ? money : null);
-    }
-
-    private static bool IsArenaBlockedDrop(Item item)
-    {
-        if (item.Definition is not { } def)
-        {
-            return false;
-        }
-
-        // Block Jewels (Chaos 12:15; Bless 14:13, Soul 14:14, Life 14:16, Creation 14:22, Guardian 14:31, Gemstone 14:41, Harmony 14:42)
-        // and Loch's Feather / Crest of Monarch (13:14) on Arena only.
-        return (def.Group == 12 && def.Number == 15)
-               || (def.Group == 14 && def.Number is 13 or 14 or 16 or 22 or 31 or 41 or 42)
-               || (def.Group == 13 && def.Number == 14);
     }
 
     /// <inheritdoc/>
@@ -593,58 +583,10 @@ public class DefaultDropGenerator : IDropGenerator
 
         if (item is null && selectedGroup.ItemType == SpecialItemType.Money)
         {
-            droppedMoney = this.CalculateMoneyDrop(monster);
+            droppedMoney = this.CalculateMoneyDrop(monster); // [VEYLORA-CUSTOM: see DefaultDropGenerator.Veylora.cs]
         }
 
         return item;
-    }
-
-    private uint CalculateMoneyDrop(MonsterDefinition monster)
-    {
-        var monsterLevel = 0;
-        try
-        {
-            var levelAttr = monster.Attributes?.FirstOrDefault(a => a.AttributeDefinition == Stats.Level);
-            monsterLevel = levelAttr is not null ? (int)levelAttr.Value : (int)monster[Stats.Level];
-        }
-        catch
-        {
-            monsterLevel = 1;
-        }
-
-        if (monsterLevel <= 0)
-        {
-            monsterLevel = 1;
-        }
-
-        double baseZen;
-        if (monsterLevel <= 10)
-        {
-            baseZen = 10 + (monsterLevel * 2);
-        }
-        else if (monsterLevel <= 30)
-        {
-            baseZen = 30 + ((monsterLevel - 10) * 5);
-        }
-        else if (monsterLevel <= 60)
-        {
-            baseZen = 130 + ((monsterLevel - 30) * 12);
-        }
-        else if (monsterLevel <= 90)
-        {
-            baseZen = 490 + ((monsterLevel - 60) * 20);
-        }
-        else if (monsterLevel <= 120)
-        {
-            baseZen = 1090 + ((monsterLevel - 90) * 35);
-        }
-        else
-        {
-            baseZen = 2140 + ((monsterLevel - 120) * 50);
-        }
-
-        var variance = 0.80 + (this._randomizer.NextDouble() * 0.40);
-        return (uint)Math.Max(1, Math.Round(baseZen * 4.0 * variance));
     }
 
     private Item? GenerateItemFromGroup(MonsterDefinition monster, DropItemGroup selectedGroup)

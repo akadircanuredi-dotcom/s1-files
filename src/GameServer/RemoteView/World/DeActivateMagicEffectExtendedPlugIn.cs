@@ -71,10 +71,12 @@ public class DeActivateMagicEffectExtendedPlugIn : IActivateMagicEffectPlugIn, I
     {
         if (DeActivateMagicEffectPlugIn.TryGetConnection(this._player, effect, out var connection))
         {
+            // [VEYLORA-CUSTOM START: Send 0x2D Remove packet on buff deactivation (Bug #42)]
             if (affectedObject == this._player)
             {
                 await DeActivateMagicEffectPlugIn.SendEffectItemConsumptionAsync(connection, effect, TimeSpan.Zero, false).ConfigureAwait(false);
             }
+            // [VEYLORA-CUSTOM END]
 
             await DeActivateMagicEffectPlugIn.SendShortMagicEffectStatusAsync(connection, this._player, effect, affectedObject, false).ConfigureAwait(false);
         }

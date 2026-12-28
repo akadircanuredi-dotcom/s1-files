@@ -203,9 +203,11 @@ public class Gates : InitializerBase
 
         // Exile
         // Arena
+        // [VEYLORA-CUSTOM START: Updated Arena spawn gate coordinates (62..65, 114..116)]
         targetGates.Add(50, this.CreateExitGate(maps[6], 62, 114, 65, 116, 0, true));
         targetGates.Add(51, this.CreateExitGate(maps[6], 63, 115, 63, 115, 0, true));
         targetGates.Add(52, this.CreateExitGate(maps[6], 64, 115, 64, 115, 0, true));
+        // [VEYLORA-CUSTOM END]
 
         // Atlans
         targetGates.Add(49, this.CreateExitGate(maps[7], 15, 11, 27, 23, 0, true));

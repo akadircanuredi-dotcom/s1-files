@@ -236,7 +236,7 @@ public class EnterMiniGameAction
             return true;
         }
 
-        return true;
+        return true; // [VEYLORA-CUSTOM: Allow PK players to enter mini-games]
     }
 
     private async ValueTask ConsumeTicketItemAsync(Item? ticketItem, Player player)

@@ -77,6 +77,7 @@ internal static class AttackActionValidator
             return await player.IsAttackAllowedAsync(null).ConfigureAwait(false);
         }
 
+        // [VEYLORA-CUSTOM: Validate required weapon and class for skill]
         if (!await VeyloraValidationService.CheckRequiredWeaponAndClassAsync(player, skill).ConfigureAwait(false))
         {
             return false;
@@ -87,10 +88,12 @@ internal static class AttackActionValidator
             return false;
         }
 
+        // [VEYLORA-CUSTOM START: Enforce skill cooldown validation]
         if (!await VeyloraValidationService.CheckSkillCooldownAsync(player, skill, DateTime.UtcNow).ConfigureAwait(false))
         {
             return false;
         }
+        // [VEYLORA-CUSTOM END]
 
         return !IsAttackSkill(skill) || await player.IsAttackAllowedAsync(skill).ConfigureAwait(false);
     }

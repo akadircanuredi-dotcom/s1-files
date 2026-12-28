@@ -331,6 +331,7 @@ public static class AttackableExtensions
             }
         }
 
+        // [VEYLORA-CUSTOM: Apply Veylora balance damage multiplier]
         dmg = VeyloraBalanceConfig.ApplyDamageMultiplier(attacker, defender, skill, dmg);
 
         return defender.GetHitInfo((uint)dmg, attributes, attacker, (uint)manaToll, skill, (uint)petDamage);

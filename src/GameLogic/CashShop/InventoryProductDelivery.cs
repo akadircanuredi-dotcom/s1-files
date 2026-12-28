@@ -81,6 +81,7 @@ internal sealed class InventoryProductDelivery : ICashShopProductDeliveryPlugIn
             item.Level = level;
             var count = item.IsStackable() ? Math.Min(remaining, (int)definition.Durability) : 1;
             item.Durability = item.IsStackable() ? count : definition.Durability;
+            // [VEYLORA-CUSTOM START: Grant Luck on Cash Shop wings/capes]
             if (IsWingOrCapeWithCashShopLuck(definition)
                 && definition.PossibleItemOptions
                     .SelectMany(o => o.PossibleOptions)
@@ -90,15 +91,18 @@ internal sealed class InventoryProductDelivery : ICashShopProductDeliveryPlugIn
                 luckLink.ItemOption = luckOption;
                 item.ItemOptions.Add(luckLink);
             }
+            // [VEYLORA-CUSTOM END]
 
             remaining -= count;
             yield return item;
         }
     }
 
+    // [VEYLORA-CUSTOM START: Identify Cash Shop wings/capes receiving automatic Luck]
     private static bool IsWingOrCapeWithCashShopLuck(ItemDefinition definition)
     {
         return (definition.Group == 12 && definition.Number is 3 or 4 or 5 or 6 or 42 or 49)
             || (definition.Group == 13 && definition.Number == 30);
     }
+    // [VEYLORA-CUSTOM END]
 }

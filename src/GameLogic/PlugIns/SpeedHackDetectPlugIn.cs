@@ -58,6 +58,7 @@ public class SpeedHackDetectPlugIn : IFeaturePlugIn, ISupportCustomConfiguration
     /// <inheritdoc/>
     public async ValueTask ValidateWalkRequestAsync(Player player, Memory<WalkingStep> steps, WalkRequestValidationArgs eventArgs)
     {
+        // [VEYLORA-CUSTOM: Combine Veylora walk validation with stock speed-hack check]
         var allowedByGuard = await VeyloraValidationService.ValidateWalkRequestAsync(player, steps, this._timeProvider.GetUtcNow().UtcDateTime).ConfigureAwait(false);
         var speedHackArgs = new SpeedHackCheckEventArgs();
         await this.WalkCheatCheckAsync(player, steps, speedHackArgs).ConfigureAwait(false);

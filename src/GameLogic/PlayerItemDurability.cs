@@ -55,7 +55,7 @@ internal sealed class PlayerItemDurability
 
         // The original implementation decreases a flat 2% per hit, regardless of the configured damage
         // per durability, and scales it with the trainable pet duration increase instead.
-        // Reduce Dark Raven durability loss by 10x total (Bug #4 revize: 2x more durable than 0.2) so it doesn't die too quickly.
+        // [VEYLORA-CUSTOM: Reduce Dark Raven durability loss by 10x total (Bug #4 revize)]
         var decrement = (damage * RavenDamageDecrementFactor / (hitsPerOneItemDurability + attributes[Stats.TrainablePetDurationIncrease])) * 0.1;
         await this.DecreaseItemDurabilityAsync(item, decrement).ConfigureAwait(false);
 
@@ -74,6 +74,7 @@ internal sealed class PlayerItemDurability
     /// <returns>A task representing the asynchronous operation.</returns>
     public async ValueTask DecreaseItemDurabilityAsync(Item item, double decrement)
     {
+        // [VEYLORA-CUSTOM START: Timed/CashShop pets expire by time rather than losing durability]
         if (item.ItemSlot == InventoryConstants.PetSlot
             && (item.IsTimeLimited() || item.Definition is { Group: 13, Number: 64 or 65 or 67 or 80 or 106 or 123 }))
         {
@@ -81,6 +82,7 @@ internal sealed class PlayerItemDurability
             // expire by time rather than losing durability.
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (this._player.Attributes?[Stats.ItemDurabilityProtection] > 0
             && item.ItemSlot != InventoryConstants.PetSlot

@@ -7,7 +7,7 @@ namespace MUnique.OpenMU.GameServer.RemoteView;
 using System.Buffers;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic;
-using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameServer.MessageHandler;
 using MUnique.OpenMU.Network;
@@ -17,7 +17,7 @@ using MUnique.OpenMU.PlugIns;
 /// <summary>
 /// A player that is playing through a remote connection.
 /// </summary>
-public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
+public partial class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
 {
     private readonly byte[] _packetBuffer = new byte[0xFF];
 
@@ -43,10 +43,8 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         this.MainPacketHandler.Initialize();
         this.Connection!.PacketReceived += this.PacketReceivedAsync;
         this.Connection!.Disconnected += this.DisconnectAsync;
-        if (this.Connection is Connection concrete && concrete.PacketCryptoSession is { } crypto)
-        {
-            crypto.SecurityViolation += this.OnPacketCryptoViolation;
-        }
+        // [VEYLORA-CUSTOM: Attach packet crypto violation handler (see RemotePlayer.Veylora.cs)]
+        this.AttachVeyloraCryptoHandler(this.Connection);
     }
 
     /// <inheritdoc />
@@ -115,6 +113,7 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
     /// <inheritdoc/>
     protected override async ValueTask InternalDisconnectAsync()
     {
+        // [VEYLORA-CUSTOM: Untrack player from VeyloraGuard]
         VeyloraGuardService.Untrack(this);
         await base.InternalDisconnectAsync().ConfigureAwait(false);
         if (this.Connection is { Connected: true })
@@ -123,32 +122,6 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
             this.Connection.Dispose();
             this.Connection = null;
         }
-    }
-
-    /// <summary>
-    /// Begins a new VeyloraGuard cryptographic session and transmits the nonce packet (<c>C1 15 FA 01</c>).
-    /// </summary>
-    /// <returns>The task.</returns>
-    internal async ValueTask SendVeyloraGuardNonceAsync()
-    {
-        if (this.Connection is not { Connected: true } connection)
-        {
-            return;
-        }
-
-        var nonce = VeyloraGuardService.BeginSecureSession(this);
-        byte flags = VeyloraGuardCrypto.IsKeyConfigured ? (byte)0x01 : (byte)0x00;
-        await connection.SendAsync(() =>
-        {
-            var span = connection.Output.GetSpan(VeyloraGuardCrypto.NoncePacketLength);
-            span[0] = 0xC1;
-            span[1] = VeyloraGuardCrypto.NoncePacketLength;
-            span[2] = VeyloraGuardCrypto.PacketCode;
-            span[3] = VeyloraGuardCrypto.NonceSubCode;
-            nonce.CopyTo(span.Slice(4, VeyloraGuardCrypto.NonceLength));
-            span[4 + VeyloraGuardCrypto.NonceLength] = flags;
-            return VeyloraGuardCrypto.NoncePacketLength;
-        }).ConfigureAwait(false);
     }
 
     /// <inheritdoc/>
@@ -163,10 +136,8 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         // can still close it.
         if (this.Connection is { } connection)
         {
-            if (connection is Connection concrete && concrete.PacketCryptoSession is { } crypto)
-            {
-                crypto.SecurityViolation -= this.OnPacketCryptoViolation;
-            }
+            // [VEYLORA-CUSTOM: Detach packet crypto violation handler]
+            this.DetachVeyloraCryptoHandler(connection);
 
             this.Connection = null;
             connection.PacketReceived -= this.PacketReceivedAsync;
@@ -235,79 +206,12 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
                     this.Logger.LogDebug("[C->S] {0}", buffer.ToArray().AsString());
                 }
 
-                if (buffer.Length < 3)
-                {
-                    if (VeyloraGuardService.RecordMalformedPacket(this, $"Packet too short (len={buffer.Length})."))
-                    {
-                        await VeyloraPunishmentService.ReportAsync(this, "MALFORMED_PACKET", "Repeated short packets.").ConfigureAwait(false);
-                        await this.DisconnectAsync().ConfigureAwait(false);
-                    }
-
-                    return;
-                }
-
-                if (this.Connection is Connection concreteConn && concreteConn.PacketCryptoSession is { IsEncrypted: false } cryptoSession)
-                {
-                    var packetHeader = buffer.Span[0];
-                    var packetCode = (packetHeader is 0xC1 or 0xC3) ? buffer.Span[2] : (buffer.Length >= 4 ? buffer.Span[3] : (byte)0);
-                    var inHandshakeGrace = (DateTime.UtcNow - VeyloraGuardService.GetState(this).ConnectedAtUtc).TotalSeconds < 3.0;
-                    if (cryptoSession.Mode == VeyloraPacketCryptoMode.Required)
-                    {
-                        // Allow pre-handshake ClientLive ping (0x0E) and initial Checksum (0x03) during the 3s grace window while X25519 finishes.
-                        if (!(inHandshakeGrace && packetCode is 0x0E or 0x03))
-                        {
-                            await VeyloraPunishmentService.ReportAsync(this, "FORGED_CRYPTO", $"Unencrypted packet 0x{packetCode:X2} rejected while VEYLORA_PACKET_CRYPTO=required.").ConfigureAwait(false);
-                            await this.DisconnectAsync().ConfigureAwait(false);
-                            return;
-                        }
-                    }
-                    else if (!(inHandshakeGrace && packetCode is 0x0E or 0x03) && cryptoSession.MarkLegacyLoggedOnce())
-                    {
-                        VeyloraGuardService.LogSecurityEvent(this, "PACKET_CRYPTO_LEGACY", "INFO", $"Client connected without VLP1 packet encryption (optional mode, firstCode=0x{packetCode:X2}).");
-                    }
-                }
-
-                var rateVerdict = VeyloraGuardService.CheckPacketRateLimit(this, buffer.Span);
-                if (rateVerdict == VeyloraGuardService.PacketRateVerdict.Drop)
+                // [VEYLORA-CUSTOM START: Packet validation, crypto mode, rate limit & economy lock (see RemotePlayer.Veylora.cs)]
+                if (await this.TryHandleVeyloraIncomingPacketAsync(buffer).ConfigureAwait(false))
                 {
                     return;
                 }
-
-                if (rateVerdict == VeyloraGuardService.PacketRateVerdict.Disconnect)
-                {
-                    VeyloraGuardService.NotifyIpAbuse(this, TimeSpan.FromMinutes(5), "packet flood");
-                    await VeyloraPunishmentService.ReportAsync(this, "PACKET_FLOOD", "Exceeded packet rate limit; disconnecting.").ConfigureAwait(false);
-                    await this.DisconnectAsync().ConfigureAwait(false);
-                    return;
-                }
-
-                if (VeyloraGuardService.IsEconomyPacket(buffer.Span))
-                {
-                    if (VeyloraGuardService.IsLeaving(this) || !this.IsConnected)
-                    {
-                        VeyloraGuardService.LogSecurityEvent(this, "ECONOMY_STATE", "WARN", "Economy packet blocked during logout/disconnect window.");
-                        return;
-                    }
-
-                    var guardState = VeyloraGuardService.GetState(this);
-                    await guardState.EconomyLock.WaitAsync().ConfigureAwait(false);
-                    try
-                    {
-                        if (VeyloraGuardService.IsLeaving(this) || !this.IsConnected)
-                        {
-                            VeyloraGuardService.LogSecurityEvent(this, "ECONOMY_STATE", "WARN", "Economy packet blocked after acquiring lock while leaving.");
-                            return;
-                        }
-
-                        await this.RunPersistenceExclusiveAsync(() => this.MainPacketHandler.HandlePacketAsync(this, buffer)).ConfigureAwait(false);
-                    }
-                    finally
-                    {
-                        guardState.EconomyLock.Release();
-                    }
-
-                    return;
-                }
+                // [VEYLORA-CUSTOM END]
 
                 await this.RunPersistenceExclusiveAsync(() => this.MainPacketHandler.HandlePacketAsync(this, buffer)).ConfigureAwait(false);
             }
@@ -320,22 +224,6 @@ public class RemotePlayer : Player, IClientVersionProvider, IHasIpAddress
         {
             this.Logger.LogError(ex, $"Error while processing the message: {buffer.ToArray().AsString()}");
         }
-    }
-
-    private void OnPacketCryptoViolation(string reason)
-    {
-        _ = Task.Run(async () =>
-        {
-            try
-            {
-                await VeyloraPunishmentService.ReportAsync(this, "FORGED_CRYPTO", reason).ConfigureAwait(false);
-                await this.DisconnectAsync().ConfigureAwait(false);
-            }
-            catch
-            {
-                // Ignore disconnect errors during violation teardown.
-            }
-        });
     }
 
     private string GetAccountName()

@@ -74,7 +74,7 @@ public class PickupItemAction
                 break;
             case DroppedItem droppedItem:
                 {
-                    var pickedQuantity = Math.Max(1, (int)droppedItem.Item.Durability);
+                    var pickedQuantity = Math.Max(1, (int)droppedItem.Item.Durability); // [VEYLORA-CUSTOM: JewelBank auto-deposit qty]
                     var (success, stackTarget) = await TryPickupItemAsync(player, droppedItem).ConfigureAwait(false);
                     if (success)
                     {
@@ -82,19 +82,23 @@ public class PickupItemAction
                         {
                             await player.InvokeViewPlugInAsync<IItemPickUpFailedPlugIn>(p => p.ItemPickUpFailedAsync(ItemPickFailReason.ItemStacked)).ConfigureAwait(false);
                             await player.InvokeViewPlugInAsync<IItemDurabilityChangedPlugIn>(p => p.ItemDurabilityChangedAsync(stackTarget, false)).ConfigureAwait(false);
+                            // [VEYLORA-CUSTOM START: Auto-deposit stacked jewels to Jewel Bank]
                             if (player.Account is { IsBot: false })
                             {
                                 await PlugIns.VeyloraJewelBankService.TryAutoDepositPickedItemAsync(player, stackTarget, pickedQuantity).ConfigureAwait(false);
                             }
+                            // [VEYLORA-CUSTOM END]
                         }
                         else
                         {
                             await player.InvokeViewPlugInAsync<IItemAppearPlugIn>(p => p.ItemAppearAsync(droppedItem.Item)).ConfigureAwait(false);
+                            // [VEYLORA-CUSTOM START: Auto-deposit picked jewels to Jewel Bank]
                             if (player.Account is { IsBot: false })
                             {
                                 var pickedInventoryItem = player.Inventory?.GetItem(droppedItem.Item.ItemSlot) ?? droppedItem.Item;
                                 await PlugIns.VeyloraJewelBankService.TryAutoDepositPickedItemAsync(player, pickedInventoryItem).ConfigureAwait(false);
                             }
+                            // [VEYLORA-CUSTOM END]
                         }
                     }
                     else

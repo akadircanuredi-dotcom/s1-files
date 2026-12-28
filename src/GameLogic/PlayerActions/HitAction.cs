@@ -42,6 +42,7 @@ public class HitAction
             }
         }
 
+        // [VEYLORA-CUSTOM START: Validate melee range and line-of-sight]
         if (!await MUnique.OpenMU.GameLogic.PlugIns.VeyloraValidationService.CheckMeleeRangeAsync(player, target).ConfigureAwait(false))
         {
             return;
@@ -51,6 +52,7 @@ public class HitAction
         {
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         player.Rotation = lookingDirection;
         var hitInfo = await target.AttackByAsync(player, null, false).ConfigureAwait(false);

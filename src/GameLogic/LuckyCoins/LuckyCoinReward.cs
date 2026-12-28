@@ -30,10 +30,12 @@ public class LuckyCoinReward
     /// </summary>
     public byte ItemLevel { get; set; }
 
+    // [VEYLORA-CUSTOM START: Optional expiration duration for Lucky Coin rewards]
     /// <summary>
     /// Gets or sets the optional expiration duration in hours (0 = permanent).
     /// </summary>
     public int DurationHours { get; set; }
+    // [VEYLORA-CUSTOM END]
 
     /// <inheritdoc />
     public override string ToString()

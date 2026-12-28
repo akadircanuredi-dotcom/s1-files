@@ -235,10 +235,12 @@ public sealed class BloodCastleContext : MiniGameContext
             await this.TryRemoveQuestItemFromPlayerAsync(state.Player).ConfigureAwait(false);
         }
 
+        // [VEYLORA-CUSTOM START: Remove BC quest items from finishers at event end]
         foreach (var player in finishers)
         {
             await this.TryRemoveQuestItemFromPlayerAsync(player).ConfigureAwait(false);
         }
+        // [VEYLORA-CUSTOM END]
 
         this._highScoreTable = scoreList.AsReadOnly();
 
@@ -249,6 +251,7 @@ public sealed class BloodCastleContext : MiniGameContext
     /// <inheritdoc />
     protected override async ValueTask ShowScoreAsync(Player player)
     {
+        // [VEYLORA-CUSTOM START: Guard against missing score entry (avoid InvalidOperationException)]
         if (this._highScoreTable is { } table
             && table.FirstOrDefault(t => t.Name == player.Name) is { Name: not null } entry)
         {
@@ -256,6 +259,7 @@ public sealed class BloodCastleContext : MiniGameContext
             var (name, score, bonusExp, bonusMoney) = entry;
             await player.InvokeViewPlugInAsync<IBloodCastleScoreTableViewPlugin>(p => p.ShowScoreTableAsync(isSuccessful, name, score, bonusExp, bonusMoney)).ConfigureAwait(false);
         }
+        // [VEYLORA-CUSTOM END]
     }
 
     /// <inheritdoc />

@@ -16,7 +16,7 @@ using MUnique.OpenMU.Interfaces;
 /// <summary>
 /// Handles health recovery for the offline player and their party.
 /// </summary>
-public sealed class HealingHandler
+public sealed partial class HealingHandler
 {
     /// <summary>
     /// The health potions the offline player drinks, best first. Also the shopping list a bot restocks
@@ -84,28 +84,12 @@ public sealed class HealingHandler
 
     private async ValueTask PerformSelfHealingAsync()
     {
-        var healSkill = this.FindHealthRegenerationSkill();
-        if (healSkill is not null && (this._config!.AutoHeal || this.HasHealInBuffSlots(healSkill)))
+        // [VEYLORA-CUSTOM START: Bodyguard cooldown & buff-slot heal logic (see HealingHandler.Veylora.cs)]
+        if (await this.PerformVeyloraSelfHealingAsync().ConfigureAwait(false))
         {
-            var bodyguard = this._player as MUnique.OpenMU.GameLogic.PlugIns.Bodyguard.VeyloraBodyguardPlayer;
-            if (bodyguard is null || DateTime.UtcNow >= bodyguard.NextElfHealUtc)
-            {
-                var threshold = this._config.HealThresholdPercent > 0 ? this._config.HealThresholdPercent : 80;
-                if (this.IsHealthBelowThreshold(this._player, threshold))
-                {
-                    if (bodyguard is not null)
-                    {
-                        bodyguard.NextElfHealUtc = DateTime.UtcNow.AddSeconds(Math.Max(1, bodyguard.Configuration.ElfHealCooldownSeconds));
-                    }
-
-                    await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
-                        p => p.ShowSkillAnimationAsync(this._player, this._player, healSkill.Skill!, true),
-                        includeThis: true).ConfigureAwait(false);
-                    await this._player.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
-                    return;
-                }
-            }
+            return;
         }
+        // [VEYLORA-CUSTOM END]
 
         await this.PerformSelfPotionRecoveryAsync().ConfigureAwait(false);
     }
@@ -136,65 +120,10 @@ public sealed class HealingHandler
         return maxMana > 0 && (mana * 100.0 / maxMana) <= ManaThresholdPercent;
     }
 
-    private async ValueTask PerformPartyHealingAsync()
+    private ValueTask PerformPartyHealingAsync()
     {
-        var healSkill = this.FindHealthRegenerationSkill();
-        IEnumerable<IPartyMember>? members = this._player is PlugIns.Bodyguard.IVeyloraBodyguard guard
-            ? (guard.Owner.Party?.PartyList ?? (IEnumerable<IPartyMember>)[guard.Owner])
-            : this._player.Party?.PartyList;
-        if (healSkill is null || members is null)
-        {
-            return;
-        }
-
-        bool canHealParty = this._config!.AutoHealParty
-            || (this._config.SupportParty && (this._config.AutoHeal || this.HasHealInBuffSlots(healSkill)));
-        if (!canHealParty)
-        {
-            return;
-        }
-
-        var threshold = this._config.HealPartyThresholdPercent > 0
-            ? this._config.HealPartyThresholdPercent
-            : (this._config.HealThresholdPercent > 0 ? this._config.HealThresholdPercent : 80);
-        var healRange = Math.Max(this._config.HuntingRange, healSkill.Skill!.Range + 2);
-
-        var bodyguard = this._player as MUnique.OpenMU.GameLogic.PlugIns.Bodyguard.VeyloraBodyguardPlayer;
-        if (bodyguard is not null && DateTime.UtcNow < bodyguard.NextElfHealUtc)
-        {
-            return;
-        }
-
-        foreach (var member in members.OfType<Player>())
-        {
-            if (member == this._player)
-            {
-                continue;
-            }
-
-            if (!member.IsActive() || !this._player.IsInRange(member, healRange))
-            {
-                continue;
-            }
-
-            if (this.IsHealthBelowThreshold(member, threshold))
-            {
-                if (bodyguard is not null)
-                {
-                    bodyguard.NextElfHealUtc = DateTime.UtcNow.AddSeconds(Math.Max(1, bodyguard.Configuration.ElfHealCooldownSeconds));
-                }
-
-                await this._player.ForEachWorldObserverAsync<IShowSkillAnimationPlugIn>(
-                    p => p.ShowSkillAnimationAsync(this._player, member, healSkill.Skill!, true),
-                    includeThis: true).ConfigureAwait(false);
-
-                await member.ApplyRegenerationAsync(this._player, healSkill).ConfigureAwait(false);
-                if (bodyguard is not null)
-                {
-                    return;
-                }
-            }
-        }
+        // [VEYLORA-CUSTOM: Bodyguard party/owner heal & buff-slot heal support (see HealingHandler.Veylora.cs)]
+        return this.PerformVeyloraPartyHealingAsync();
     }
 
     private bool IsHealthBelowThreshold(IAttackable target, int thresholdPercent)
@@ -232,23 +161,4 @@ public sealed class HealingHandler
         }
     }
 
-    private SkillEntry? FindHealthRegenerationSkill()
-    {
-        return this._player.SkillList?.Skills.FirstOrDefault(
-            s => s.Skill?.SkillType == SkillType.Regeneration
-                 && s.Skill.MagicEffectDef?.PowerUpDefinitions.Any(p => p.TargetAttribute == Stats.CurrentHealth) == true);
-    }
-
-    private bool HasHealInBuffSlots(SkillEntry healSkill)
-    {
-        if (healSkill.Skill is not { } skill)
-        {
-            return false;
-        }
-
-        int number = skill.Number;
-        return this._config!.BuffSkill0Id == number
-               || this._config.BuffSkill1Id == number
-               || this._config.BuffSkill2Id == number;
-    }
 }

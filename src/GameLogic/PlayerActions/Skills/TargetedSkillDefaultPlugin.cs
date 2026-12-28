@@ -84,10 +84,12 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Configurable skill range tolerance & out-of-range logging]
         var maxRange = skill.Range + VeyloraValidationSettings.SkillRangeToleranceTiles;
         if (!player.IsInRange(target.Position, maxRange))
         {
             await VeyloraValidationService.RecordOutOfRangeAttackAsync(player, skillId, player.Position.EuclideanDistanceTo(target.Position), maxRange).ConfigureAwait(false);
+        // [VEYLORA-CUSTOM END]
 
             // target position might be out of sync so we send the current coordinates to the client again.
             if (!(target is ISupportWalk { IsWalking: true }))
@@ -98,10 +100,12 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Enforce line-of-sight on targeted attack skills]
         if (isAttackSkill && !await VeyloraValidationService.CheckLineOfSightAsync(player, target.Position, $"skill_{skillId}").ConfigureAwait(false))
         {
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (skill.SkillType == SkillType.SummonMonster && player.Summon is { })
         {
@@ -122,7 +126,7 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
 
         if (skill.MovesToTarget)
         {
-            VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(2));
+            VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(2)); // [VEYLORA-CUSTOM: Allow skill dash move]
             await player.MoveAsync(target.Position).ConfigureAwait(false);
         }
 

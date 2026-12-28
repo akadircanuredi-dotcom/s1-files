@@ -10,7 +10,7 @@ using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic;
-using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.PlugIns; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameServer.RemoteView;
 using MUnique.OpenMU.Network.Packets;
 using MUnique.OpenMU.PlugIns;
@@ -72,6 +72,7 @@ public class PacketHandlerPlugInContainer<THandler> : StrategyPlugInProvider<byt
     /// <param name="packet">The packet.</param>
     public async ValueTask HandlePacketAsync(RemotePlayer player, Memory<byte> packet)
     {
+        // [VEYLORA-CUSTOM START: Reject and track truncated packet headers]
         if (packet.Length < 3)
         {
             if (VeyloraGuardService.RecordMalformedPacket(player, $"Truncated packet header (len={packet.Length})."))
@@ -82,8 +83,10 @@ public class PacketHandlerPlugInContainer<THandler> : StrategyPlugInProvider<byt
 
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var typeIndex = packet.Span[0] % 2 == 1 ? 2 : 3;
+        // [VEYLORA-CUSTOM START: Reject and track truncated packet codes]
         if (packet.Length <= typeIndex)
         {
             if (VeyloraGuardService.RecordMalformedPacket(player, $"Truncated packet code (len={packet.Length}, hdr=0x{packet.Span[0]:X2})."))
@@ -94,6 +97,7 @@ public class PacketHandlerPlugInContainer<THandler> : StrategyPlugInProvider<byt
 
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var packetType = packet.Span[typeIndex];
         var handler = this[packetType];
@@ -136,6 +140,7 @@ public class PacketHandlerPlugInContainer<THandler> : StrategyPlugInProvider<byt
         if (handler is null)
         {
             // unknown packet
+            // [VEYLORA-CUSTOM START: Track repeated unknown packets]
             var hdr = packet.Length > 0 ? packet.Span[0] : (byte)0;
             var idx = hdr % 2 == 1 ? 2 : 3;
             var code = packet.Length > idx ? packet.Span[idx] : (byte)0;
@@ -144,6 +149,7 @@ public class PacketHandlerPlugInContainer<THandler> : StrategyPlugInProvider<byt
                 await VeyloraPunishmentService.ReportAsync(player, "MALFORMED_PACKET", $"Repeated unknown packets (last=0x{code:X2}).").ConfigureAwait(false);
                 await player.DisconnectAsync().ConfigureAwait(false);
             }
+            // [VEYLORA-CUSTOM END]
 
             return;
         }
@@ -157,11 +163,13 @@ public class PacketHandlerPlugInContainer<THandler> : StrategyPlugInProvider<byt
         if (handler.IsEncryptionExpected && (packet.Span[0] < 0xC3))
         {
             this.Logger.LogWarning($"Packet was not encrypted and will not be handled: {packet.Span.AsString()}");
+            // [VEYLORA-CUSTOM START: Track repeated unencrypted packets]
             if (VeyloraGuardService.RecordMalformedPacket(player, $"Unencrypted packet for {handler.GetType().Name} (hdr=0x{packet.Span[0]:X2})."))
             {
                 await VeyloraPunishmentService.ReportAsync(player, "MALFORMED_PACKET", $"Repeated unencrypted packets for {handler.GetType().Name}.").ConfigureAwait(false);
                 await player.DisconnectAsync().ConfigureAwait(false);
             }
+            // [VEYLORA-CUSTOM END]
 
             return;
         }
