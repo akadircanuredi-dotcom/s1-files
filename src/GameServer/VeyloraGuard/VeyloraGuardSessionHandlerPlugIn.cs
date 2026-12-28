@@ -9,8 +9,9 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlugIns;
-// [VEYLORA-CUSTOM START: In-game Ranking 0xFA 0x10 handler]
+// [VEYLORA-CUSTOM START: In-game Ranking 0xFA 0x10 and VIP Info 0xFA 0x12 handlers]
 using MUnique.OpenMU.GameServer.VeyloraRanking;
+using MUnique.OpenMU.GameServer.VeyloraVip;
 // [VEYLORA-CUSTOM END]
 using MUnique.OpenMU.Network;
 using MUnique.OpenMU.PlugIns;
@@ -48,10 +49,16 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
 
         var subCode = packet.Span[3];
 
-        // [VEYLORA-CUSTOM START: Dispatch 0xFA 0x10 in-game ranking requests]
+        // [VEYLORA-CUSTOM START: Dispatch 0xFA 0x10 ranking and 0xFA 0x12 VIP info requests]
         if (subCode == VeyloraRankingService.RequestSubCode)
         {
             await VeyloraRankingPacketHandler.HandleRequestAsync(player, packet).ConfigureAwait(false);
+            return;
+        }
+
+        if (subCode == VeyloraVipInfoService.RequestSubCode)
+        {
+            await VeyloraVipInfoPacketHandler.HandleRequestAsync(player).ConfigureAwait(false);
             return;
         }
 
