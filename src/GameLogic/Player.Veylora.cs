@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic;
 
 using Microsoft.Extensions.Logging;
+using MUnique.OpenMU.GameLogic.MiniGames;
 
 /// <summary>
 /// Veylora custom player cleanup helpers for <see cref="Player"/>.
