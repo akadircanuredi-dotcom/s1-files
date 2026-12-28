@@ -14,7 +14,7 @@ using MUnique.OpenMU.GameServer.RemoteView;
 /// </summary>
 public partial class LogInHandlerPlugIn
 {
-    private static async ValueTask<(bool Allowed, string? ParsedHwid)> ValidateVeyloraClientSerialAsync(Player player, string serial)
+    private static async ValueTask<(bool Allowed, string? ParsedHwid)> ValidateVeyloraClientSerialAsync(Player player, byte[] serial)
     {
         if (VeyloraGuardService.TryParseClientSerial(serial, out var hwidHex, out var rawHwidBytes))
         {

@@ -59,7 +59,7 @@ public partial class LogInHandlerPlugIn : ISubPacketHandlerPlugIn
         }
 
         // [VEYLORA-CUSTOM START: Validate VeyloraGuard client serial & HWID (see LogInHandlerPlugIn.Veylora.cs)]
-        var (serialAllowed, parsedHwid) = await ValidateVeyloraClientSerialAsync(player, serial).ConfigureAwait(false);
+        var (serialAllowed, parsedHwid) = await ValidateVeyloraClientSerialAsync(player, serial.ToArray()).ConfigureAwait(false);
         if (!serialAllowed)
         {
             return;
