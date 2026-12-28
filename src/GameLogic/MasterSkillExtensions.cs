@@ -14,7 +14,12 @@ public static class MasterSkillExtensions
 {
     private const string FormulaManaRateIncrease = "(2 + (((((((level - 30) ^ 3) + 25000) / 499) / 6)))) * 1.5";
 
-    private static readonly ConcurrentDictionary<string, float[]> ValueResultCache = new();
+    private static readonly ConcurrentDictionary<(string Formula, int MaximumLevel), float[]> ValueResultCache = new();
+
+    /// <summary>
+    /// Gets the level which a master skill needs, so that the skills which depend on it can be learned.
+    /// </summary>
+    public static int MinimumLevelOfRequiredSkill => 10;
 
     /// <summary>
     /// Calculates the effective value of the specified skill, depending on its formula and level.
@@ -93,6 +98,40 @@ public static class MasterSkillExtensions
     }
 
     /// <summary>
+    /// Determines whether the character learned a skill of the previous rank of the same tree,
+    /// at the level which is required to learn the skills of the next one.
+    /// </summary>
+    /// <param name="definition">The definition of the skill which should be learned.</param>
+    /// <param name="learnedSkills">The learned skills of the character.</param>
+    /// <returns><c>true</c>, if the requirement is fulfilled; Otherwise, <c>false</c>.</returns>
+    public static bool HasRequiredRank(this MasterSkillDefinition definition, IEnumerable<SkillEntry> learnedSkills)
+    {
+        return definition.Rank <= 1
+               || learnedSkills.Any(l => l.Skill?.MasterDefinition?.Root is { } root
+                                         && l.Skill.IsAvailable()
+                                         && root.Equals(definition.Root)
+                                         && l.Skill.MasterDefinition.Rank == definition.Rank - 1
+                                         && l.Level >= MinimumLevelOfRequiredSkill);
+    }
+
+    /// <summary>
+    /// Determines whether the character has the skills which are required to learn a master skill.
+    /// </summary>
+    /// <param name="definition">The definition of the skill which should be learned.</param>
+    /// <param name="characterClass">The class of the character.</param>
+    /// <param name="learnedSkills">The learned skills of the character.</param>
+    /// <param name="hasBaseSkill">The function which determines if the character has a skill which isn't a master skill.</param>
+    /// <returns><c>true</c>, if the requirement is fulfilled; Otherwise, <c>false</c>.</returns>
+    public static bool HasRequiredSkills(this MasterSkillDefinition definition, CharacterClass characterClass, IEnumerable<SkillEntry> learnedSkills, Func<Skill, bool> hasBaseSkill)
+    {
+        // A required skill which the character class can't learn would block the skill forever.
+        return definition.RequiredMasterSkills is not { } requiredSkills
+               || requiredSkills.Where(s => s.QualifiedCharacters.Contains(characterClass)).All(s =>
+                   learnedSkills.Any(learned => learned.Skill == s && s.IsAvailable() && learned.Level >= MinimumLevelOfRequiredSkill)
+                   || (s.MasterDefinition is null && hasBaseSkill(s)));
+    }
+
+    /// <summary>
     /// Gets the base <see cref="Skill"/>s of a <see cref="Skill"/>.
     /// </summary>
     /// <param name="skill">The <see cref="Skill"/>.</param>
@@ -132,22 +171,22 @@ public static class MasterSkillExtensions
             return 0f;
         }
 
-        if (!ValueResultCache.TryGetValue(formula, out var results))
+        var results = ValueResultCache.GetOrAdd((formula, maximumLevel), static key => CalculateValues(key.Formula, key.MaximumLevel));
+        return results[level - 1];
+    }
+
+    private static float[] CalculateValues(string formula, int maximumLevel)
+    {
+        var results = new float[maximumLevel];
+        var argument = new Argument("level", 0);
+        var expression = new Expression(formula);
+        expression.addArguments(argument);
+        for (int i = 0; i < maximumLevel; i++)
         {
-            results = new float[maximumLevel];
-
-            var argument = new Argument("level", 0);
-            var expression = new Expression(formula);
-            expression.addArguments(argument);
-            for (int i = 0; i < maximumLevel; i++)
-            {
-                argument.setArgumentValue(i + 1);
-                results[i] = (float)expression.calculate();
-            }
-
-            ValueResultCache.TryAdd(formula, results);
+            argument.setArgumentValue(i + 1);
+            results[i] = (float)expression.calculate();
         }
 
-        return results[level - 1];
+        return results;
     }
 }

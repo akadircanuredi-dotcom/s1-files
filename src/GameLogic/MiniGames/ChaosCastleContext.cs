@@ -23,8 +23,9 @@ using Nito.Disposables.Internals;
 ///     * The map terrain is redefined of not being a safezone anymore.
 ///     * The map is filled up to 100 objects with NPCs
 ///   Then, these objects fight each other. If the player dies, the event is over for that player.
-///   If a npc dies, it doesn't re-spawn. There is a 50% chance, that a died monster explodes and moves players nearby (range 3)
-///   by <see cref="BlowOutDistance"/>, depending on the distance to the killed monster.
+///   If a npc dies, it doesn't re-spawn. There is a 50% chance (by default), that a died monster explodes and moves players nearby (range 3)
+///   by a few coordinates, depending on the distance to the killed monster. The chance and the distances can be
+///   changed with the <see cref="ChaosCastleExplosionFeaturePlugIn"/>.
 ///   During the game, the map is getting smaller (so-called "Trap Status") after a certain amount of objects died
 ///   at the following number of remaining objects:
 ///     * less than 40
@@ -43,14 +44,6 @@ public sealed class ChaosCastleContext : MiniGameContext
 
     private const int MonsterKillPoints = 2;
     private const int PlayerKillPoints = 1;
-
-    private static readonly (int Min, int Max)[] BlowOutDistance =
-    {
-        (3, 4),
-        (3, 4),
-        (2, 3),
-        (0, 1),
-    };
 
     private readonly IGameContext _gameContext;
     private readonly IMapInitializer _mapInitializer;
@@ -81,6 +74,15 @@ public sealed class ChaosCastleContext : MiniGameContext
 
     /// <inheritdoc />
     public override bool AllowPlayerKilling => true;
+
+    /// <inheritdoc />
+    public override double PvpDamageFactor => 0.5;
+
+    /// <inheritdoc />
+    public override double ClassicPvpDamageFactor => 0.5;
+
+    /// <inheritdoc />
+    public override bool ShowShieldBurst => false;
 
     /// <inheritdoc />
     protected override Player? Winner => this._winner;
@@ -286,8 +288,10 @@ public sealed class ChaosCastleContext : MiniGameContext
                 playerState.AddMonsterKill(MonsterKillPoints);
             }
 
-            // There is a 50 % chance, that a died monster explodes and moves players nearby(range 3) by one coordinate.
-            if (Rand.NextRandomBool(50))
+            // A died monster may explode, which pushes the players nearby (range 3) away by a few coordinates.
+            // The chance is 50 % by default, see ChaosCastleExplosionConfiguration.
+            var explosionConfiguration = ChaosCastleExplosionFeaturePlugIn.GetConfiguration(this._gameContext);
+            if (!Rand.NextRandomBool(explosionConfiguration.ExplosionChancePercent))
             {
                 return;
             }
@@ -296,7 +300,7 @@ public sealed class ChaosCastleContext : MiniGameContext
             var playersInRange = monster.CurrentMap.GetAttackablesInRange(position, 3).OfType<Player>();
             foreach (var player in playersInRange)
             {
-                await this.MovePlayerByExplosionAsync(player, position).ConfigureAwait(false);
+                await this.MovePlayerByExplosionAsync(player, position, explosionConfiguration).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
@@ -306,7 +310,7 @@ public sealed class ChaosCastleContext : MiniGameContext
     }
 
     // see also BlowObjsFromPoint
-    private async ValueTask MovePlayerByExplosionAsync(Player player, Point explosionPosition)
+    private async ValueTask MovePlayerByExplosionAsync(Player player, Point explosionPosition, ChaosCastleExplosionConfiguration configuration)
     {
         var playerPosition = player.Position;
         var distance = (int)playerPosition.EuclideanDistanceTo(explosionPosition);
@@ -345,7 +349,7 @@ public sealed class ChaosCastleContext : MiniGameContext
 
         for (int i = 0; i < 5; i++)
         {
-            var (min, max) = BlowOutDistance[distance];
+            var (min, max) = configuration.GetPush(distance);
             var blowX = Rand.NextInt(min, max + 1);
             var blowY = Rand.NextInt(min, max + 1);
             if (Rand.NextRandomBool())

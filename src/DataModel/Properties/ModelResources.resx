@@ -82,6 +82,24 @@
   <data name="Account_State_Description" xml:space="preserve">
     <value></value>
   </data>
+  <data name="Account_BanUntil_Caption" xml:space="preserve">
+    <value>Banned Until</value>
+  </data>
+  <data name="Account_BanUntil_Description" xml:space="preserve">
+    <value>The end (UTC) of a temporary ban. After that, the account can log in again.</value>
+  </data>
+  <data name="Account_BanReason_Caption" xml:space="preserve">
+    <value>Ban Reason</value>
+  </data>
+  <data name="Account_BanReason_Description" xml:space="preserve">
+    <value>The reason of the ban.</value>
+  </data>
+  <data name="Account_BannedBy_Caption" xml:space="preserve">
+    <value>Banned By</value>
+  </data>
+  <data name="Account_BannedBy_Description" xml:space="preserve">
+    <value>The user who banned the account.</value>
+  </data>
   <data name="Account_TimeZone_Caption" xml:space="preserve">
     <value>Time Zone</value>
   </data>
@@ -949,6 +967,12 @@
   <data name="ConfigurationUpdate_InstalledAt_Description" xml:space="preserve">
     <value></value>
   </data>
+  <data name="ConfigurationUpdate_SkippedVersion_Caption" xml:space="preserve">
+    <value>Skipped Version</value>
+  </data>
+  <data name="ConfigurationUpdate_SkippedVersion_Description" xml:space="preserve">
+    <value>The version of the optional update which the operator decided not to install.</value>
+  </data>
   <data name="ConfigurationUpdateState_TypeCaption" xml:space="preserve">
     <value>Configuration Update State</value>
   </data>
@@ -1228,6 +1252,12 @@
   <data name="DropItemGroup_Monster_Description" xml:space="preserve">
     <value></value>
   </data>
+  <data name="DropItemGroup_MaximumItemLevel_Caption" xml:space="preserve">
+    <value>Maximum Item Level</value>
+  </data>
+  <data name="DropItemGroup_MaximumItemLevel_Description" xml:space="preserve">
+    <value>If it is higher than the item level, the level of the dropped item is random between both.</value>
+  </data>
   <data name="DropItemGroup_ItemLevel_Caption" xml:space="preserve">
     <value>Item Level</value>
   </data>
@@ -1300,6 +1330,12 @@
   <data name="DuelConfiguration_TypeDescription" xml:space="preserve">
     <value></value>
   </data>
+  <data name="DuelConfiguration_Variant_Caption" xml:space="preserve">
+    <value>Variant</value>
+  </data>
+  <data name="DuelConfiguration_Variant_Description" xml:space="preserve">
+    <value>Defines where a duel takes place: in the duel arena, or on the map where the two players are standing.</value>
+  </data>
   <data name="DuelConfiguration_MaximumScore_Caption" xml:space="preserve">
     <value>Maximum Score</value>
   </data>
@@ -1335,6 +1371,24 @@
   </data>
   <data name="DuelConfiguration_DuelAreas_Description" xml:space="preserve">
     <value></value>
+  </data>
+  <data name="DuelVariant_TypeCaption" xml:space="preserve">
+    <value>Duel Variant</value>
+  </data>
+  <data name="DuelVariant_TypeDescription" xml:space="preserve">
+    <value>The variant of the duel system, which defines where a duel takes place.</value>
+  </data>
+  <data name="DuelVariant_DuelArena_Caption" xml:space="preserve">
+    <value>Duel Arena</value>
+  </data>
+  <data name="DuelVariant_DuelArena_Description" xml:space="preserve">
+    <value>The duelists are teleported into a free area of the duel arena, where other players can watch them.</value>
+  </data>
+  <data name="DuelVariant_CurrentMap_Caption" xml:space="preserve">
+    <value>Current Map</value>
+  </data>
+  <data name="DuelVariant_CurrentMap_Description" xml:space="preserve">
+    <value>The duel takes place on the map where the duelists are standing, like before Season 4.</value>
   </data>
   <data name="EnterGate_TypeCaption" xml:space="preserve">
     <value>Enter Gate</value>
@@ -2541,6 +2595,12 @@
   </data>
   <data name="ItemCrafting_IntroducedIn_Description" xml:space="preserve">
     <value>The version of the original game which introduced this crafting. It is informational.</value>
+  </data>
+  <data name="ItemCrafting_MaximumRunCount_Caption" xml:space="preserve">
+    <value>Maximum Run Count</value>
+  </data>
+  <data name="ItemCrafting_MaximumRunCount_Description" xml:space="preserve">
+    <value>How many times the crafting can be executed at once, with the items of all runs in the dialog. Only clients which send a run count can execute more than one run. More than one run also needs the plain simple crafting handler (no handler class name), results which don't modify referenced items and aren't one randomly selected out of more, and every required item to disappear on success and on failure; otherwise, the crafting runs once.</value>
   </data>
   <data name="ItemCrafting_SimpleCraftingSettings_Caption" xml:space="preserve">
     <value>Simple Crafting Settings</value>
@@ -6855,5 +6915,101 @@
   </data>
   <data name="Skill_RageSettings_Caption" xml:space="preserve">
     <value>Rage Settings</value>
+  </data>
+  <data name="Skill_SummonedMonster_Caption" xml:space="preserve">
+    <value>Summoned Monster</value>
+  </data>
+  <data name="Skill_SummonedMonster_Description" xml:space="preserve">
+    <value>The monster which is summoned by this skill. Only relevant for skills of the type "SummonMonster".</value>
+  </data>
+  <data name="GameConfiguration_ExcellentDamageMultiplier_Caption" xml:space="preserve">
+    <value>Excellent Damage Multiplier</value>
+  </data>
+  <data name="GameConfiguration_ExcellentDamageMultiplier_Description" xml:space="preserve">
+    <value>The multiplier of the damage of excellent hits.</value>
+  </data>
+  <data name="GameConfiguration_OverrateDamageMultiplier_Caption" xml:space="preserve">
+    <value>Overrate Damage Multiplier</value>
+  </data>
+  <data name="GameConfiguration_OverrateDamageMultiplier_Description" xml:space="preserve">
+    <value>The multiplier of the damage, when the defense rate of the target is higher than the attack rate of the attacker. It is not applied to the damage between players.</value>
+  </data>
+  <data name="GameConfiguration_MinimumDamageLevelDivisor_Caption" xml:space="preserve">
+    <value>Minimum Damage Level Divisor</value>
+  </data>
+  <data name="GameConfiguration_MinimumDamageLevelDivisor_Description" xml:space="preserve">
+    <value>The level of the attacker divided by this value is the minimum damage of a hit. If it is 0, the minimum damage is 1.</value>
+  </data>
+  <data name="GameConfiguration_MinimumHitChance_Caption" xml:space="preserve">
+    <value>Minimum Hit Chance</value>
+  </data>
+  <data name="GameConfiguration_MinimumHitChance_Description" xml:space="preserve">
+    <value>The chance to hit a target whose defense rate is not lower than the attack rate of the attacker. 0.03 means 3 %.</value>
+  </data>
+  <data name="DuelConfiguration_ClassicPvpDamageMultiplier_Caption" xml:space="preserve">
+    <value>Damage Multiplier Without Shield</value>
+  </data>
+  <data name="DuelConfiguration_ClassicPvpDamageMultiplier_Description" xml:space="preserve">
+    <value>The multiplier of the damage in a duel, when the target has no shield.</value>
+  </data>
+  <data name="ItemDefinition_IsTwoHanded_Caption" xml:space="preserve">
+    <value>Is Two-Handed</value>
+  </data>
+  <data name="ItemDefinition_IsTwoHanded_Description" xml:space="preserve">
+    <value>If active, the item needs both hands. The other hand can only hold ammunition.</value>
+  </data>
+  <data name="GameConfiguration_BaseMoneyDrop_Caption" xml:space="preserve">
+    <value>Base Money Drop</value>
+  </data>
+  <data name="GameConfiguration_BaseMoneyDrop_Description" xml:space="preserve">
+    <value>The amount of money which is added to the gained experience, when a monster drops money.</value>
+  </data>
+  <data name="GameConfiguration_SkillDropChancePercent_Caption" xml:space="preserve">
+    <value>Skill Drop Chance (%)</value>
+  </data>
+  <data name="GameConfiguration_SkillDropChancePercent_Description" xml:space="preserve">
+    <value>The chance in percent that a dropped item has its skill, if it can have one.</value>
+  </data>
+  <data name="GameConfiguration_ItemDropLevelGap_Caption" xml:space="preserve">
+    <value>Item Drop Level Gap</value>
+  </data>
+  <data name="GameConfiguration_ItemDropLevelGap_Description" xml:space="preserve">
+    <value>A monster does not randomly drop items whose drop level is lower than its own level by this value or more. Items of a drop item group are not affected.</value>
+  </data>
+  <data name="GameConfiguration_HeroStateDuration_Caption" xml:space="preserve">
+    <value>Hero State Duration</value>
+  </data>
+  <data name="GameConfiguration_HeroStateDuration_Description" xml:space="preserve">
+    <value>How long a hero state lasts until it falls back one step.</value>
+  </data>
+  <data name="GameConfiguration_PlayerKillerStateDuration_Caption" xml:space="preserve">
+    <value>Player Killer State Duration</value>
+  </data>
+  <data name="GameConfiguration_PlayerKillerStateDuration_Description" xml:space="preserve">
+    <value>How long a player killer state lasts until it falls back one step. Each player kill restarts it.</value>
+  </data>
+  <data name="GameConfiguration_MinimumSetPartySize_Caption" xml:space="preserve">
+    <value>Minimum Set Party Size</value>
+  </data>
+  <data name="GameConfiguration_MinimumSetPartySize_Description" xml:space="preserve">
+    <value>The minimum number of members of a set party, in which every member belongs to a different character class line.</value>
+  </data>
+  <data name="GameConfiguration_PersonalStoreMinimumLevel_Caption" xml:space="preserve">
+    <value>Minimum Level for the Personal Store</value>
+  </data>
+  <data name="GameConfiguration_PersonalStoreMinimumLevel_Description" xml:space="preserve">
+    <value>The minimum character level to set prices for the items of a personal store.</value>
+  </data>
+  <data name="JewelMix_CombineFeePerTenJewels_Caption" xml:space="preserve">
+    <value>Combine Fee per Ten Jewels</value>
+  </data>
+  <data name="JewelMix_CombineFeePerTenJewels_Description" xml:space="preserve">
+    <value>The fee for combining ten jewels. A bigger stack costs a multiple of it.</value>
+  </data>
+  <data name="JewelMix_DismantleFee_Caption" xml:space="preserve">
+    <value>Dismantle Fee</value>
+  </data>
+  <data name="JewelMix_DismantleFee_Description" xml:space="preserve">
+    <value>The fee for dismantling a stack, regardless of its size.</value>
   </data>
 </root>

@@ -3204,6 +3204,40 @@ public static class ConnectionExtensions
     }
 
     /// <summary>
+    /// Sends a <see cref="CharacterStatIncreaseResponse097" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="success">The success.</param>
+    /// <param name="attribute">The attribute.</param>
+    /// <param name="updatedDependentMaximumStat">The updated dependent maximum stat.</param>
+    /// <param name="updatedMaximumAbility">The updated maximum ability.</param>
+    /// <remarks>
+    /// Is sent by the server when: After the server processed a character stat increase request packet.
+    /// Causes reaction on client side: If it was successful, adds a point to the requested stat type.
+    /// </remarks>
+    public static async ValueTask SendCharacterStatIncreaseResponse097Async(this IConnection? connection, bool @success, CharacterStatAttribute @attribute, ushort @updatedDependentMaximumStat, ushort @updatedMaximumAbility)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = CharacterStatIncreaseResponse097Ref.Length;
+            var packet = new CharacterStatIncreaseResponse097Ref(connection.Output.GetSpan(length)[..length]);
+            packet.Success = @success;
+            packet.Attribute = @attribute;
+            packet.UpdatedDependentMaximumStat = @updatedDependentMaximumStat;
+            packet.UpdatedMaximumAbility = @updatedMaximumAbility;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
     /// Sends a <see cref="CharacterStatIncreaseResponseExtended" /> to this connection.
     /// </summary>
     /// <param name="connection">The connection.</param>
@@ -3303,6 +3337,50 @@ public static class ConnectionExtensions
             packet.MaximumHealth = @maximumHealth;
             packet.MaximumMana = @maximumMana;
             packet.MaximumShield = @maximumShield;
+            packet.MaximumAbility = @maximumAbility;
+            packet.FruitPoints = @fruitPoints;
+            packet.MaximumFruitPoints = @maximumFruitPoints;
+            packet.NegativeFruitPoints = @negativeFruitPoints;
+            packet.MaximumNegativeFruitPoints = @maximumNegativeFruitPoints;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="CharacterLevelUpdate097" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="level">The level.</param>
+    /// <param name="levelUpPoints">The level up points.</param>
+    /// <param name="maximumHealth">The maximum health.</param>
+    /// <param name="maximumMana">The maximum mana.</param>
+    /// <param name="maximumAbility">The maximum ability.</param>
+    /// <param name="fruitPoints">The fruit points.</param>
+    /// <param name="maximumFruitPoints">The maximum fruit points.</param>
+    /// <param name="negativeFruitPoints">The negative fruit points.</param>
+    /// <param name="maximumNegativeFruitPoints">The maximum negative fruit points.</param>
+    /// <remarks>
+    /// Is sent by the server when: After a character leveled up.
+    /// Causes reaction on client side: Updates the level (and other related stats) in the game client and shows an effect.
+    /// </remarks>
+    public static async ValueTask SendCharacterLevelUpdate097Async(this IConnection? connection, ushort @level, ushort @levelUpPoints, ushort @maximumHealth, ushort @maximumMana, ushort @maximumAbility, ushort @fruitPoints, ushort @maximumFruitPoints, ushort @negativeFruitPoints, ushort @maximumNegativeFruitPoints)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = CharacterLevelUpdate097Ref.Length;
+            var packet = new CharacterLevelUpdate097Ref(connection.Output.GetSpan(length)[..length]);
+            packet.Level = @level;
+            packet.LevelUpPoints = @levelUpPoints;
+            packet.MaximumHealth = @maximumHealth;
+            packet.MaximumMana = @maximumMana;
             packet.MaximumAbility = @maximumAbility;
             packet.FruitPoints = @fruitPoints;
             packet.MaximumFruitPoints = @maximumFruitPoints;
@@ -4876,14 +4954,15 @@ public static class ConnectionExtensions
     /// </summary>
     /// <param name="connection">The connection.</param>
     /// <param name="mixType">The number of the crafting which matches the items, which is also sent by the client to execute it. 0, if the items don't match any crafting, or if its number is above 255 (see MixNumber).</param>
-    /// <param name="successRate">The success rate in percent, including the crafting bonus of the character.</param>
-    /// <param name="price">The price in zen, without the tax of the chaos machine.</param>
+    /// <param name="successRate">The lowest success rate in percent of the runs, including the crafting bonus of the character.</param>
+    /// <param name="price">The price in zen of all runs, without the tax of the chaos machine.</param>
     /// <param name="mixNumber">The 16-bit number of the crafting which matches the items. 0, if the items don't match any crafting.</param>
+    /// <param name="runCount">How many times the crafting can be executed with the items. The price is the one of all runs. 0, if the items don't match any crafting.</param>
     /// <remarks>
     /// Is sent by the server when: After the items of the crafting dialog changed, e.g. at the chaos machine.
     /// Causes reaction on client side: The game client shows the success rate and the price of the crafting which matches the items, as they are calculated by the server, instead of calculating them by itself.
     /// </remarks>
-    public static async ValueTask SendItemCraftingPreviewExtendedAsync(this IConnection? connection, byte @mixType, byte @successRate, uint @price, ushort @mixNumber)
+    public static async ValueTask SendItemCraftingPreviewExtendedAsync(this IConnection? connection, byte @mixType, byte @successRate, uint @price, ushort @mixNumber, byte @runCount)
     {
         if (connection is null)
         {
@@ -4898,6 +4977,7 @@ public static class ConnectionExtensions
             packet.SuccessRate = @successRate;
             packet.Price = @price;
             packet.MixNumber = @mixNumber;
+            packet.RunCount = @runCount;
 
             return packet.Header.Length;
         }
@@ -5414,6 +5494,132 @@ public static class ConnectionExtensions
             var packet = new DuelFinishedRef(connection.Output.GetSpan(length)[..length]);
             packet.Winner = @winner;
             packet.Loser = @loser;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="DuelStartResultSeason3" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="result">The result.</param>
+    /// <param name="opponentId">The opponent id.</param>
+    /// <param name="opponentName">The opponent name.</param>
+    /// <remarks>
+    /// Is sent by the server when: After the client sent a DuelStartRequestSeason3, and it either failed or the requested player sent a response. It's the packet for the clients before Season 4, which don't know the result codes of the DuelStartResult and get the reason of a failure as a message instead.
+    /// Causes reaction on client side: The client shows the started duel, or that it has not been started.
+    /// </remarks>
+    public static async ValueTask SendDuelStartResultSeason3Async(this IConnection? connection, DuelStartResultSeason3.DuelStartResultSeason3Type @result, ushort @opponentId, string @opponentName)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = DuelStartResultSeason3Ref.Length;
+            var packet = new DuelStartResultSeason3Ref(connection.Output.GetSpan(length)[..length]);
+            packet.Result = @result;
+            packet.OpponentId = @opponentId;
+            packet.OpponentName = @opponentName;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="DuelEndSeason3" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="playerId">The player id.</param>
+    /// <param name="playerName">The player name.</param>
+    /// <remarks>
+    /// Is sent by the server when: After a duel ended. It's the packet for the clients before Season 4, which is sent to each of the two duelists with its own data.
+    /// Causes reaction on client side: The client updates its state and closes the duel.
+    /// </remarks>
+    public static async ValueTask SendDuelEndSeason3Async(this IConnection? connection, ushort @playerId, string @playerName)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = DuelEndSeason3Ref.Length;
+            var packet = new DuelEndSeason3Ref(connection.Output.GetSpan(length)[..length]);
+            packet.PlayerId = @playerId;
+            packet.PlayerName = @playerName;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="DuelStartRequestSeason3" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="requesterId">The requester id.</param>
+    /// <param name="requesterName">The requester name.</param>
+    /// <remarks>
+    /// Is sent by the server when: After another client sent a DuelStartRequestSeason3, to ask the requested player for a response. It's the packet for the clients before Season 4.
+    /// Causes reaction on client side: The client shows the duel request.
+    /// </remarks>
+    public static async ValueTask SendDuelStartRequestSeason3Async(this IConnection? connection, ushort @requesterId, string @requesterName)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = DuelStartRequestSeason3Ref.Length;
+            var packet = new DuelStartRequestSeason3Ref(connection.Output.GetSpan(length)[..length]);
+            packet.RequesterId = @requesterId;
+            packet.RequesterName = @requesterName;
+
+            return packet.Header.Length;
+        }
+
+        await connection.SendAsync(WritePacket).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Sends a <see cref="DuelScoreSeason3" /> to this connection.
+    /// </summary>
+    /// <param name="connection">The connection.</param>
+    /// <param name="player1Id">The player 1 id.</param>
+    /// <param name="player2Id">The player 2 id.</param>
+    /// <param name="player1Score">The player 1 score.</param>
+    /// <param name="player2Score">The player 2 score.</param>
+    /// <remarks>
+    /// Is sent by the server when: When the score of the duel has been changed. It's the packet for the clients before Season 4.
+    /// Causes reaction on client side: The client updates the displayed duel score.
+    /// </remarks>
+    public static async ValueTask SendDuelScoreSeason3Async(this IConnection? connection, ushort @player1Id, ushort @player2Id, byte @player1Score, byte @player2Score)
+    {
+        if (connection is null)
+        {
+            return;
+        }
+
+        int WritePacket()
+        {
+            var length = DuelScoreSeason3Ref.Length;
+            var packet = new DuelScoreSeason3Ref(connection.Output.GetSpan(length)[..length]);
+            packet.Player1Id = @player1Id;
+            packet.Player2Id = @player2Id;
+            packet.Player1Score = @player1Score;
+            packet.Player2Score = @player2Score;
 
             return packet.Header.Length;
         }

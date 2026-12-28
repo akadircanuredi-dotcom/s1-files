@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic.PlayerActions.Items;
 
 using System.Collections.Concurrent;
 using MUnique.OpenMU.DataModel.Configuration.ItemCrafting;
+using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.PlugIns; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic.Views.NPC;
 
@@ -22,7 +23,8 @@ public class ItemCraftAction
     /// <param name="player">The player.</param>
     /// <param name="craftingNumber">The <see cref="ItemCrafting.Number"/> which the client sent.</param>
     /// <param name="socketSlot">The socket slot.</param>
-    public async ValueTask MixItemsAsync(Player player, short craftingNumber, byte socketSlot)
+    /// <param name="runCount">How many times the crafting should be executed, up to <see cref="ItemCrafting.MaximumRunCount"/>.</param>
+    public async ValueTask MixItemsAsync(Player player, short craftingNumber, byte socketSlot, byte runCount = 1)
     {
         var npcStats = player.OpenedNpc?.Definition;
         // [VEYLORA-CUSTOM START: Validate NPC proximity on mix]
@@ -34,18 +36,19 @@ public class ItemCraftAction
         // [VEYLORA-CUSTOM END]
 
         var crafting = this.FindCrafting(player, npcStats, craftingNumber);
-        if (crafting is null)
+        var craftingHandler = crafting is null ? null : this.GetCraftingHandler(crafting, player.Logger);
+        if (crafting is null || craftingHandler is null || runCount < 1 || runCount > GetMaximumRunCount(crafting, craftingHandler))
         {
             await player.InvokeViewPlugInAsync<IShowItemCraftingResultPlugIn>(p => p.ShowResultAsync(CraftingResult.IncorrectMixItems, null)).ConfigureAwait(false);
             return;
         }
 
-        var craftingHandler = this.GetCraftingHandler(crafting);
-
         (CraftingResult, Item?) result;
         try
         {
-            result = await craftingHandler.DoMixAsync(player, socketSlot).ConfigureAwait(false);
+            result = runCount == 1
+                ? await craftingHandler.DoMixAsync(player, socketSlot).ConfigureAwait(false)
+                : await craftingHandler.DoMixAsync(player, socketSlot, runCount).ConfigureAwait(false);
         }
         catch
         {
@@ -81,7 +84,7 @@ public class ItemCraftAction
             // chaos weapon crafting, so we set a descending order so it gets checked first
             foreach (var itemCrafting in npc.ItemCraftings.OrderByDescending(c => c.Number))
             {
-                if (this.GetCraftingHandler(itemCrafting).TryGetRequiredItems(player, out _, out _) is null)
+                if (this.GetCraftingHandler(itemCrafting, player.Logger).TryGetRequiredItems(player, out _, out _) is null)
                 {
                     return itemCrafting;
                 }
@@ -103,15 +106,41 @@ public class ItemCraftAction
             return;
         }
 
-        if (this.FindAppropriateCraftingByItems(player) is { } crafting
-            && this.GetCraftingHandler(crafting).GetPreview(player) is var (successRate, price))
+        // Same order as in FindAppropriateCraftingByItems, but the items may also be the ones of more than one run.
+        foreach (var crafting in player.OpenedNpc?.Definition?.ItemCraftings.OrderByDescending(c => c.Number) ?? Enumerable.Empty<ItemCrafting>())
         {
-            await previewPlugIn.ShowCraftingPreviewAsync(crafting, successRate, price).ConfigureAwait(false);
-            return;
+            var handler = this.GetCraftingHandler(crafting, player.Logger);
+            if (handler.TryGetRequiredItems(player, out _, out _) is null)
+            {
+                if (handler.GetPreview(player) is var (successRate, price))
+                {
+                    await previewPlugIn.ShowCraftingPreviewAsync(crafting, successRate, price, 1).ConfigureAwait(false);
+                    return;
+                }
+
+                break;
+            }
+
+            // More than one run only when the items don't match one run, e.g. 4 jewels of a crafting
+            // which takes any number of them are one run for 4 results, not 4 runs.
+            for (var runCount = GetMaximumRunCount(crafting, handler); runCount > 1; runCount--)
+            {
+                if (handler.GetPreview(player, runCount) is var (successRateOfRuns, priceOfRuns))
+                {
+                    await previewPlugIn.ShowCraftingPreviewAsync(crafting, successRateOfRuns, priceOfRuns, runCount).ConfigureAwait(false);
+                    return;
+                }
+            }
         }
 
-        await previewPlugIn.ShowCraftingPreviewAsync(null, 0, 0).ConfigureAwait(false);
+        await previewPlugIn.ShowCraftingPreviewAsync(null, 0, 0, 0).ConfigureAwait(false);
     }
+
+    /// <summary>
+    /// Gets the most runs of a crafting: what its data allows (at least one), capped by what its handler supports.
+    /// </summary>
+    private static byte GetMaximumRunCount(ItemCrafting crafting, IItemCraftingHandler handler) =>
+        Math.Min(Math.Max((byte)1, crafting.MaximumRunCount), Math.Max((byte)1, handler.MaximumRunCount));
 
     /// <summary>
     /// Finds the crafting of the npc with the mix type identifier which the client sent.
@@ -133,26 +162,26 @@ public class ItemCraftAction
             return craftings[0];
         }
 
-        return craftings.FirstOrDefault(c => this.GetCraftingHandler(c).TryGetRequiredItems(player, out _, out _) is null)
+        return craftings.FirstOrDefault(c => this.GetCraftingHandler(c, player.Logger).TryGetRequiredItems(player, out _, out _) is null)
                ?? craftings[0];
     }
 
-    private IItemCraftingHandler GetCraftingHandler(ItemCrafting crafting)
+    private IItemCraftingHandler GetCraftingHandler(ItemCrafting crafting, ILogger logger)
     {
         // This action may be shared between players, e.g. by the message handlers, so the cache must be thread-safe.
-        return this._craftingHandlerCache.GetOrAdd(crafting, this.CreateCraftingHandler);
+        return this._craftingHandlerCache.GetOrAdd(crafting, this.CreateCraftingHandler, logger);
     }
 
-    private IItemCraftingHandler CreateCraftingHandler(ItemCrafting crafting)
+    private IItemCraftingHandler CreateCraftingHandler(ItemCrafting crafting, ILogger logger)
     {
         if (!string.IsNullOrWhiteSpace(crafting.ItemCraftingHandlerClassName))
         {
-            if (ItemCraftingHandlerFactory.Create(crafting.ItemCraftingHandlerClassName, crafting.SimpleCraftingSettings) is { } handler)
+            if (ItemCraftingHandlerFactory.Create(crafting.ItemCraftingHandlerClassName, crafting.SimpleCraftingSettings, logger) is { } handler)
             {
                 return handler;
             }
 
-            // Not a handler of this assembly, e.g. an assembly qualified type name of another assembly.
+            // Not a handler of a known factory, e.g. an assembly qualified type name.
             var type = Type.GetType(crafting.ItemCraftingHandlerClassName);
             if (type != null)
             {

@@ -34,9 +34,6 @@ public abstract class UpdatePlugInBase : IConfigurationUpdatePlugIn
     public virtual int Version => 1;
 
     /// <inheritdoc />
-    public virtual bool RunsOnNewDatabase => false;
-
-    /// <inheritdoc />
     public virtual DateTime UpdatedAt => this.CreatedAt;
 
     /// <inheritdoc />
@@ -47,7 +44,10 @@ public abstract class UpdatePlugInBase : IConfigurationUpdatePlugIn
     {
         var existing = (await context.GetAsync<ConfigurationUpdate>().ConfigureAwait(false))
             .FirstOrDefault(entry => entry.Key == this.Key);
-        await this.ApplyAsync(context, gameConfiguration, existing?.Version).ConfigureAwait(false);
+
+        // An entry without the date only remembers that the update was skipped.
+        var installedVersion = existing?.InstalledAt is null ? null : existing?.Version;
+        await this.ApplyAsync(context, gameConfiguration, installedVersion).ConfigureAwait(false);
         this.AddOrUpdateEntry(context, existing);
     }
 
@@ -88,7 +88,8 @@ public abstract class UpdatePlugInBase : IConfigurationUpdatePlugIn
     /// <returns><c>true</c> if the attribute was added; otherwise, <c>false</c>.</returns>
     protected bool AddStatIfNotExists(IContext context, GameConfiguration gameConfiguration, AttributeDefinition attribute)
     {
-        if (gameConfiguration.Attributes.Contains(attribute))
+        // The collection of a database only contains objects of its own type, so Contains would never find the attribute.
+        if (gameConfiguration.Attributes.Any(a => a.Id == attribute.Id))
         {
             return false;
         }
@@ -109,5 +110,6 @@ public abstract class UpdatePlugInBase : IConfigurationUpdatePlugIn
         entry.CreatedAt = this.CreatedAt;
         entry.UpdatedAt = this.UpdatedAt;
         entry.InstalledAt = DateTime.UtcNow;
+        entry.SkippedVersion = null;
     }
 }

@@ -6,13 +6,15 @@ description: Create, reinstall and update the OpenMU database from the admin pan
 
 # Setup
 
-**Navigation:** *System → Setup* — route `/setup`
+**Navigation:** *Setup and updates → Setup* — route `/setup`
 
 The setup page is where the database is created, reinstalled and updated. It is
 the first page you need on a fresh installation, and it is the only page shown in
 the navigation menu when no usable configuration exists yet.
 
 ## Database status
+
+![The setup page of an installed server](/img/admin-panel/setup.png)
 
 The page starts by telling you the state of the database:
 
@@ -43,7 +45,7 @@ choices:
 Every supported version has its own data initialization, which creates the
 matching items, monsters, maps, skills and servers. The list contains the
 versions which are available in your OpenMU build — Season 6 Episode 3 is the
-main one, plus older versions such as 0.75 and 0.95d.
+main one, plus older versions such as 0.75, 0.95d and 0.97k.
 
 ### 2. Number of game servers
 

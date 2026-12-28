@@ -6,12 +6,12 @@ description: Edit rates, items, monsters, maps, drops and everything else about 
 
 # Game configuration
 
-**Navigation:** *Configuration* (drop-down menu)
+**Navigation:** the groups of the *Game* section
 
 Everything about the game world is stored in the database as configuration data,
-and all of it can be edited here. The drop-down groups the most-used parts of the
-configuration into their own pages; below that you always have the full
-configuration tree as a fallback.
+and all of it can be edited here. The most-used parts of the configuration have
+their own pages, grouped by topic. You always have the full configuration tree
+as a fallback, at *General and system → Full Configuration*.
 
 :::warning[Changes need a reload]
 Most configuration data is loaded when a game server starts. After a change, use
@@ -38,6 +38,26 @@ the server process itself.
 These settings can also be given as
 [start parameters or environment variables](../deployment/startup-parameters.md),
 which take precedence over what is configured here.
+
+## Rates and game rules
+
+Route `/game-rules`
+
+This page collects the settings which are changed most often: the experience,
+master experience and Zen rates, the experience rate of each game server, and
+simple rules like the maximum level, the party size or the drop duration of
+items.
+
+![Rates and game rules](/img/admin-panel/game-rules.png)
+
+**Save** first shows the old and new values. Nothing is stored before you select
+**Apply**. Every change is recorded in the
+[audit history](logs-and-monitoring.md#audit-history), where you can revert it.
+
+![Review of the old and new values](/img/admin-panel/review-change.png)
+
+The experience rate of a player is the global rate multiplied by the rate of the
+game server.
 
 ## Game clients
 
@@ -292,9 +312,28 @@ can be shared by several items.
 
 The formula can use the variables `level`, `durability`, `maxDurability`,
 `value` (the value of the item), `dropLevel`, `optionLevel`, `optionCount`,
-`healthRecoveryOptionLevel` and `automaticPrice` (the equipment price). The game
-client calculates the prices it shows by itself, so changed prices only show up
-correctly in clients which calculate them the same way.
+`healthRecoveryOptionLevel` and `automaticPrice` (the equipment price). When some
+item levels have a fixed price, the formula field names these levels, because
+the formula isn't used for them. `dropLevel` is the drop level of the item, plus
+3 per item level, and for excellent items plus the *excellent drop level bonus*
+of the game configuration. The equipment price uses the same drop level.
+
+:::note
+The game client calculates the prices in the merchant window by itself. A
+changed price therefore only shows up correctly in clients which calculate it
+the same way, while the server charges the configured price.
+:::
+
+The **price preview** below the settings shows what the server really charges
+for each item level, what a player gets when selling the item, and whether the
+base price comes from a fixed price, the formula or the equipment price. It
+includes unsaved changes, so you can check a formula before you save it. Choose
+one of the items which use the price definition, and for stackable items and
+ammunition also the quantity. Item options and the castle siege tax of the
+merchants aren't considered. The server refuses a purchase when the price is
+negative or higher than 2,147,483,647 Zen.
+
+![Price preview of a price definition](/img/admin-panel/item-price-preview.png)
 
 ### Item stat profiles
 
@@ -321,10 +360,12 @@ have no profile in a warning when it starts.
 | Stat terms | One per stat: defense, defense rate and defense of shields, physical damage (the minimum, which also applies to the maximum), and the rises of staffs, sceptres and books. The excellent part and the ancient part are each `value × times ÷ drop level + add + drop level ÷ drop level divisor`; a divisor of 0 leaves out the last term. A part is *not written* (the part of `default` applies), *none* (the item gets nothing more) or has values. *After level bonus* lets the ancient part start from the value with the level bonus. |
 
 For an excellent item, the formulas add the *excellent drop level bonus* (25) of
-the game configuration to the drop level of its requirements, and for an ancient
-item the *ancient drop level bonus* (30) to the drop level of its requirements
-and of its ancient part. An item with an *Excellent bonus* gets this fixed value
-on its damage and magic power instead of the excellent part.
+the game configuration to the drop level of its requirements. The [item
+prices](#item-prices) use the same bonus. For an ancient item, the formulas add
+the *ancient drop level bonus* (30) to the drop level of its requirements and of
+its ancient part; it doesn't change the price. An item with an *Excellent bonus*
+gets this fixed value on its damage and magic power instead of the excellent
+part.
 
 The level bonus of these stats still comes from the level table of the item's
 base power-up. The table which a profile names for a stat, and *per level after
@@ -399,17 +440,44 @@ be limited to a range of ranked players and to a range of rank percentages
 four reward tiers: up to six players by rank, with more players by rank
 percentage, so that every ranked player gets a reward.
 
+## Crafting recipes
+
+**Navigation:** *Items → Crafting recipes* — route `/recipes`
+
+All crafting recipes of the NPCs with their price and success rate.
+Administrators can change both after a review. The other settings of a recipe,
+like the required items, are part of its NPC.
+
+![Crafting recipes](/img/admin-panel/recipes.png)
+
+The page also plans how many attempts a recipe needs. **Average attempts** is the
+average until the first success. For the number of attempts which succeed at
+least once with a certain probability, enter the **target probability**; the
+page shows the Zen for these attempts, too. It uses the base success rate,
+without items which increase it. For recipes whose rate depends on the price of
+the items, there is no plan.
+
+:::note[One percent more than configured]
+The game accepts rolls from 0 up to *and including* the success rate. So the real
+chance of a recipe with 50 % is 51 %, and 99 % always succeeds. The plan considers
+that.
+:::
+
 ## Warp list
 
-Route `edit-config-grid/…WarpInfo/`
+**Navigation:** *World and monsters → Warp list* — route `/warps`
 
-The entries of the in-game warp list: index, name, target gate, level requirement,
-cost and requirements.
+The price and the required level of each warp of the in-game warp list, which
+administrators can change after a review. **All settings** opens the generic
+pages (`edit-config-grid/…WarpInfo/`), where you can also change the index, name,
+target gate and requirements, and add new warps.
 
 The [open source client](https://github.com/sven-n/MuMain) gets this list when a
 character enters the game and shows it in its warp window, so changes show up
 there after the next character selection. The original client shows the warp
 list of its data files; a warp which isn't in there can't be selected with it.
+
+![The warp list](/img/admin-panel/warps.png)
 
 *Warpable* only restricts players, and only when it's off: then the warp isn't
 in the list of the open source client, and the server refuses it when a player
@@ -442,6 +510,8 @@ The jewel stacking (mix/unmix) definitions.
 
 Route `content-activation`
 
+![The content of the game with its versions](/img/admin-panel/content-activation.png)
+
 Maps, character classes, monsters, items, mini games, skills and quests can be
 deactivated without deleting them from the configuration. This is how a server
 can be restricted to the content of a certain season: deactivate everything
@@ -455,9 +525,11 @@ change them with the list.
 
 Each entry knows in which version of the original game it was introduced, from
 the early version numbers before Season 1 (like 0.34, 0.95k or 0.99G+, as listed
-by the [MU Online history](https://github.com/Khdoop/mu-online-history)) up to
-Season 6 Episode 3. Content of patches without a known version number counts
-as introduced in the next version with a known number.
+by [MuHistory](https://github.com/AlighieriDemiurgs/MuHistory)) up to Season 6
+Episode 3. The later versions follow the
+[MU Online history](https://github.com/Khdoop/mu-online-history). Content of
+patches without a known version number counts as introduced in the next version
+with a known number.
 Select a version at the top and click **Restrict to game version** to activate
 all content up to this version and to deactivate everything which was
 introduced later — for example *Season 2* for a server without Summoners,
@@ -528,6 +600,8 @@ speed, damage, defense, maximum health or maximum mana. Switching it off for
 such an item doesn't hide its time in MuMain: it gets 0 seconds and then shows
 the duration from its own item data instead.
 
+![The effects which send their time](/img/admin-panel/effect-times.png)
+
 The page lists all magic effects with this switch and, in the last column, the
 value of the data which the configuration was created from, e.g. Season 6 or
 0.75, for comparison. Several effects can have the same number and name, e.g.
@@ -576,19 +650,27 @@ actions per row:
 
 * **Edit** — open the object in the form
 * **Duplicate** — create a copy, which is the fastest way to add a variant of an
-  existing monster or item
+  existing monster or item. What belongs to the object is copied as well, e.g.
+  the attributes, shop and quests of a monster, so changing the copy doesn't
+  affect the original
 * **Delete** — remove the object
 
 …and an **Add new** button at the bottom.
 
 ### The form (`edit-config/{type}/{id}`)
 
-A form with one input per property of the object, grouped by category. Referenced
-objects are shown as drop-downs, collections as editable sub-lists which lead
-deeper into the tree. The breadcrumb at the top is how you find your way back.
-The sub-lists of items, monsters, skills and maps additionally show their number
-(and the group of an item) next to the name, so that entries with similar
-names are easy to tell apart.
+A form with one input per property of the object. On a wide screen, up to three
+inputs are shown side by side; on a phone, they are below each other. Fields
+which belong together can have a common heading. Tables and nested objects use
+the full width and follow after the simple fields.
+
+![The form of the system configuration, with headings for the IP resolving and the network analyzer](/img/admin-panel/edit-form.png)
+
+Referenced objects are shown as drop-downs, collections as editable sub-lists
+which lead deeper into the tree. The breadcrumb at the top is how you find your
+way back. The sub-lists of items, monsters, skills and maps additionally show
+their number (and the group of an item) next to the name, so that entries with
+similar names are easy to tell apart.
 
 Some types have a specialized editor instead of (or in addition to) the generic
 form — items, item storages and maps.
@@ -605,6 +687,6 @@ edits.
 
 ## Configuration search
 
-The search box in the navigation area searches the whole configuration by name
+The search box at the top also searches the whole configuration by name
 and jumps directly to the edit page of a result. It is usually much faster than
 walking the tree — if you know an item, monster or skill by name, search for it.

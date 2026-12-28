@@ -737,17 +737,6 @@ internal partial class NpcInitialization : Version095d.NpcInitialization
 
         {
             var def = this.Context.CreateNew<MonsterDefinition>();
-            def.Number = 492;
-            def.Designation = LocalizedString.FromResource(() => MonsterNames.MossTheMerchant);
-            def.NpcWindow = NpcWindow.MossMerchant;
-            def.ObjectKind = NpcObjectKind.PassiveNpc;
-            def.MerchantStore = new MossMerchantItems(this.Context, this.GameConfiguration).CreateStore(def.Number);
-            this.GameConfiguration.Monsters.Add(def);
-            def.SetGuid(def.Number);
-        }
-
-        {
-            var def = this.Context.CreateNew<MonsterDefinition>();
             def.Number = 522;
             def.Designation = LocalizedString.FromResource(() => MonsterNames.AdviserJerinteu);
             def.ObjectKind = NpcObjectKind.PassiveNpc;
@@ -778,26 +767,6 @@ internal partial class NpcInitialization : Version095d.NpcInitialization
             var def = this.Context.CreateNew<MonsterDefinition>();
             def.Number = 542;
             def.Designation = LocalizedString.FromResource(() => MonsterNames.GoldenCompensationBox);
-            def.ObjectKind = NpcObjectKind.PassiveNpc;
-            this.GameConfiguration.Monsters.Add(def);
-            def.SetGuid(def.Number);
-        }
-
-        {
-            var def = this.Context.CreateNew<MonsterDefinition>();
-            def.Number = 543;
-            def.Designation = LocalizedString.FromResource(() => MonsterNames.GensDuprian);
-            def.NpcWindow = NpcWindow.NpcDialog;
-            def.ObjectKind = NpcObjectKind.PassiveNpc;
-            this.GameConfiguration.Monsters.Add(def);
-            def.SetGuid(def.Number);
-        }
-
-        {
-            var def = this.Context.CreateNew<MonsterDefinition>();
-            def.Number = 544;
-            def.Designation = LocalizedString.FromResource(() => MonsterNames.GensVanert);
-            def.NpcWindow = NpcWindow.NpcDialog;
             def.ObjectKind = NpcObjectKind.PassiveNpc;
             this.GameConfiguration.Monsters.Add(def);
             def.SetGuid(def.Number);
@@ -1015,16 +984,6 @@ internal partial class NpcInitialization : Version095d.NpcInitialization
             def.Number = 547;
             def.Designation = LocalizedString.FromResource(() => MonsterNames.MarketUnionMemberJulia);
             def.NpcWindow = NpcWindow.JuliaWarpMarketServer;
-            def.ObjectKind = NpcObjectKind.PassiveNpc;
-            def.SetGuid(def.Number);
-            this.GameConfiguration.Monsters.Add(def);
-        }
-
-        {
-            var def = this.Context.CreateNew<MonsterDefinition>();
-            def.Number = 568;
-            def.Designation = LocalizedString.FromResource(() => MonsterNames.WanderingMerchantZyro);
-            def.NpcWindow = NpcWindow.NpcDialog;
             def.ObjectKind = NpcObjectKind.PassiveNpc;
             def.SetGuid(def.Number);
             this.GameConfiguration.Monsters.Add(def);

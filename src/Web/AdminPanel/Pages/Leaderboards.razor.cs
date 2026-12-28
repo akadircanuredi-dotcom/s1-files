@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.Web.AdminPanel.Pages;
 
+using System.Globalization;
 using System.Threading;
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Logging;
@@ -18,6 +19,7 @@ using MUnique.OpenMU.Web.Shared.Components.Toast;
 public sealed partial class Leaderboards : ComponentBase, IDisposable
 {
     private MiniGameType? _selectedType;
+    private int? _level;
     private LeaderboardPeriod _period = LeaderboardPeriod.AllTime;
     private CancellationTokenSource? _loadCancellation;
 
@@ -46,6 +48,11 @@ public sealed partial class Leaderboards : ComponentBase, IDisposable
     /// Gets the mini game types which have a leaderboard.
     /// </summary>
     internal IReadOnlyList<MiniGameType> MiniGameTypes { get; private set; } = [];
+
+    /// <summary>
+    /// Gets the levels of the selected mini game type which have a leaderboard.
+    /// </summary>
+    internal IReadOnlyList<int> Levels { get; private set; } = [];
 
     /// <summary>
     /// Gets the entries of the shown leaderboard.
@@ -91,11 +98,31 @@ public sealed partial class Leaderboards : ComponentBase, IDisposable
         };
     }
 
+    private static async Task CancelAndDisposeAsync(CancellationTokenSource? cancellation)
+    {
+        if (cancellation is not null)
+        {
+            await cancellation.CancelAsync().ConfigureAwait(false);
+            cancellation.Dispose();
+        }
+    }
+
     private async Task SelectTypeAsync(MiniGameType miniGameType)
     {
         if (this._selectedType != miniGameType)
         {
             this._selectedType = miniGameType;
+            this._level = null;
+            await this.LoadAsync().ConfigureAwait(true);
+        }
+    }
+
+    private async Task OnLevelChangedAsync(ChangeEventArgs args)
+    {
+        int? level = int.TryParse(args.Value?.ToString(), CultureInfo.InvariantCulture, out var number) ? number : null;
+        if (level != this._level)
+        {
+            this._level = level;
             await this.LoadAsync().ConfigureAwait(true);
         }
     }
@@ -113,22 +140,21 @@ public sealed partial class Leaderboards : ComponentBase, IDisposable
     {
         // A newer selection cancels the load of the previous one, so that a slow
         // previous load can't overwrite the leaderboard of the current selection.
-        if (this._loadCancellation is { } previousCancellation)
-        {
-            await previousCancellation.CancelAsync().ConfigureAwait(true);
-            previousCancellation.Dispose();
-        }
-
+        // The new load has to be registered before anything is awaited. Otherwise, several quick changes
+        // would all cancel the same load, and not the loads of each other.
+        var previousCancellation = this._loadCancellation;
         var cancellation = new CancellationTokenSource();
         this._loadCancellation = cancellation;
+        var cancelPreviousTask = CancelAndDisposeAsync(previousCancellation);
         var miniGameType = this._selectedType;
+        var level = this._level;
         var period = this._period;
 
         this.IsLoading = true;
         this.Entries = [];
         try
         {
-            var leaderboard = await this.ReadOperations.LeaderboardAsync(miniGameType, GetDays(period), cancellation.Token).ConfigureAwait(true);
+            var leaderboard = await this.ReadOperations.LeaderboardAsync(miniGameType, level, GetDays(period), cancellation.Token).ConfigureAwait(true);
             if (cancellation.IsCancellationRequested)
             {
                 return;
@@ -136,6 +162,7 @@ public sealed partial class Leaderboards : ComponentBase, IDisposable
 
             this.MiniGameTypes = leaderboard.AvailableTypes;
             this._selectedType = leaderboard.MiniGameType;
+            this.Levels = leaderboard.AvailableLevels;
             this.Entries = leaderboard.Entries;
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested)
@@ -153,6 +180,8 @@ public sealed partial class Leaderboards : ComponentBase, IDisposable
             {
                 this.IsLoading = false;
             }
+
+            await cancelPreviousTask.ConfigureAwait(true);
         }
     }
 }

@@ -207,6 +207,15 @@
   <data name="NoDuelWithOpenedNpcDialog" xml:space="preserve">
     <value>Você não pode iniciar um duelo com uma janela de NPC aberta.</value>
   </data>
+  <data name="DuelFailedByTooLowLevel" xml:space="preserve">
+    <value>Você não pode iniciar o duelo porque o nível de um dos jogadores é muito baixo.</value>
+  </data>
+  <data name="DuelFailedByNotEnoughMoney" xml:space="preserve">
+    <value>Você não pode iniciar o duelo porque um dos jogadores não tem zen suficiente.</value>
+  </data>
+  <data name="DuelFailedByNoFreeRoom" xml:space="preserve">
+    <value>Você não pode iniciar o duelo no momento.</value>
+  </data>
   <data name="NoDuelWithWrongState" xml:space="preserve">
     <value>Você não pode iniciar um duelo enquanto um dos jogadores estiver em um estado inválido.</value>
   </data>
@@ -1225,6 +1234,45 @@ Extensões de inventário: {18}</value>
   <data name="MoreWaitingItemsNotNamed" xml:space="preserve">
     <value>... e mais {0}.</value>
   </data>
+  <data name="InboxIsEmpty" xml:space="preserve">
+    <value>Nada aguarda na sua caixa de entrada.</value>
+  </data>
+  <data name="InboxEntriesWait" xml:space="preserve">
+    <value>Presentes na sua caixa de entrada: {0}. Pegue um com /claim e o número dele, ou todos com /claim all.</value>
+  </data>
+  <data name="InboxEntryLine" xml:space="preserve">
+    <value>#{0} {1}, de {2}</value>
+  </data>
+  <data name="InboxEntryNotFound" xml:space="preserve">
+    <value>Não há nenhum nº {0} na sua caixa de entrada.</value>
+  </data>
+  <data name="InboxClaimed" xml:space="preserve">
+    <value>Retirado do nº {0}: {1}.</value>
+  </data>
+  <data name="InboxNoSpace" xml:space="preserve">
+    <value>Não há espaço no seu inventário. Isto fica na sua caixa de entrada como nº {0}: {1}.</value>
+  </data>
+  <data name="InboxCantClaimNow" xml:space="preserve">
+    <value>Você não pode pegar nada da sua caixa de entrada agora. Feche as janelas abertas, p. ex. uma troca ou o baú, e tente de novo.</value>
+  </data>
+  <data name="InboxClaimUsage" xml:space="preserve">
+    <value>Use /claim para listar sua caixa de entrada, /claim 3 para pegar o nº 3 ou /claim all para pegar tudo.</value>
+  </data>
+  <data name="InboxAdminSender" xml:space="preserve">
+    <value>Admin</value>
+  </data>
+  <data name="InboxLetterSubject" xml:space="preserve">
+    <value>#{0} Presente: {1}</value>
+  </data>
+  <data name="InboxLetterGift" xml:space="preserve">
+    <value>{0} enviou um presente para você: {1}</value>
+  </data>
+  <data name="InboxLetterClaim" xml:space="preserve">
+    <value>Digite {0} no chat para pegá-lo.</value>
+  </data>
+  <data name="CantDeleteCharacterWithInboxEntries" xml:space="preserve">
+    <value>Não é possível excluir um personagem enquanto houver presentes na caixa de entrada dele. Entre no jogo com ele e pegue-os primeiro com /claim.</value>
+  </data>
   <data name="CantDeleteCharacterWithUndeliverableWaitingItems" xml:space="preserve">
     <value>Não é possível excluir um personagem enquanto aguardam itens cujo tipo de item não existe mais. Peça ajuda a um administrador.</value>
   </data>
@@ -1278,5 +1326,62 @@ Extensões de inventário: {18}</value>
   </data>
   <data name="MossMerchantRareReward" xml:space="preserve">
     <value>{0} ganhou um item raro de Moss, o Apostador!</value>
+  </data>
+  <data name="NotEnoughMoneyToWarp" xml:space="preserve">
+    <value>Você precisa de {0} zen para usar este warp.</value>
+  </data>
+  <data name="LevelTooLowToWarp" xml:space="preserve">
+    <value>Você precisa ser nível {0} para usar este warp.</value>
+  </data>
+  <data name="WarpTargetNotInitialized" xml:space="preserve">
+    <value>O destino do warp não está inicializado.</value>
+  </data>
+  <data name="ItemRegistrationItemMissing" xml:space="preserve">
+    <value>Você não tem o item necessário no seu inventário.</value>
+  </data>
+  <data name="ItemRegistrationMoneyLimitReached" xml:space="preserve">
+    <value>Você atingiu o limite máximo de zen do inventário.</value>
+  </data>
+  <data name="ItemRegistrationCompleted" xml:space="preserve">
+    <value>{0}/{0} itens registrados! Recompensa recebida.</value>
+  </data>
+  <data name="ItemRegistrationTotal" xml:space="preserve">
+    <value>Total de itens registrados até agora: {0}.</value>
+  </data>
+  <data name="ItemRegistrationProgress" xml:space="preserve">
+    <value>{0}/{1} itens registrados.</value>
+  </data>
+  <data name="ItemRegistrationNotAvailable" xml:space="preserve">
+    <value>O registro com este NPC ainda não está disponível.</value>
+  </data>
+  <data name="NpcHasNoQuests" xml:space="preserve">
+    <value>Não tenho quests para você.</value>
+  </data>
+  <data name="NpcQuestLevelTooLow" xml:space="preserve">
+    <value>Não tenho nada para você. Volte quando estiver mais forte.</value>
+  </data>
+  <data name="NpcQuestsAllSolved" xml:space="preserve">
+    <value>Não tenho nada para você. Você já concluiu todas as minhas quests.</value>
+  </data>
+  <data name="GuildMasterLevelTooLow" xml:space="preserve">
+    <value>Seu nível deve ser pelo menos {0}</value>
+  </data>
+  <data name="AlreadyInGuild" xml:space="preserve">
+    <value>Você já pertence a uma guild</value>
+  </data>
+  <data name="CastleSiegeStartsInMinutes" xml:space="preserve">
+    <value>Castle Siege começa em {0} minuto(s).</value>
+  </data>
+  <data name="CastleSiegeGuildRegistrationOpen" xml:space="preserve">
+    <value>O registro de guilds para o Castle Siege está aberto.</value>
+  </data>
+  <data name="CastleSiegeMarkRegistrationOpen" xml:space="preserve">
+    <value>O registro de marcas para o Castle Siege está aberto.</value>
+  </data>
+  <data name="CastleSiegePreparing" xml:space="preserve">
+    <value>Os preparativos do Castle Siege estão em andamento.</value>
+  </data>
+  <data name="CastleSiegeInProgress" xml:space="preserve">
+    <value>Castle Siege está em andamento.</value>
   </data>
 </root>

@@ -3247,6 +3247,114 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Explosion chance (%).
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_ExplosionChancePercent_Caption {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_ExplosionChancePercent_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The chance in percent, that a died monster explodes and pushes the players nearby away. The default is 50. 0 turns the explosions off..
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_ExplosionChancePercent_Description {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_ExplosionChancePercent_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Minimum push next to the monster.
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_Push0Min_Caption {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_Push0Min_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum push next to the monster.
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_Push0Max_Caption {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_Push0Max_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Minimum push at distance 1.
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_Push1Min_Caption {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_Push1Min_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum push at distance 1.
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_Push1Max_Caption {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_Push1Max_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Minimum push at distance 2.
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_Push2Min_Caption {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_Push2Min_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum push at distance 2.
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_Push2Max_Caption {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_Push2Max_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Minimum push at distance 3.
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_Push3Min_Caption {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_Push3Min_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Maximum push at distance 3.
+        /// </summary>
+        public static string ChaosCastleExplosionConfiguration_Push3Max_Caption {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionConfiguration_Push3Max_Caption", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The chance of the explosions of died monsters in the Chaos Castle, and how far they push the players. The defaults are the values of the original game..
+        /// </summary>
+        public static string ChaosCastleExplosionFeaturePlugIn_Description {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionFeaturePlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Chaos Castle Explosions.
+        /// </summary>
+        public static string ChaosCastleExplosionFeaturePlugIn_Name {
+            get {
+                return ResourceManager.GetString("ChaosCastleExplosionFeaturePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Chaos Castle event.
         /// </summary>
         public static string ChaosCastleStartPlugIn_Description {
@@ -5709,6 +5817,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string LuckyCoinFeaturePlugIn_Name {
             get {
                 return ResourceManager.GetString("LuckyCoinFeaturePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Item registration.
+        /// </summary>
+        public static string ItemRegistrationFeaturePlugIn_Name {
+            get {
+                return ResourceManager.GetString("ItemRegistrationFeaturePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Players can register items at item registration NPCs such as the Golden Archer. The registration rules and rewards are configured here..
+        /// </summary>
+        public static string ItemRegistrationFeaturePlugIn_Description {
+            get {
+                return ResourceManager.GetString("ItemRegistrationFeaturePlugIn_Description", resourceCulture);
             }
         }
         
@@ -9115,6 +9241,42 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Claim chat command.
+        /// </summary>
+        public static string ClaimChatCommandPlugIn_Name {
+            get {
+                return ResourceManager.GetString("ClaimChatCommandPlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Handles the chat command '/claim'. Lists the gifts in the inbox of the character and moves them to the inventory. When it's deactivated, the compensation page doesn't put gifts into inboxes..
+        /// </summary>
+        public static string ClaimChatCommandPlugIn_Description {
+            get {
+                return ResourceManager.GetString("ClaimChatCommandPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Listed gifts.
+        /// </summary>
+        public static string ClaimCommandConfiguration_EntriesListed_Name {
+            get {
+                return ResourceManager.GetString("ClaimCommandConfiguration_EntriesListed_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to The number of gifts in the inbox which are listed, one per message..
+        /// </summary>
+        public static string ClaimCommandConfiguration_EntriesListed_Description {
+            get {
+                return ResourceManager.GetString("ClaimCommandConfiguration_EntriesListed_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Named items.
         /// </summary>
         public static string WaitingItemsCommandConfiguration_ItemsNamed_Name {
@@ -9246,6 +9408,24 @@ namespace MUnique.OpenMU.GameLogic.Properties {
         public static string WeatherUpdatePlugIn_Name {
             get {
                 return ResourceManager.GetString("WeatherUpdatePlugIn_Name", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Handles talking to the Werewolf Quarrel in Crywolf, who lets players enter the Barracks of Balgass during their quest..
+        /// </summary>
+        public static string WerewolfQuarrelTalkPlugIn_Description {
+            get {
+                return ResourceManager.GetString("WerewolfQuarrelTalkPlugIn_Description", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Werewolf Quarrel.
+        /// </summary>
+        public static string WerewolfQuarrelTalkPlugIn_Name {
+            get {
+                return ResourceManager.GetString("WerewolfQuarrelTalkPlugIn_Name", resourceCulture);
             }
         }
         
@@ -9470,5 +9650,329 @@ namespace MUnique.OpenMU.GameLogic.Properties {
 
         /// <summary>Gets the localized TopDamageSettings_IsPartyPooled_Caption text.</summary>
         public static string TopDamageSettings_IsPartyPooled_Caption => ResourceManager.GetString("TopDamageSettings_IsPartyPooled_Caption", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItemsPlugIn_Name text.</summary>
+        public static string InitialItemsPlugIn_Name => ResourceManager.GetString("InitialItemsPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItemsPlugIn_Description text.</summary>
+        public static string InitialItemsPlugIn_Description => ResourceManager.GetString("InitialItemsPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItemsConfiguration_Items_Name text.</summary>
+        public static string InitialItemsConfiguration_Items_Name => ResourceManager.GetString("InitialItemsConfiguration_Items_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItemsConfiguration_Items_Description text.</summary>
+        public static string InitialItemsConfiguration_Items_Description => ResourceManager.GetString("InitialItemsConfiguration_Items_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_CharacterClass_Name text.</summary>
+        public static string InitialItem_CharacterClass_Name => ResourceManager.GetString("InitialItem_CharacterClass_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_CharacterClass_Description text.</summary>
+        public static string InitialItem_CharacterClass_Description => ResourceManager.GetString("InitialItem_CharacterClass_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_Item_Name text.</summary>
+        public static string InitialItem_Item_Name => ResourceManager.GetString("InitialItem_Item_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_ItemSlot_Name text.</summary>
+        public static string InitialItem_ItemSlot_Name => ResourceManager.GetString("InitialItem_ItemSlot_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_ItemSlot_Description text.</summary>
+        public static string InitialItem_ItemSlot_Description => ResourceManager.GetString("InitialItem_ItemSlot_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_Level_Name text.</summary>
+        public static string InitialItem_Level_Name => ResourceManager.GetString("InitialItem_Level_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_Durability_Name text.</summary>
+        public static string InitialItem_Durability_Name => ResourceManager.GetString("InitialItem_Durability_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_Durability_Description text.</summary>
+        public static string InitialItem_Durability_Description => ResourceManager.GetString("InitialItem_Durability_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_Skill_Name text.</summary>
+        public static string InitialItem_Skill_Name => ResourceManager.GetString("InitialItem_Skill_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_Luck_Name text.</summary>
+        public static string InitialItem_Luck_Name => ResourceManager.GetString("InitialItem_Luck_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_OptionLevel_Name text.</summary>
+        public static string InitialItem_OptionLevel_Name => ResourceManager.GetString("InitialItem_OptionLevel_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_ExcellentOptions_Name text.</summary>
+        public static string InitialItem_ExcellentOptions_Name => ResourceManager.GetString("InitialItem_ExcellentOptions_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_ExcellentOptions_Description text.</summary>
+        public static string InitialItem_ExcellentOptions_Description => ResourceManager.GetString("InitialItem_ExcellentOptions_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_Duration_Name text.</summary>
+        public static string InitialItem_Duration_Name => ResourceManager.GetString("InitialItem_Duration_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized InitialItem_Duration_Description text.</summary>
+        public static string InitialItem_Duration_Description => ResourceManager.GetString("InitialItem_Duration_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ChaosCastleContextFactoryPlugIn_Name text.</summary>
+        public static string ChaosCastleContextFactoryPlugIn_Name => ResourceManager.GetString("ChaosCastleContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ChaosCastleContextFactoryPlugIn_Description text.</summary>
+        public static string ChaosCastleContextFactoryPlugIn_Description => ResourceManager.GetString("ChaosCastleContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized DevilSquareContextFactoryPlugIn_Name text.</summary>
+        public static string DevilSquareContextFactoryPlugIn_Name => ResourceManager.GetString("DevilSquareContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DevilSquareContextFactoryPlugIn_Description text.</summary>
+        public static string DevilSquareContextFactoryPlugIn_Description => ResourceManager.GetString("DevilSquareContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized BloodCastleContextFactoryPlugIn_Name text.</summary>
+        public static string BloodCastleContextFactoryPlugIn_Name => ResourceManager.GetString("BloodCastleContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized BloodCastleContextFactoryPlugIn_Description text.</summary>
+        public static string BloodCastleContextFactoryPlugIn_Description => ResourceManager.GetString("BloodCastleContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized DoppelgangerContextFactoryPlugIn_Name text.</summary>
+        public static string DoppelgangerContextFactoryPlugIn_Name => ResourceManager.GetString("DoppelgangerContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DoppelgangerContextFactoryPlugIn_Description text.</summary>
+        public static string DoppelgangerContextFactoryPlugIn_Description => ResourceManager.GetString("DoppelgangerContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized KanturuContextFactoryPlugIn_Name text.</summary>
+        public static string KanturuContextFactoryPlugIn_Name => ResourceManager.GetString("KanturuContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized KanturuContextFactoryPlugIn_Description text.</summary>
+        public static string KanturuContextFactoryPlugIn_Description => ResourceManager.GetString("KanturuContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized IllusionTempleContextFactoryPlugIn_Name text.</summary>
+        public static string IllusionTempleContextFactoryPlugIn_Name => ResourceManager.GetString("IllusionTempleContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized IllusionTempleContextFactoryPlugIn_Description text.</summary>
+        public static string IllusionTempleContextFactoryPlugIn_Description => ResourceManager.GetString("IllusionTempleContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ImperialGuardianContextFactoryPlugIn_Name text.</summary>
+        public static string ImperialGuardianContextFactoryPlugIn_Name => ResourceManager.GetString("ImperialGuardianContextFactoryPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ImperialGuardianContextFactoryPlugIn_Description text.</summary>
+        public static string ImperialGuardianContextFactoryPlugIn_Description => ResourceManager.GetString("ImperialGuardianContextFactoryPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized MaceMasteryStunConfiguration_StunDuration_Name text.</summary>
+        public static string MaceMasteryStunConfiguration_StunDuration_Name => ResourceManager.GetString("MaceMasteryStunConfiguration_StunDuration_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized RequiemSkillConfiguration_StunDuration_Name text.</summary>
+        public static string RequiemSkillConfiguration_StunDuration_Name => ResourceManager.GetString("RequiemSkillConfiguration_StunDuration_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized KalimaGateConfiguration_Levels_Name text.</summary>
+        public static string KalimaGateConfiguration_Levels_Name => ResourceManager.GetString("KalimaGateConfiguration_Levels_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized KalimaGateConfiguration_GateDuration_Name text.</summary>
+        public static string KalimaGateConfiguration_GateDuration_Name => ResourceManager.GetString("KalimaGateConfiguration_GateDuration_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized KalimaLevelConfiguration_MapNumber_Name text.</summary>
+        public static string KalimaLevelConfiguration_MapNumber_Name => ResourceManager.GetString("KalimaLevelConfiguration_MapNumber_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized KalimaLevelConfiguration_GateNpcNumber_Name text.</summary>
+        public static string KalimaLevelConfiguration_GateNpcNumber_Name => ResourceManager.GetString("KalimaLevelConfiguration_GateNpcNumber_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized QuestMapEntranceConfiguration_Entrances_Name text.</summary>
+        public static string QuestMapEntranceConfiguration_Entrances_Name => ResourceManager.GetString("QuestMapEntranceConfiguration_Entrances_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized QuestMapEntrance_NpcNumber_Name text.</summary>
+        public static string QuestMapEntrance_NpcNumber_Name => ResourceManager.GetString("QuestMapEntrance_NpcNumber_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized QuestMapEntrance_MapNumber_Name text.</summary>
+        public static string QuestMapEntrance_MapNumber_Name => ResourceManager.GetString("QuestMapEntrance_MapNumber_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized QuestMapEntrance_Price_Name text.</summary>
+        public static string QuestMapEntrance_Price_Name => ResourceManager.GetString("QuestMapEntrance_Price_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized QuestMapEntrance_QuestGroup_Name text.</summary>
+        public static string QuestMapEntrance_QuestGroup_Name => ResourceManager.GetString("QuestMapEntrance_QuestGroup_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized QuestMapEntrance_QuestNumbers_Name text.</summary>
+        public static string QuestMapEntrance_QuestNumbers_Name => ResourceManager.GetString("QuestMapEntrance_QuestNumbers_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized QuestMapEntrance_PartyRange_Name text.</summary>
+        public static string QuestMapEntrance_PartyRange_Name => ResourceManager.GetString("QuestMapEntrance_PartyRange_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized MarketPlaceConfiguration_MarketMapNumber_Name text.</summary>
+        public static string MarketPlaceConfiguration_MarketMapNumber_Name => ResourceManager.GetString("MarketPlaceConfiguration_MarketMapNumber_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized MarketPlaceConfiguration_ReturnMapNumber_Name text.</summary>
+        public static string MarketPlaceConfiguration_ReturnMapNumber_Name => ResourceManager.GetString("MarketPlaceConfiguration_ReturnMapNumber_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized KalimaGateFeaturePlugIn_Name text.</summary>
+        public static string KalimaGateFeaturePlugIn_Name => ResourceManager.GetString("KalimaGateFeaturePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized KalimaGateFeaturePlugIn_Description text.</summary>
+        public static string KalimaGateFeaturePlugIn_Description => ResourceManager.GetString("KalimaGateFeaturePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized QuestMapEntranceFeaturePlugIn_Name text.</summary>
+        public static string QuestMapEntranceFeaturePlugIn_Name => ResourceManager.GetString("QuestMapEntranceFeaturePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized QuestMapEntranceFeaturePlugIn_Description text.</summary>
+        public static string QuestMapEntranceFeaturePlugIn_Description => ResourceManager.GetString("QuestMapEntranceFeaturePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized MarketPlaceFeaturePlugIn_Name text.</summary>
+        public static string MarketPlaceFeaturePlugIn_Name => ResourceManager.GetString("MarketPlaceFeaturePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized MarketPlaceFeaturePlugIn_Description text.</summary>
+        public static string MarketPlaceFeaturePlugIn_Description => ResourceManager.GetString("MarketPlaceFeaturePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized NovaSkillConfiguration_StageDamages_Name text.</summary>
+        public static string NovaSkillConfiguration_StageDamages_Name => ResourceManager.GetString("NovaSkillConfiguration_StageDamages_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized NovaSkillConfiguration_StageDamages_Description text.</summary>
+        public static string NovaSkillConfiguration_StageDamages_Description => ResourceManager.GetString("NovaSkillConfiguration_StageDamages_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized NovaSkillConfiguration_StageDelay_Name text.</summary>
+        public static string NovaSkillConfiguration_StageDelay_Name => ResourceManager.GetString("NovaSkillConfiguration_StageDelay_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized NovaSkillConfiguration_HitDelay_Name text.</summary>
+        public static string NovaSkillConfiguration_HitDelay_Name => ResourceManager.GetString("NovaSkillConfiguration_HitDelay_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DrainLifeSkillConfiguration_MonsterEnergyDivisor_Name text.</summary>
+        public static string DrainLifeSkillConfiguration_MonsterEnergyDivisor_Name => ResourceManager.GetString("DrainLifeSkillConfiguration_MonsterEnergyDivisor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DrainLifeSkillConfiguration_MonsterEnergyDivisor_Description text.</summary>
+        public static string DrainLifeSkillConfiguration_MonsterEnergyDivisor_Description => ResourceManager.GetString("DrainLifeSkillConfiguration_MonsterEnergyDivisor_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized DrainLifeSkillConfiguration_MonsterLevelDivisor_Name text.</summary>
+        public static string DrainLifeSkillConfiguration_MonsterLevelDivisor_Name => ResourceManager.GetString("DrainLifeSkillConfiguration_MonsterLevelDivisor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DrainLifeSkillConfiguration_MonsterLevelDivisor_Description text.</summary>
+        public static string DrainLifeSkillConfiguration_MonsterLevelDivisor_Description => ResourceManager.GetString("DrainLifeSkillConfiguration_MonsterLevelDivisor_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized DrainLifeSkillConfiguration_PlayerEnergyDivisor_Name text.</summary>
+        public static string DrainLifeSkillConfiguration_PlayerEnergyDivisor_Name => ResourceManager.GetString("DrainLifeSkillConfiguration_PlayerEnergyDivisor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DrainLifeSkillConfiguration_PlayerEnergyDivisor_Description text.</summary>
+        public static string DrainLifeSkillConfiguration_PlayerEnergyDivisor_Description => ResourceManager.GetString("DrainLifeSkillConfiguration_PlayerEnergyDivisor_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized DrainLifeSkillConfiguration_PlayerDamageFactor_Name text.</summary>
+        public static string DrainLifeSkillConfiguration_PlayerDamageFactor_Name => ResourceManager.GetString("DrainLifeSkillConfiguration_PlayerDamageFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DrainLifeSkillConfiguration_PlayerDamageFactor_Description text.</summary>
+        public static string DrainLifeSkillConfiguration_PlayerDamageFactor_Description => ResourceManager.GetString("DrainLifeSkillConfiguration_PlayerDamageFactor_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized ChainLightningSkillConfiguration_JumpRange_Name text.</summary>
+        public static string ChainLightningSkillConfiguration_JumpRange_Name => ResourceManager.GetString("ChainLightningSkillConfiguration_JumpRange_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ChainLightningSkillConfiguration_JumpDelay_Name text.</summary>
+        public static string ChainLightningSkillConfiguration_JumpDelay_Name => ResourceManager.GetString("ChainLightningSkillConfiguration_JumpDelay_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ChainLightningSkillConfiguration_SecondTargetDamagePercent_Name text.</summary>
+        public static string ChainLightningSkillConfiguration_SecondTargetDamagePercent_Name => ResourceManager.GetString("ChainLightningSkillConfiguration_SecondTargetDamagePercent_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ChainLightningSkillConfiguration_ThirdTargetDamagePercent_Name text.</summary>
+        public static string ChainLightningSkillConfiguration_ThirdTargetDamagePercent_Name => ResourceManager.GetString("ChainLightningSkillConfiguration_ThirdTargetDamagePercent_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DragonRoarSkillConfiguration_Range_Name text.</summary>
+        public static string DragonRoarSkillConfiguration_Range_Name => ResourceManager.GetString("DragonRoarSkillConfiguration_Range_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DragonRoarSkillConfiguration_MaximumAdditionalTargets_Name text.</summary>
+        public static string DragonRoarSkillConfiguration_MaximumAdditionalTargets_Name => ResourceManager.GetString("DragonRoarSkillConfiguration_MaximumAdditionalTargets_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DragonRoarSkillConfiguration_GuaranteedAdditionalTargets_Name text.</summary>
+        public static string DragonRoarSkillConfiguration_GuaranteedAdditionalTargets_Name => ResourceManager.GetString("DragonRoarSkillConfiguration_GuaranteedAdditionalTargets_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DragonRoarSkillConfiguration_AdditionalHitChancePercent_Name text.</summary>
+        public static string DragonRoarSkillConfiguration_AdditionalHitChancePercent_Name => ResourceManager.GetString("DragonRoarSkillConfiguration_AdditionalHitChancePercent_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ElectricSpikeSkillConfiguration_HealthCostPercent_Name text.</summary>
+        public static string ElectricSpikeSkillConfiguration_HealthCostPercent_Name => ResourceManager.GetString("ElectricSpikeSkillConfiguration_HealthCostPercent_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ElectricSpikeSkillConfiguration_ManaCostPercent_Name text.</summary>
+        public static string ElectricSpikeSkillConfiguration_ManaCostPercent_Name => ResourceManager.GetString("ElectricSpikeSkillConfiguration_ManaCostPercent_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ElectricSpikeSkillPlugIn_Name text.</summary>
+        public static string ElectricSpikeSkillPlugIn_Name => ResourceManager.GetString("ElectricSpikeSkillPlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized ElectricSpikeSkillPlugIn_Description text.</summary>
+        public static string ElectricSpikeSkillPlugIn_Description => ResourceManager.GetString("ElectricSpikeSkillPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized WeaponDurabilityConfiguration_PhysicalWeaponDefenseFactor_Name text.</summary>
+        public static string WeaponDurabilityConfiguration_PhysicalWeaponDefenseFactor_Name => ResourceManager.GetString("WeaponDurabilityConfiguration_PhysicalWeaponDefenseFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized WeaponDurabilityConfiguration_PhysicalWeaponDamageFactor_Name text.</summary>
+        public static string WeaponDurabilityConfiguration_PhysicalWeaponDamageFactor_Name => ResourceManager.GetString("WeaponDurabilityConfiguration_PhysicalWeaponDamageFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized WeaponDurabilityConfiguration_RangedWeaponHitsFactor_Name text.</summary>
+        public static string WeaponDurabilityConfiguration_RangedWeaponHitsFactor_Name => ResourceManager.GetString("WeaponDurabilityConfiguration_RangedWeaponHitsFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized WeaponDurabilityConfiguration_MagicWeaponDefenseFactor_Name text.</summary>
+        public static string WeaponDurabilityConfiguration_MagicWeaponDefenseFactor_Name => ResourceManager.GetString("WeaponDurabilityConfiguration_MagicWeaponDefenseFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized WeaponDurabilityConfiguration_MagicWeaponDamageFactor_Name text.</summary>
+        public static string WeaponDurabilityConfiguration_MagicWeaponDamageFactor_Name => ResourceManager.GetString("WeaponDurabilityConfiguration_MagicWeaponDamageFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized WeaponDurabilityConfiguration_MagicWeaponHitsFactor_Name text.</summary>
+        public static string WeaponDurabilityConfiguration_MagicWeaponHitsFactor_Name => ResourceManager.GetString("WeaponDurabilityConfiguration_MagicWeaponHitsFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DefensiveItemDurabilityConfiguration_ShieldDefenseFactor_Name text.</summary>
+        public static string DefensiveItemDurabilityConfiguration_ShieldDefenseFactor_Name => ResourceManager.GetString("DefensiveItemDurabilityConfiguration_ShieldDefenseFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DefensiveItemDurabilityConfiguration_ArmorDefenseFactor_Name text.</summary>
+        public static string DefensiveItemDurabilityConfiguration_ArmorDefenseFactor_Name => ResourceManager.GetString("DefensiveItemDurabilityConfiguration_ArmorDefenseFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DefensiveItemDurabilityConfiguration_ArmorDefenseFactorsOfClasses_Name text.</summary>
+        public static string DefensiveItemDurabilityConfiguration_ArmorDefenseFactorsOfClasses_Name => ResourceManager.GetString("DefensiveItemDurabilityConfiguration_ArmorDefenseFactorsOfClasses_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DefensiveItemDurabilityConfiguration_FenrirDurabilityLossPercent_Name text.</summary>
+        public static string DefensiveItemDurabilityConfiguration_FenrirDurabilityLossPercent_Name => ResourceManager.GetString("DefensiveItemDurabilityConfiguration_FenrirDurabilityLossPercent_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DefensiveItemDurabilityConfiguration_ClassFactor_CharacterClassNumber_Name text.</summary>
+        public static string DefensiveItemDurabilityConfiguration_ClassFactor_CharacterClassNumber_Name => ResourceManager.GetString("DefensiveItemDurabilityConfiguration_ClassFactor_CharacterClassNumber_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized DefensiveItemDurabilityConfiguration_ClassFactor_Factor_Name text.</summary>
+        public static string DefensiveItemDurabilityConfiguration_ClassFactor_Factor_Name => ResourceManager.GetString("DefensiveItemDurabilityConfiguration_ClassFactor_Factor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PetDurabilityConfiguration_Pets_Name text.</summary>
+        public static string PetDurabilityConfiguration_Pets_Name => ResourceManager.GetString("PetDurabilityConfiguration_Pets_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PetDurabilityConfiguration_PetWear_ItemGroup_Name text.</summary>
+        public static string PetDurabilityConfiguration_PetWear_ItemGroup_Name => ResourceManager.GetString("PetDurabilityConfiguration_PetWear_ItemGroup_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PetDurabilityConfiguration_PetWear_ItemNumber_Name text.</summary>
+        public static string PetDurabilityConfiguration_PetWear_ItemNumber_Name => ResourceManager.GetString("PetDurabilityConfiguration_PetWear_ItemNumber_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PetDurabilityConfiguration_PetWear_DamageFactor_Name text.</summary>
+        public static string PetDurabilityConfiguration_PetWear_DamageFactor_Name => ResourceManager.GetString("PetDurabilityConfiguration_PetWear_DamageFactor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PetDurabilityConfiguration_PetWear_BaseWear_Name text.</summary>
+        public static string PetDurabilityConfiguration_PetWear_BaseWear_Name => ResourceManager.GetString("PetDurabilityConfiguration_PetWear_BaseWear_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PetDurabilityConfiguration_PetWear_Divisor_Name text.</summary>
+        public static string PetDurabilityConfiguration_PetWear_Divisor_Name => ResourceManager.GetString("PetDurabilityConfiguration_PetWear_Divisor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PetDurabilityConfiguration_PetWear_ArcherDivisor_Name text.</summary>
+        public static string PetDurabilityConfiguration_PetWear_ArcherDivisor_Name => ResourceManager.GetString("PetDurabilityConfiguration_PetWear_ArcherDivisor_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized PetDurabilityConfiguration_PetWear_IgnoresDurationIncrease_Name text.</summary>
+        public static string PetDurabilityConfiguration_PetWear_IgnoresDurationIncrease_Name => ResourceManager.GetString("PetDurabilityConfiguration_PetWear_IgnoresDurationIncrease_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_MinimumLevel_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_MinimumLevel_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_MinimumLevel_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_AddedPoints_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_AddedPoints_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_AddedPoints_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_RemovedPoints_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_RemovedPoints_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_RemovedPoints_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_AlwaysSuccessfulPoints_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_AlwaysSuccessfulPoints_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_AlwaysSuccessfulPoints_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_SuccessRates_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_SuccessRates_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_SuccessRates_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_MinimumSuccessPercent_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_MinimumSuccessPercent_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_MinimumSuccessPercent_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_PointsChance_Points_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_PointsChance_Points_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_PointsChance_Points_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_PointsChance_Weight_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_PointsChance_Weight_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_PointsChance_Weight_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_SuccessRate_UsedPointsBelowPercent_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_SuccessRate_UsedPointsBelowPercent_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_SuccessRate_UsedPointsBelowPercent_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized FruitConsumeHandlerConfiguration_SuccessRate_SuccessPercent_Name text.</summary>
+        public static string FruitConsumeHandlerConfiguration_SuccessRate_SuccessPercent_Name => ResourceManager.GetString("FruitConsumeHandlerConfiguration_SuccessRate_SuccessPercent_Name", resourceCulture)!;
     }
 }

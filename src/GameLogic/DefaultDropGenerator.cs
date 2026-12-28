@@ -6,6 +6,7 @@ namespace MUnique.OpenMU.GameLogic;
 
 using MUnique.OpenMU.DataModel.Configuration.Items;
 using MUnique.OpenMU.GameLogic.Attributes;
+using MUnique.OpenMU.GameLogic.Drops;
 using Nito.AsyncEx;
 
 /// <summary>
@@ -14,15 +15,6 @@ using Nito.AsyncEx;
 public partial class DefaultDropGenerator : IDropGenerator
 {
     // [VEYLORA-CUSTOM: BaseMoneyDrop deprecated - money drops now scale realistically by monster level (see DefaultDropGenerator.Veylora.cs).]
-
-    /// <summary>
-    /// The maximum difference between the level of a monster and the drop level of a randomly
-    /// selected item, so that a monster doesn't drop items which are far below its level.
-    /// It doesn't apply to items which are configured explicitly in a drop item group.
-    /// </summary>
-    private const int DropLevelMaxGap = 12;
-
-    private const int SkillDropChancePercent = 50;
 
     private const byte DefaultMaxItemOptionLevelDrop = 3;
     private const byte MinItemOptionLevelDrop = 1;
@@ -36,14 +28,15 @@ public partial class DefaultDropGenerator : IDropGenerator
 
     private readonly AsyncLock _lock = new();
     private readonly IRandomizer _randomizer;
-    private readonly GameConfiguration _config; // [VEYLORA-CUSTOM]
-    private readonly IList<ItemDefinition> _ancientItems;
-    private readonly IList<ItemDefinition> _droppableItems;
+    private readonly GameConfiguration _configuration;
     private readonly IList<ItemDefinition>?[] _droppableItemsPerMonsterLevel = new IList<ItemDefinition>?[byte.MaxValue + 1];
     private readonly IList<ItemDefinition>?[] _droppableSocketItemsPerMonsterLevel = new IList<ItemDefinition>?[byte.MaxValue + 1];
 
-    private readonly byte _maxItemOptionLevelDrop;
-    private readonly byte _excellentItemDropLevelDelta;
+    private IList<ItemDefinition> _ancientItems = [];
+    private HashSet<DropItemGroup> _fixedLevelGroups = [];
+    private IList<ItemDefinition> _droppableItems = [];
+    private byte _maxItemOptionLevelDrop;
+    private byte _excellentItemDropLevelDelta;
 
     /// <summary>
     /// Initializes a new instance of the <see cref="DefaultDropGenerator" /> class.
@@ -52,18 +45,26 @@ public partial class DefaultDropGenerator : IDropGenerator
     /// <param name="randomizer">The randomizer.</param>
     public DefaultDropGenerator(GameConfiguration config, IRandomizer randomizer)
     {
-        this._excellentItemDropLevelDelta = config.ExcellentItemDropLevelDelta;
+        this._configuration = config;
         this._randomizer = randomizer;
-        this._config = config; // [VEYLORA-CUSTOM]
-        this._maxItemOptionLevelDrop = IsValidOptionLevelDrop(config.MaximumItemOptionLevelDrop)
-            ? config.MaximumItemOptionLevelDrop
-            : DefaultMaxItemOptionLevelDrop;
-        this._droppableItems = config.Items.Where(i => i.DropsFromMonsters).ToList();
-        this._ancientItems = this._droppableItems.Where(
-            i => i.PossibleItemSetGroups.Any(
-                g => g.Options?.PossibleOptions.Any(
-                    o => object.Equals(o.OptionType, ItemOptionTypes.AncientOption)) ?? false))
-            .ToList();
+        DropRuleLock.Write(config, this.CacheRules);
+    }
+
+    /// <inheritdoc/>
+    public async ValueTask ReloadRulesAsync(Action changeRules)
+    {
+        using var l = await this._lock.LockAsync().ConfigureAwait(false);
+        DropRuleLock.Write(this._configuration, () =>
+        {
+            try
+            {
+                changeRules();
+            }
+            finally
+            {
+                this.CacheRules();
+            }
+        });
     }
 
     /// <inheritdoc/>
@@ -77,83 +78,29 @@ public partial class DefaultDropGenerator : IDropGenerator
         }
 
         // [VEYLORA-CUSTOM START: Custom boss drop override]
-        if (PlugIns.VeyloraBossDropService.TryGenerateDrops(monster, this._config, this._randomizer, out var bossItems, out var bossMoney))
+        if (PlugIns.VeyloraBossDropService.TryGenerateDrops(monster, this._configuration, this._randomizer, out var bossItems, out var bossMoney))
         {
             return (bossItems, bossMoney);
         }
         // [VEYLORA-CUSTOM END]
 
+        var questGroups = monster.ObjectKind == NpcObjectKind.Destructible
+            ? []
+            : await GetQuestItemGroupsAsync(player).ConfigureAwait(false) ?? [];
         using var l = await this._lock.LockAsync().ConfigureAwait(false);
-        this._guaranteedDropGroups.Clear();
-        this._chanceDropGroups.Clear();
-
-        if (monster.ObjectKind == NpcObjectKind.Destructible)
-        {
-            this.PartitionDropGroups(monster.DropItemGroups ?? []);
-        }
-        else
-        {
-            this.PartitionDropGroups(monster.DropItemGroups ?? []);
-            this.PartitionDropGroups(character.DropItemGroups ?? [], monster);
-            this.PartitionDropGroups(map.DropItemGroups ?? [], monster);
-            this.PartitionDropGroups(await GetQuestItemGroupsAsync(player).ConfigureAwait(false) ?? [], monster);
-        }
-
-        if (monster.DropsNoZen)
-        {
-            this._guaranteedDropGroups.RemoveAll(static group => group.ItemType == SpecialItemType.Money);
-            this._chanceDropGroups.RemoveAll(static group => group.ItemType == SpecialItemType.Money);
-        }
-
-        uint money = 0;
-        // [VEYLORA-CUSTOM START: BC/DS drop boost (+25%), zen multipliers (Arena 1.8x, others 3.2x), Arena jewel filter]
-        var isBcOrDs = map.Number is 9 or 32 or (>= 11 and <= 17) or 52;
-        var itemDropRate = (1.0 + (player.Attributes?[Stats.BonusItemDropRate] ?? 0)) * (isBcOrDs ? 1.25 : 1.0);
-        var (droppedItems, moneyResult) = this.GenerateDrops(monster, gainedExperience, itemDropRate);
-        if (moneyResult > 0)
-        {
-            var zenMultiplier = map.Number == 6 ? 1.8 : 3.2;
-            money = (uint)Math.Round(moneyResult * zenMultiplier);
-        }
-
-        if (map.Number == 6 && droppedItems is not null)
-        {
-            droppedItems = droppedItems.Where(item => !IsArenaBlockedDrop(item)).ToList();
-        }
-        // [VEYLORA-CUSTOM END]
-
-        this._guaranteedDropGroups.Clear();
-        this._chanceDropGroups.Clear();
-        return (droppedItems ?? Enumerable.Empty<Item>(), money > 0 ? money : null);
+        return DropRuleLock.Read(this._configuration, () => this.GenerateItemDrops(monster, gainedExperience, player, character, map, questGroups));
     }
 
     /// <inheritdoc/>
     public Item? GenerateItemDrop(DropItemGroup group)
     {
-        return this.GenerateItemDrop(group, group.PossibleItems);
+        return DropRuleLock.Read(this._configuration, () => this.GenerateItemDrop(group, group.PossibleItems));
     }
 
     /// <inheritdoc/>
     public (Item? Item, uint? Money, ItemDropEffect DropEffect) GenerateItemDrop(IEnumerable<DropItemGroup> groups)
     {
-        var group = this.SelectRandomGroup(groups.OrderBy(group => group.Chance), 1.0);
-        if (group is null)
-        {
-            return (null, null, ItemDropEffect.Undefined);
-        }
-
-        var dropEffect = ItemDropEffect.Undefined;
-        if (group is ItemDropItemGroup itemDropItemGroup)
-        {
-            dropEffect = itemDropItemGroup.DropEffect;
-
-            if (group.ItemType == SpecialItemType.Money)
-            {
-                return (null, (uint)itemDropItemGroup.MoneyAmount, dropEffect);
-            }
-        }
-
-        return (this.GenerateItemDrop(group), null, dropEffect);
+        return DropRuleLock.Read(this._configuration, () => this.GenerateItemDropOfGroups(groups));
     }
 
     /// <summary>
@@ -196,7 +143,7 @@ public partial class DefaultDropGenerator : IDropGenerator
 
         if (item.CanHaveSkill())
         {
-            item.HasSkill = this._randomizer.NextRandomBool(SkillDropChancePercent);
+            item.HasSkill = this._randomizer.NextRandomBool(this._configuration.SkillDropChancePercent);
         }
     }
 
@@ -270,38 +217,8 @@ public partial class DefaultDropGenerator : IDropGenerator
         return character.GetQuestDropItemGroups();
     }
 
-    private static bool IsGroupRelevant(MonsterDefinition monsterDefinition, DropItemGroup group)
-    {
-        if (group.MinimumMonsterLevel.HasValue && monsterDefinition[Stats.Level] < group.MinimumMonsterLevel)
-        {
-            return false;
-        }
-
-        if (group.MaximumMonsterLevel.HasValue && monsterDefinition[Stats.Level] > group.MaximumMonsterLevel)
-        {
-            return false;
-        }
-
-        if (group.Monster is { } monster && !monster.Equals(monsterDefinition))
-        {
-            return false;
-        }
-
-        return true;
-    }
-
     private static bool IsValidOptionLevelDrop(byte value)
         => value is >= MinItemOptionLevelDrop and <= MaxItemOptionLevelDrop;
-
-    private static bool CanDropAtMonsterLevel(ItemDefinition itemDefinition, int monsterLevel)
-    {
-        if (itemDefinition.DropLevel > monsterLevel)
-        {
-            return false;
-        }
-
-        return itemDefinition.MaximumDropLevel is not { } maxDropLevel || monsterLevel <= maxDropLevel;
-    }
 
     /// <summary>
     /// Gets the chance of a drop item group, raised by the item drop rate when it drops items.
@@ -312,6 +229,88 @@ public partial class DefaultDropGenerator : IDropGenerator
     private static double GetChance(DropItemGroup group, double itemDropRate)
     {
         return group.ItemType == SpecialItemType.Money ? group.Chance : group.Chance * itemDropRate;
+    }
+
+    /// <summary>
+    /// Caches the values which are determined from the whole configuration, because that takes too long for each drop.
+    /// </summary>
+    private void CacheRules()
+    {
+        this._excellentItemDropLevelDelta = this._configuration.ExcellentItemDropLevelDelta;
+        this._maxItemOptionLevelDrop = IsValidOptionLevelDrop(this._configuration.MaximumItemOptionLevelDrop)
+            ? this._configuration.MaximumItemOptionLevelDrop
+            : DefaultMaxItemOptionLevelDrop;
+        this._droppableItems = DropRules.GetDroppableItems(this._configuration);
+        this._ancientItems = DropRules.GetAncientItems(this._droppableItems);
+        this._fixedLevelGroups = DropRules.GetFixedLevelGroups(this._configuration);
+        Array.Clear(this._droppableItemsPerMonsterLevel);
+        Array.Clear(this._droppableSocketItemsPerMonsterLevel);
+    }
+
+    private (IEnumerable<Item> Items, uint? Money) GenerateItemDrops(MonsterDefinition monster, int gainedExperience, Player player, Character character, GameMapDefinition map, IEnumerable<DropItemGroup> questGroups)
+    {
+        this._guaranteedDropGroups.Clear();
+        this._chanceDropGroups.Clear();
+        if (monster.ObjectKind == NpcObjectKind.Destructible)
+        {
+            this.PartitionDropGroups(monster.DropItemGroups ?? []);
+        }
+        else
+        {
+            this.PartitionDropGroups(monster.DropItemGroups ?? []);
+            this.PartitionDropGroups(character.DropItemGroups ?? [], monster);
+            this.PartitionDropGroups(map.DropItemGroups ?? [], monster);
+            this.PartitionDropGroups(questGroups, monster);
+        }
+
+        if (monster.DropsNoZen)
+        {
+            this._guaranteedDropGroups.RemoveAll(static group => group.ItemType == SpecialItemType.Money);
+            this._chanceDropGroups.RemoveAll(static group => group.ItemType == SpecialItemType.Money);
+        }
+
+        uint money = 0;
+        // [VEYLORA-CUSTOM START: BC/DS drop boost (+25%), zen multipliers (Arena 1.8x, others 3.2x), Arena jewel filter]
+        var isBcOrDs = map.Number is 9 or 32 or (>= 11 and <= 17) or 52;
+        var itemDropRate = (1.0 + (player.Attributes?[Stats.BonusItemDropRate] ?? 0)) * (isBcOrDs ? 1.25 : 1.0);
+        var (droppedItems, moneyResult) = this.GenerateDrops(monster, gainedExperience, itemDropRate);
+        if (moneyResult > 0)
+        {
+            var zenMultiplier = map.Number == 6 ? 1.8 : 3.2;
+            money = (uint)Math.Round(moneyResult * zenMultiplier);
+        }
+
+        if (map.Number == 6 && droppedItems is not null)
+        {
+            droppedItems = droppedItems.Where(item => !IsArenaBlockedDrop(item)).ToList();
+        }
+        // [VEYLORA-CUSTOM END]
+
+        this._guaranteedDropGroups.Clear();
+        this._chanceDropGroups.Clear();
+        return (droppedItems ?? Enumerable.Empty<Item>(), money > 0 ? money : null);
+    }
+
+    private (Item? Item, uint? Money, ItemDropEffect DropEffect) GenerateItemDropOfGroups(IEnumerable<DropItemGroup> groups)
+    {
+        var group = this.SelectRandomGroup(groups.OrderBy(group => group.Chance), 1.0);
+        if (group is null)
+        {
+            return (null, null, ItemDropEffect.Undefined);
+        }
+
+        var dropEffect = ItemDropEffect.Undefined;
+        if (group is ItemDropItemGroup itemDropItemGroup)
+        {
+            dropEffect = itemDropItemGroup.DropEffect;
+
+            if (group.ItemType == SpecialItemType.Money)
+            {
+                return (null, (uint)itemDropItemGroup.MoneyAmount, dropEffect);
+            }
+        }
+
+        return (this.GenerateItemDrop(group, group.PossibleItems), null, dropEffect);
     }
 
     private (IList<Item>? Items, uint Money) GenerateDrops(MonsterDefinition monster, int gainedExperience, double itemDropRate)
@@ -381,7 +380,7 @@ public partial class DefaultDropGenerator : IDropGenerator
     {
         foreach (var group in groups)
         {
-            if (monster is not null && !IsGroupRelevant(monster, group))
+            if (monster is not null && !DropRules.IsGroupRelevant(monster, group))
             {
                 continue;
             }
@@ -424,7 +423,9 @@ public partial class DefaultDropGenerator : IDropGenerator
         }
         else if (selectedGroup.ItemLevel is { } itemLevel)
         {
-            item.Level = itemLevel;
+            item.Level = selectedGroup.MaximumItemLevel is { } maximumLevel && maximumLevel > itemLevel && !this._fixedLevelGroups.Contains(selectedGroup)
+                ? (byte)this._randomizer.NextInt(itemLevel, maximumLevel + 1)
+                : itemLevel;
         }
         else
         {
@@ -494,7 +495,7 @@ public partial class DefaultDropGenerator : IDropGenerator
     private void ApplyRandomAncientOption(Item item)
     {
         var ancientSet = item.Definition?.PossibleItemSetGroups
-            .Where(g => g!.Options?.PossibleOptions.Any(o => object.Equals(o.OptionType, ItemOptionTypes.AncientOption)) ?? false)
+            .Where(DropRules.HasAncientOption)
             .SelectRandom(this._randomizer);
         if (ancientSet is null)
         {
@@ -601,7 +602,7 @@ public partial class DefaultDropGenerator : IDropGenerator
         // range applies. The drop level gap is just for randomly selected items, see GetPossibleList.
         var monsterLevel = (int)monster[Stats.Level];
         var filteredPossibleItems = selectedGroup.PossibleItems!
-            .Where(it => CanDropAtMonsterLevel(it, monsterLevel))
+            .Where(it => DropRules.CanDropAtMonsterLevel(it, monsterLevel))
             .ToList();
 
         return this.GenerateItemDrop(selectedGroup, filteredPossibleItems);
@@ -684,10 +685,6 @@ public partial class DefaultDropGenerator : IDropGenerator
 
         var cache = isSocketItem ? this._droppableSocketItemsPerMonsterLevel : this._droppableItemsPerMonsterLevel;
         return cache[monsterLevel]
-            ??= (from it in this._droppableItems
-                 where CanDropAtMonsterLevel(it, monsterLevel)
-                       && (it.DropLevel > monsterLevel - DropLevelMaxGap)
-                       && (it.MaximumSockets > 0) == isSocketItem
-                 select it).ToList();
+            ??= DropRules.GetRandomItems(this._droppableItems, monsterLevel, this._configuration.ItemDropLevelGap, isSocketItem);
     }
 }
