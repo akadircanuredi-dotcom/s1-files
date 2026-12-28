@@ -25,8 +25,8 @@ public class VeyloraVipInfoTests
     /// <param name="expectedBankPages">Expected Jewel Bank page count.</param>
     /// <param name="expectedSeconds">Expected serialized remaining seconds.</param>
     [TestCase((byte)0, 999u, (byte)0, (byte)0, (byte)0, (byte)2, (byte)1, 0u)]
-    [TestCase((byte)1, 86400u, (byte)1, (byte)20, (byte)5, (byte)4, (byte)2, 86400u)]
-    [TestCase((byte)2, 172805u, (byte)2, (byte)40, (byte)10, (byte)6, (byte)3, 172805u)]
+    [TestCase((byte)1, 86400u, (byte)1, (byte)10, (byte)5, (byte)4, (byte)2, 86400u)]
+    [TestCase((byte)2, 172805u, (byte)2, (byte)20, (byte)10, (byte)6, (byte)3, 172805u)]
     [TestCase((byte)99, 12345u, (byte)0, (byte)0, (byte)0, (byte)2, (byte)1, 0u)]
     public void BuildVipInfoPacketSerializesExpectedBonusesAndDuration(
         byte inputTier,

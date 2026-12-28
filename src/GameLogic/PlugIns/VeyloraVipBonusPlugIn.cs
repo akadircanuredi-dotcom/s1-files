@@ -67,8 +67,8 @@ public class VeyloraVipBonusPlugIn : IPlayerStateChangedPlugIn
         var tier = vipType.Trim().ToLowerInvariant();
         var (vipLevel, expMult, craftBonus, label) = tier switch
         {
-            "gold" => (2f, 1.40f, 10f, "GOLD VIP"),
-            "silver" or "vip" => (1f, 1.20f, 5f, "SILVER VIP"),
+            "gold" => (2f, 1.20f, 10f, "GOLD VIP"),
+            "silver" or "vip" => (1f, 1.10f, 5f, "SILVER VIP"),
             _ => (0f, 0f, 0f, string.Empty),
         };
 

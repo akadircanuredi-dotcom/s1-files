@@ -72,8 +72,8 @@ public static class VeyloraVipInfoService
         var normalizedTier = tier is 1 or 2 ? tier : (byte)0;
         var (expPct, chaosPct, warePages, bankPages) = normalizedTier switch
         {
-            2 => ((byte)40, (byte)10, (byte)6, (byte)3),
-            1 => ((byte)20, (byte)5, (byte)4, (byte)2),
+            2 => ((byte)20, (byte)10, (byte)6, (byte)3),
+            1 => ((byte)10, (byte)5, (byte)4, (byte)2),
             _ => ((byte)0, (byte)0, (byte)2, (byte)1),
         };
 
