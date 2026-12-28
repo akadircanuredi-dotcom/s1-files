@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.Network;
 
 using System.IO.Pipelines;
+using Microsoft.Extensions.Logging;
 using Pipelines.Sockets.Unofficial;
 
 /// <summary>
