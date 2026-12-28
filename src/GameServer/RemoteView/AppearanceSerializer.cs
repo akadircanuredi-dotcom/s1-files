@@ -19,8 +19,10 @@ using MUnique.OpenMU.PlugIns;
 [PlugIn]
 [Display(Name = nameof(PlugInResources.AppearanceSerializer_Name), Description = nameof(PlugInResources.AppearanceSerializer_Description), ResourceType = typeof(PlugInResources))]
 [MinimumClient(5, 0, ClientLanguage.Invariant)]
+
 // [VEYLORA-CUSTOM START: Make partial for AppearanceSerializer.Veylora.cs]
 public partial class AppearanceSerializer : IAppearanceSerializer
+
 // [VEYLORA-CUSTOM END]
 {
     /// <summary>
@@ -256,6 +258,7 @@ public partial class AppearanceSerializer : IAppearanceSerializer
         {
             return;
         }
+
         // [VEYLORA-CUSTOM END]
 
         switch ((WingIndex)wing.Definition.Number)
@@ -366,6 +369,7 @@ public partial class AppearanceSerializer : IAppearanceSerializer
         {
             return;
         }
+
         // [VEYLORA-CUSTOM END]
 
         switch ((PetIndex)pet.Definition.Number)

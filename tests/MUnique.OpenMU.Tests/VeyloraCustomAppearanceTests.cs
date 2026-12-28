@@ -100,6 +100,39 @@ public class VeyloraCustomAppearanceTests
         Assert.That((data[16] >> 2) & 0x07, Is.EqualTo(0));
     }
 
+    /// <summary>
+    /// Verifies that the extended 27-byte serializer encodes custom wings and mounts natively by group and number.
+    /// </summary>
+    /// <param name="wingNumber">The wing number in group 12.</param>
+    /// <param name="mountNumber">The mount number in group 13.</param>
+    [TestCase(266, 200)]
+    [TestCase(414, 200)]
+    [TestCase(422, 201)]
+    public void ExtendedSerializerEncodesCustomWingsAndMountsNatively(short wingNumber, short mountNumber)
+    {
+        var serializer = new AppearanceSerializerExtended();
+        var appearanceData = new Mock<IAppearanceData>();
+        appearanceData.Setup(a => a.CharacterClass).Returns(new CharacterClass { Number = 0x20 >> 3 });
+        appearanceData.Setup(a => a.EquippedItems).Returns(
+        [
+            CreateItemAppearance(InventoryConstants.WingsSlot, 12, wingNumber),
+            CreateItemAppearance(InventoryConstants.PetSlot, 13, mountNumber),
+        ]);
+        var data = new byte[serializer.NeededSpace];
+        serializer.WriteAppearanceData(data, appearanceData.Object, false);
+
+        // UnshinyItem layout at items[21..23] (bytes 23..24) and items[23..25] (bytes 25..26).
+        var wingGroup = (data[23] >> 4) & 0x0F;
+        var wingNum = ((data[23] & 0x0F) << 8) | data[24];
+        var petGroup = (data[25] >> 4) & 0x0F;
+        var petNum = ((data[25] & 0x0F) << 8) | data[26];
+
+        Assert.That(wingGroup, Is.EqualTo(12));
+        Assert.That(wingNum, Is.EqualTo(wingNumber));
+        Assert.That(petGroup, Is.EqualTo(13));
+        Assert.That(petNum, Is.EqualTo(mountNumber));
+    }
+
     private static byte[] Serialize(params ItemAppearance[] items)
     {
         var serializer = new AppearanceSerializer();

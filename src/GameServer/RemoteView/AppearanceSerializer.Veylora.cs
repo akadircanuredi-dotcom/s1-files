@@ -6,9 +6,9 @@ namespace MUnique.OpenMU.GameServer.RemoteView;
 
 using MUnique.OpenMU.DataModel.Entities;
 
-/// <summary>
+/// <content>
 /// Veylora custom wing and mount viewport encoding helpers.
-/// </summary>
+/// </content>
 public partial class AppearanceSerializer
 {
     private const byte WingGroup = 12;

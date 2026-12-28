@@ -57,15 +57,15 @@ public class VeyloraCustomWingsAndMountsUpdatePlugIn : UpdatePlugInBase
             return ValueTask.CompletedTask;
         }
 
-        EnsureCustomWing(context, gameConfiguration, wingTemplate, 414, "Wings of Elysium", 4, 3, 75, 400, CharacterClasses.AllWizards);
-        EnsureCustomWing(context, gameConfiguration, wingTemplate, 415, "Wings of Flame God", 4, 3, 75, 400, CharacterClasses.AllKnights);
-        EnsureCustomWing(context, gameConfiguration, wingTemplate, 416, "Wing of Celestial Body", 4, 3, 75, 400, CharacterClasses.AllElfs);
-        EnsureCustomWing(context, gameConfiguration, wingTemplate, 417, "Wings of Annihilation", 4, 3, 75, 400, CharacterClasses.AllMGs);
-        EnsureCustomWing(context, gameConfiguration, wingTemplate, 418, "Cloak of Dominator", 4, 3, 75, 400, CharacterClasses.AllLords);
-        EnsureCustomWing(context, gameConfiguration, wingTemplate, 419, "Wings of Other World", 4, 3, 75, 400, CharacterClasses.AllSummoners);
-        EnsureCustomWing(context, gameConfiguration, wingTemplate, 420, "Cloak of Judgment", 4, 3, 75, 400, CharacterClasses.AllFighters);
-        EnsureCustomWing(context, gameConfiguration, wingTemplate, 421, "Cloak of Isolation", 4, 3, 75, 400, CharacterClasses.All);
-        EnsureCustomWing(context, gameConfiguration, wingTemplate, 422, "Wings of Power", 4, 3, 85, 400, CharacterClasses.All);
+        EnsureCustomWing(context, gameConfiguration, wingTemplate, 414, "Wings of Elysium", 4, 3, 75, 400, CharacterClasses.GrandMaster);
+        EnsureCustomWing(context, gameConfiguration, wingTemplate, 415, "Wings of Flame God", 4, 3, 75, 400, CharacterClasses.BladeMaster);
+        EnsureCustomWing(context, gameConfiguration, wingTemplate, 416, "Wing of Celestial Body", 4, 3, 75, 400, CharacterClasses.HighElf);
+        EnsureCustomWing(context, gameConfiguration, wingTemplate, 417, "Wings of Annihilation", 4, 3, 75, 400, CharacterClasses.DuelMaster);
+        EnsureCustomWing(context, gameConfiguration, wingTemplate, 418, "Cloak of Dominator", 4, 3, 75, 400, CharacterClasses.LordEmperor);
+        EnsureCustomWing(context, gameConfiguration, wingTemplate, 419, "Wings of Other World", 4, 3, 75, 400, CharacterClasses.DimensionMaster);
+        EnsureCustomWing(context, gameConfiguration, wingTemplate, 420, "Cloak of Judgment", 4, 3, 75, 400, CharacterClasses.FistMaster);
+        EnsureCustomWing(context, gameConfiguration, wingTemplate, 421, "Cloak of Isolation", 4, 3, 75, 400, CharacterClasses.AllMasters);
+        EnsureCustomWing(context, gameConfiguration, wingTemplate, 422, "Wings of Power", 4, 3, 85, 400, CharacterClasses.AllMasters);
 
         EnsureCustomMount(context, gameConfiguration, mountTemplate, 200, "Ghost Horse");
         EnsureCustomMount(context, gameConfiguration, mountTemplate, 201, "Shining Tail");
@@ -199,7 +199,8 @@ public class VeyloraCustomWingsAndMountsUpdatePlugIn : UpdatePlugInBase
             }
 
             if (srcPowerUp.TargetAttribute.Id == Stats.MovementSpeed.Id ||
-                srcPowerUp.TargetAttribute.Id == Stats.MovementSpeedUnderwater.Id)
+                srcPowerUp.TargetAttribute.Id == Stats.MovementSpeedUnderwater.Id ||
+                srcPowerUp.TargetAttribute.Id == Stats.CanFly.Id)
             {
                 var powerUp = context.CreateNew<ItemBasePowerUpDefinition>();
                 powerUp.TargetAttribute = srcPowerUp.TargetAttribute;
@@ -209,7 +210,13 @@ public class VeyloraCustomWingsAndMountsUpdatePlugIn : UpdatePlugInBase
             }
         }
 
-        foreach (var characterClass in gameConfiguration.DetermineCharacterClasses(CharacterClasses.All, ignoreMissing: true))
+        // Match Horn of Fenrir & MuMain Group13_Helper.json: 1st-class DW/DK/Elf/Summoner excluded.
+        var qualifiedClasses = CharacterClasses.All
+            & ~CharacterClasses.DarkWizard
+            & ~CharacterClasses.DarkKnight
+            & ~CharacterClasses.FairyElf
+            & ~CharacterClasses.Summoner;
+        foreach (var characterClass in gameConfiguration.DetermineCharacterClasses(qualifiedClasses, ignoreMissing: true))
         {
             mount.QualifiedCharacters.Add(characterClass);
         }
