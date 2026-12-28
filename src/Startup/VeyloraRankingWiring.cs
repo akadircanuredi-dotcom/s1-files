@@ -93,6 +93,7 @@ internal static class VeyloraRankingWiring
                 FROM data."MiniGameRankingEntry" mr
                 JOIN config."MiniGameDefinition" mg ON mg."Id" = mr."MiniGameId"
                 JOIN data."Character" c ON c."Id" = mr."CharacterId"
+                JOIN data."Account" a ON a."Id" = c."AccountId"
                 JOIN config."CharacterClass" cc ON cc."Id" = c."CharacterClassId"
                 LEFT JOIN LATERAL (
                     SELECT av0."ExpireDate", av0."VipType"
@@ -102,6 +103,9 @@ internal static class VeyloraRankingWiring
                     LIMIT 1
                 ) av ON TRUE
                 WHERE mg."Type" = @mgType
+                  AND a."IsTemplate" = false
+                  AND a."State" = 0
+                  AND c."CharacterStatus" = 0
                 GROUP BY c."Id", c."Name", cc."Number", av."ExpireDate", av."VipType"
                 ORDER BY score DESC, c."Name" ASC
                 LIMIT 20;
@@ -117,6 +121,7 @@ internal static class VeyloraRankingWiring
                        GREATEST(c."PlayerKillCount", 0)::bigint AS score,
                        COALESCE(lvl."Value", 1)::int AS sub_val
                 FROM data."Character" c
+                JOIN data."Account" a ON a."Id" = c."AccountId"
                 JOIN config."CharacterClass" cc ON cc."Id" = c."CharacterClassId"
                 LEFT JOIN LATERAL (
                     SELECT av0."ExpireDate", av0."VipType"
@@ -127,6 +132,9 @@ internal static class VeyloraRankingWiring
                 ) av ON TRUE
                 LEFT JOIN data."StatAttribute" lvl ON lvl."CharacterId" = c."Id" AND lvl."DefinitionId" = @levelAttr
                 WHERE c."PlayerKillCount" > 0
+                  AND a."IsTemplate" = false
+                  AND a."State" = 0
+                  AND c."CharacterStatus" = 0
                 ORDER BY score DESC, sub_val DESC, c."Name" ASC
                 LIMIT 20;
                 """,
@@ -141,6 +149,7 @@ internal static class VeyloraRankingWiring
                        COALESCE(rst."Value", 0)::bigint AS score,
                        GREATEST(COALESCE(lvl."Value", 1), 1)::int AS sub_val
                 FROM data."Character" c
+                JOIN data."Account" a ON a."Id" = c."AccountId"
                 JOIN config."CharacterClass" cc ON cc."Id" = c."CharacterClassId"
                 LEFT JOIN LATERAL (
                     SELECT av0."ExpireDate", av0."VipType"
@@ -151,6 +160,9 @@ internal static class VeyloraRankingWiring
                 ) av ON TRUE
                 LEFT JOIN data."StatAttribute" rst ON rst."CharacterId" = c."Id" AND rst."DefinitionId" = @resetsAttr
                 LEFT JOIN data."StatAttribute" lvl ON lvl."CharacterId" = c."Id" AND lvl."DefinitionId" = @levelAttr
+                WHERE a."IsTemplate" = false
+                  AND a."State" = 0
+                  AND c."CharacterStatus" = 0
                 ORDER BY score DESC, sub_val DESC, c."Experience" DESC, c."Name" ASC
                 LIMIT 20;
                 """,
