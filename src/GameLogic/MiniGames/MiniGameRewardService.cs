@@ -92,10 +92,20 @@ internal sealed class MiniGameRewardService
     /// <returns>The bonus score and the given money.</returns>
     public async Task<(int BonusScore, int GivenMoney)> GiveRewardsAndGetBonusScoreAsync(Player player, int rank, int rankedPlayers, Func<MiniGameReward, bool>? rewardFilter = null)
     {
+        // [VEYLORA-CUSTOM START: Delegate to summary overload that also reports granted EXP]
+        var (bonusScore, givenMoney, _) = await this.GiveRewardsAndGetSummaryAsync(player, rank, rankedPlayers, rewardFilter).ConfigureAwait(false);
+        return (bonusScore, givenMoney);
+        // [VEYLORA-CUSTOM END]
+    }
+
+    // [VEYLORA-CUSTOM START: Return actual granted EXP alongside bonus score and money for accurate score popups]
+    internal async Task<(int BonusScore, int GivenMoney, int GivenExperience)> GiveRewardsAndGetSummaryAsync(Player player, int rank, int rankedPlayers, Func<MiniGameReward, bool>? rewardFilter = null)
+    {
         return await player.RunPersistenceExclusiveAsync(async () =>
         {
             int bonusScore = 0;
             int givenMoney = 0;
+            int givenExperience = 0;
             var rewards = this._definition.Rewards
                 .Where(r => rewardFilter?.Invoke(r) is not false)
                 .Where(r => this.DoesRewardApply(player, rank, rankedPlayers, r));
@@ -104,11 +114,14 @@ internal sealed class MiniGameRewardService
                 var result = await this.GiveRewardAsync(player, reward).ConfigureAwait(false);
                 bonusScore += result.BonusScore;
                 givenMoney += result.GivenMoney;
+                givenExperience += result.GivenExperience;
             }
 
-            return (bonusScore, givenMoney);
+            return (bonusScore, givenMoney, givenExperience);
         }).ConfigureAwait(false);
     }
+
+    // [VEYLORA-CUSTOM END]
 
     /// <summary>
     /// Saves the ranking of this game.
@@ -147,18 +160,24 @@ internal sealed class MiniGameRewardService
         }
     }
 
-    private async ValueTask<(int BonusScore, int GivenMoney)> GiveRewardAsync(Player player, MiniGameReward reward)
+    private async ValueTask<(int BonusScore, int GivenMoney, int GivenExperience)> GiveRewardAsync(Player player, MiniGameReward reward)
     {
         switch (reward.RewardType)
         {
             case MiniGameRewardType.Experience:
                 await player.AddExperienceAsync(reward.RewardAmount, null).ConfigureAwait(false);
-                break;
+                // [VEYLORA-CUSTOM START: Report actual granted experience]
+                return (0, 0, reward.RewardAmount);
+                // [VEYLORA-CUSTOM END]
             case MiniGameRewardType.ExperiencePerRemainingSeconds:
                 var seconds = (int)this._remainingTimeProvider().TotalSeconds;
                 if (seconds > 0)
                 {
-                    await player.AddExperienceAsync(seconds * reward.RewardAmount, null).ConfigureAwait(false);
+                    // [VEYLORA-CUSTOM START: Report actual granted time-bonus experience]
+                    var bonusExp = seconds * reward.RewardAmount;
+                    await player.AddExperienceAsync(bonusExp, null).ConfigureAwait(false);
+                    return (0, 0, bonusExp);
+                    // [VEYLORA-CUSTOM END]
                 }
 
                 break;
@@ -166,10 +185,10 @@ internal sealed class MiniGameRewardService
                 if (!player.TryAddMoney(reward.RewardAmount))
                 {
                     await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.AwardMoneyFailByFullInventory)).ConfigureAwait(false);
-                    return (0, 0); // [VEYLORA-CUSTOM: Return early when zen award fails]
+                    return (0, 0, 0); // [VEYLORA-CUSTOM: Return early when zen award fails]
                 }
 
-                return (0, reward.RewardAmount);
+                return (0, reward.RewardAmount, 0);
             case MiniGameRewardType.Item:
                 await this.GiveItemRewardAsync(player, reward).ConfigureAwait(false);
                 break;
@@ -177,7 +196,7 @@ internal sealed class MiniGameRewardService
                 await this.GiveItemRewardAsync(player, reward, true).ConfigureAwait(false);
                 break;
             case MiniGameRewardType.Score:
-                return (reward.RewardAmount, 0);
+                return (reward.RewardAmount, 0, 0);
             case MiniGameRewardType.Undefined:
                 this._logger.LogWarning($"Undefined reward type in {reward.GetId()}");
                 break;
@@ -186,7 +205,7 @@ internal sealed class MiniGameRewardService
                 throw new NotImplementedException($"Reward type {reward.RewardType} is not implemented");
         }
 
-        return (0, 0);
+        return (0, 0, 0);
     }
 
     private async ValueTask GiveItemRewardAsync(Player player, MiniGameReward reward, bool drop = false)

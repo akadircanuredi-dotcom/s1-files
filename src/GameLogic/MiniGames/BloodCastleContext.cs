@@ -239,24 +239,14 @@ public sealed class BloodCastleContext : MiniGameContext
         {
             rank++;
             state.Rank = rank;
-            var (bonusScore, givenMoney) = await this.GiveRewardsAndGetBonusScoreAsync(state.Player, rank, sortedFinishers.Count).ConfigureAwait(false);
+            // [VEYLORA-CUSTOM START: Report exact granted EXP (respecting RequiredSuccess/Kill/WinningParty/remaining seconds)]
+            var (bonusScore, givenMoney, givenExp) = await this.GiveRewardsAndGetSummaryAsync(state.Player, rank, sortedFinishers.Count).ConfigureAwait(false);
             state.AddScore(bonusScore);
-
-            // [VEYLORA-CUSTOM START: Sum flat Experience and ExperiencePerRemainingSeconds for accurate score table display]
-            var remainingSeconds = Math.Max(0, (int)this._remainingTime.TotalSeconds);
-            var displayedBonusExp = this.Definition.Rewards
-                .Where(r => r.IsApplicableToRank(rank, sortedFinishers.Count))
-                .Sum(r => r.RewardType switch
-                {
-                    MiniGameRewardType.Experience => r.RewardAmount,
-                    MiniGameRewardType.ExperiencePerRemainingSeconds => r.RewardAmount * remainingSeconds,
-                    _ => 0,
-                });
 
             scoreList.Add((
                 state.Player.Name,
                 state.Score,
-                displayedBonusExp,
+                givenExp,
                 givenMoney));
             // [VEYLORA-CUSTOM END]
 

@@ -94,7 +94,13 @@ internal static class VeyloraRankingWiring
                 JOIN config."MiniGameDefinition" mg ON mg."Id" = mr."MiniGameId"
                 JOIN data."Character" c ON c."Id" = mr."CharacterId"
                 JOIN config."CharacterClass" cc ON cc."Id" = c."CharacterClassId"
-                LEFT JOIN data."AccountVip" av ON av."AccountId" = c."AccountId"
+                LEFT JOIN LATERAL (
+                    SELECT av0."ExpireDate", av0."VipType"
+                    FROM data."AccountVip" av0
+                    WHERE av0."AccountId" = c."AccountId"
+                    ORDER BY av0."ExpireDate" DESC
+                    LIMIT 1
+                ) av ON TRUE
                 WHERE mg."Type" = @mgType
                 GROUP BY c."Id", c."Name", cc."Number", av."ExpireDate", av."VipType"
                 ORDER BY score DESC, c."Name" ASC
@@ -112,7 +118,13 @@ internal static class VeyloraRankingWiring
                        COALESCE(lvl."Value", 1)::int AS sub_val
                 FROM data."Character" c
                 JOIN config."CharacterClass" cc ON cc."Id" = c."CharacterClassId"
-                LEFT JOIN data."AccountVip" av ON av."AccountId" = c."AccountId"
+                LEFT JOIN LATERAL (
+                    SELECT av0."ExpireDate", av0."VipType"
+                    FROM data."AccountVip" av0
+                    WHERE av0."AccountId" = c."AccountId"
+                    ORDER BY av0."ExpireDate" DESC
+                    LIMIT 1
+                ) av ON TRUE
                 LEFT JOIN data."StatAttribute" lvl ON lvl."CharacterId" = c."Id" AND lvl."DefinitionId" = @levelAttr
                 WHERE c."PlayerKillCount" > 0
                 ORDER BY score DESC, sub_val DESC, c."Name" ASC
@@ -130,7 +142,13 @@ internal static class VeyloraRankingWiring
                        GREATEST(COALESCE(lvl."Value", 1), 1)::int AS sub_val
                 FROM data."Character" c
                 JOIN config."CharacterClass" cc ON cc."Id" = c."CharacterClassId"
-                LEFT JOIN data."AccountVip" av ON av."AccountId" = c."AccountId"
+                LEFT JOIN LATERAL (
+                    SELECT av0."ExpireDate", av0."VipType"
+                    FROM data."AccountVip" av0
+                    WHERE av0."AccountId" = c."AccountId"
+                    ORDER BY av0."ExpireDate" DESC
+                    LIMIT 1
+                ) av ON TRUE
                 LEFT JOIN data."StatAttribute" rst ON rst."CharacterId" = c."Id" AND rst."DefinitionId" = @resetsAttr
                 LEFT JOIN data."StatAttribute" lvl ON lvl."CharacterId" = c."Id" AND lvl."DefinitionId" = @levelAttr
                 ORDER BY score DESC, sub_val DESC, c."Experience" DESC, c."Name" ASC
@@ -249,6 +267,11 @@ internal static class VeyloraRankingWiring
     {
         var bytes = new byte[VeyloraRankingService.AppearanceLength];
         bytes.AsSpan().Fill(0xFF);
+        for (int slot = 0; slot <= 6; slot++)
+        {
+            bytes[(slot * 3) + 2] = 0x00;
+        }
+
         return bytes;
     }
 

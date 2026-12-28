@@ -690,6 +690,22 @@ public class MiniGameContext : AsyncDisposable, IEventStateProvider
         return this._rewards.GiveRewardsAndGetBonusScoreAsync(player, rank, rankedPlayers, rewardFilter);
     }
 
+    // [VEYLORA-CUSTOM START: Expose granted EXP summary for accurate Blood Castle score table display]
+    /// <summary>
+    /// Gives the rewards to the player and returns bonus score, given money, and actual granted experience.
+    /// </summary>
+    /// <param name="player">The player who should receive the rewards.</param>
+    /// <param name="rank">The rank of the player in the current game.</param>
+    /// <param name="rankedPlayers">The number of ranked players in the current game.</param>
+    /// <param name="rewardFilter">Optional reward filter.</param>
+    /// <returns>The bonus score, given money, and actual granted experience.</returns>
+    protected Task<(int BonusScore, int GivenMoney, int GivenExperience)> GiveRewardsAndGetSummaryAsync(Player player, int rank, int rankedPlayers, Func<MiniGameReward, bool>? rewardFilter = null)
+    {
+        return this._rewards.GiveRewardsAndGetSummaryAsync(player, rank, rankedPlayers, rewardFilter);
+    }
+
+    // [VEYLORA-CUSTOM END]
+
     /// <summary>
     /// Determines whether the specified player is a winner of this game.
     /// </summary>
