@@ -131,6 +131,8 @@ public static class VeyloraValidationService
 
         double totalDistance = 0;
         var maxStepDist = VeyloraValidationSettings.MaxStepDistance;
+        Point? blockedFirstTile = null;
+        byte blockedFirstAttr = 0;
         for (int i = 0; i < span.Length; i++)
         {
             var step = span[i];
@@ -149,18 +151,25 @@ public static class VeyloraValidationService
             if (i == 0 && !map.Terrain.WalkMap[step.To.X, step.To.Y])
             {
                 // Log-only so 1-tile client/server terrain differences don't freeze movement.
-                await ReportDebouncedAsync(
-                    player,
-                    "MOVE_HACK",
-                    "blocked_first",
-                    $"First walk step enters blocked tile {step.To} (attr=0x{map.Terrain.AttributeMap[step.To.X, step.To.Y]:X2}).",
-                    nowUtc).ConfigureAwait(false);
+                blockedFirstTile = step.To;
+                blockedFirstAttr = map.Terrain.AttributeMap[step.To.X, step.To.Y];
             }
 
             totalDistance += dist;
         }
 
-        if (HasBlockedPathViolation(map.Terrain, span, out var blockedTile, out var blockedAttr))
+        var hasBlockedWall = HasBlockedPathViolation(map.Terrain, span, out var blockedTile, out var blockedAttr);
+        if (blockedFirstTile is { } bfTile)
+        {
+            await ReportDebouncedAsync(
+                player,
+                "MOVE_HACK",
+                "blocked_first",
+                $"First walk step enters blocked tile {bfTile} (attr=0x{blockedFirstAttr:X2}).",
+                nowUtc).ConfigureAwait(false);
+        }
+
+        if (hasBlockedWall)
         {
             // Log-only so PlayerMovement.WalkToAsync can truncate paths up to closed gates/walls
             // (e.g. Castle Siege gates) without falsely rubber-banding the player before the gate.
