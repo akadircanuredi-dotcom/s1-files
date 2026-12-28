@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.Bots;
 
 using MUnique.OpenMU.GameLogic.Offline;
+using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.Interfaces;
 
 /// <summary>
