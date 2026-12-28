@@ -54,6 +54,7 @@ internal static class VeyloraGuardWiring
         VeyloraGuardService.HwidSignalsRecorder = RecordHwidSignalsAsync;
         VeyloraGuardService.HwidBannerWithSignals = BanHwidWithSignalsAsync;
         VeyloraGuardService.LaunchTokenConsumer = ConsumeLaunchTokenAsync;
+        VeyloraGuardService.LaunchTicketHwidConsumer = ConsumeLaunchTicketHwidAsync;
         VeyloraGuardService.NewDeviceChecker = CheckNewDeviceAsync;
 
         VeyloraPunishmentService.AccountBanner = BanAccountAsync;
@@ -172,9 +173,11 @@ internal static class VeyloraGuardWiring
                 CREATE TABLE IF NOT EXISTS veylora.used_launch_tokens (
                     token_hash TEXT PRIMARY KEY,
                     account_name TEXT,
+                    hwid TEXT,
                     used_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
                     expires_at TIMESTAMPTZ NOT NULL
                 );
+                ALTER TABLE veylora.used_launch_tokens ADD COLUMN IF NOT EXISTS hwid TEXT;
 
                 CREATE TABLE IF NOT EXISTS veylora.ban_queue (
                     id BIGSERIAL PRIMARY KEY,
@@ -647,6 +650,50 @@ internal static class VeyloraGuardWiring
         var existingAcc = await checkCmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as string;
         return !string.IsNullOrWhiteSpace(existingAcc)
             && string.Equals(existingAcc, accountName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static async Task<bool> ConsumeLaunchTicketHwidAsync(string ticketIdHex, string? hwidHex, string? accountName, DateTime nowUtc, CancellationToken ct)
+    {
+        await using var conn = await OpenAsync(ct).ConfigureAwait(false);
+        if (conn is null)
+        {
+            return true;
+        }
+
+        await using (var cleanup = new NpgsqlCommand("DELETE FROM veylora.used_launch_tokens WHERE expires_at < NOW();", conn))
+        {
+            await cleanup.ExecuteNonQueryAsync(ct).ConfigureAwait(false);
+        }
+
+        await using var cmd = new NpgsqlCommand(
+            """
+            INSERT INTO veylora.used_launch_tokens (token_hash, account_name, hwid, used_at, expires_at)
+            VALUES (@hash, @acc, @hwid, NOW(), @exp)
+            ON CONFLICT (token_hash) DO NOTHING;
+            """,
+            conn);
+        cmd.Parameters.AddWithValue("hash", ticketIdHex);
+        cmd.Parameters.AddWithValue("acc", (object?)accountName ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("hwid", (object?)hwidHex ?? DBNull.Value);
+        cmd.Parameters.AddWithValue("exp", nowUtc.AddHours(24).ToUniversalTime());
+        var inserted = await cmd.ExecuteNonQueryAsync(ct).ConfigureAwait(false) > 0;
+        if (inserted)
+        {
+            return true;
+        }
+
+        if (string.IsNullOrWhiteSpace(hwidHex))
+        {
+            return false;
+        }
+
+        await using var checkCmd = new NpgsqlCommand(
+            "SELECT hwid FROM veylora.used_launch_tokens WHERE token_hash = @hash AND expires_at >= NOW();",
+            conn);
+        checkCmd.Parameters.AddWithValue("hash", ticketIdHex);
+        var existingHwid = await checkCmd.ExecuteScalarAsync(ct).ConfigureAwait(false) as string;
+        return !string.IsNullOrWhiteSpace(existingHwid)
+            && string.Equals(existingHwid, hwidHex, StringComparison.OrdinalIgnoreCase);
     }
 
     private static async Task<(bool IsNewHwid, bool IsNewIpPrefix, bool HasHistory)> CheckNewDeviceAsync(string accountName, string? hwid, string?[]? signals, string? ipPrefix, CancellationToken ct)

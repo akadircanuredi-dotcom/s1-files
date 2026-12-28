@@ -52,7 +52,7 @@ public static class VeyloraGuardService
     private static volatile bool _requireLaunchToken =
         string.Equals(Environment.GetEnvironmentVariable("VEYLORA_REQUIRE_LAUNCH_TOKEN"), "true", StringComparison.OrdinalIgnoreCase);
 
-    private static readonly ConcurrentDictionary<string, (DateTime ExpiresUtc, string? AccountName)> UsedLaunchTokensCache = new(StringComparer.Ordinal);
+    private static readonly ConcurrentDictionary<string, (DateTime ExpiresUtc, string? OwnerKey, string? AccountName)> UsedLaunchTokensCache = new(StringComparer.Ordinal);
 
     /// <summary>
     /// Gets or sets a value indicating whether strict client serial + heartbeat enforcement is active.
@@ -152,6 +152,12 @@ public static class VeyloraGuardService
     /// Gets or sets the delegate that atomically records a launcher token hash and returns <c>true</c> only on first use.
     /// </summary>
     public static Func<string, string?, DateTime, CancellationToken, Task<bool>>? LaunchTokenConsumer { get; set; }
+
+    /// <summary>
+    /// Gets or sets the delegate that atomically binds a server-signed Launch Ticket v3 to an HWID for 24h,
+    /// returning <c>true</c> on first activation or when the same HWID reconnects / switches accounts.
+    /// </summary>
+    public static Func<string, string?, string?, DateTime, CancellationToken, Task<bool>>? LaunchTicketHwidConsumer { get; set; }
 
     /// <summary>
     /// Gets or sets the delegate that checks whether an account login uses a new HWID signal set or IP prefix.
@@ -914,7 +920,7 @@ public static class VeyloraGuardService
                 && string.Equals(existing.AccountName, accountName, StringComparison.OrdinalIgnoreCase);
         }
 
-        UsedLaunchTokensCache[normalized] = (nowUtc.AddHours(24), accountName);
+        UsedLaunchTokensCache[normalized] = (nowUtc.AddHours(24), accountName, accountName);
 
         if (LaunchTokenConsumer is { } consumer)
         {
@@ -929,6 +935,93 @@ public static class VeyloraGuardService
         }
 
         return true;
+    }
+
+    /// <summary>
+    /// Validates and binds a server-signed Launch Ticket v3 to the session's HWID for 24 hours.
+    /// Same-HWID reconnects and account switches are always allowed even after the initial 10-minute window.
+    /// </summary>
+    /// <param name="ticketIdHex">The uppercase 64-char hex representation of the ticket (or its identifier).</param>
+    /// <param name="hwidHex">The session's 24-char HWID hex.</param>
+    /// <param name="accountName">The account login name, if known.</param>
+    /// <param name="issuedAtUtc">The verified UTC issue timestamp embedded in the ticket.</param>
+    /// <param name="nowUtc">The current UTC time.</param>
+    /// <returns>Outcome tuple indicating acceptance, initial-window expiry, or cross-HWID reuse.</returns>
+    public static async ValueTask<(bool Accepted, bool Expired, bool ReusedByOther)> TryConsumeLaunchTicketAsync(
+        string ticketIdHex,
+        string? hwidHex,
+        string? accountName,
+        DateTime issuedAtUtc,
+        DateTime nowUtc)
+    {
+        var normalized = ticketIdHex.ToUpperInvariant();
+        var ownerKey = !string.IsNullOrWhiteSpace(hwidHex) ? hwidHex.ToUpperInvariant() : accountName;
+
+        if (UsedLaunchTokensCache.Count > 50_000)
+        {
+            foreach (var kvp in UsedLaunchTokensCache)
+            {
+                if (kvp.Value.ExpiresUtc <= nowUtc)
+                {
+                    UsedLaunchTokensCache.TryRemove(kvp.Key, out _);
+                }
+            }
+        }
+
+        if (UsedLaunchTokensCache.TryGetValue(normalized, out var existing) && existing.ExpiresUtc > nowUtc)
+        {
+            bool sameOwner = !string.IsNullOrWhiteSpace(ownerKey)
+                && !string.IsNullOrWhiteSpace(existing.OwnerKey)
+                && string.Equals(existing.OwnerKey, ownerKey, StringComparison.OrdinalIgnoreCase);
+            return sameOwner ? (true, false, false) : (false, false, true);
+        }
+
+        // Check persistent DB first so a server restart does not reject an already-activated same-HWID ticket after 10 min.
+        bool isOutsideInitialWindow = nowUtc > issuedAtUtc + VeyloraGuardCrypto.LaunchTicketInitialWindow
+            || issuedAtUtc > nowUtc + VeyloraGuardCrypto.LaunchTicketClockSkew;
+
+        if (LaunchTicketHwidConsumer is { } consumer)
+        {
+            if (isOutsideInitialWindow)
+            {
+                // Still allow if DB already has this ticket bound to the exact same HWID.
+                try
+                {
+                    bool dbOk = await consumer(normalized, ownerKey, accountName, nowUtc, default).ConfigureAwait(false);
+                    if (dbOk)
+                    {
+                        UsedLaunchTokensCache[normalized] = (nowUtc.AddHours(24), ownerKey, accountName);
+                        return (true, false, false);
+                    }
+                }
+                catch
+                {
+                    // Fall through to expiry verdict.
+                }
+
+                return (false, true, false);
+            }
+
+            try
+            {
+                bool dbFreshOrSameHwid = await consumer(normalized, ownerKey, accountName, nowUtc, default).ConfigureAwait(false);
+                if (!dbFreshOrSameHwid)
+                {
+                    return (false, false, true);
+                }
+            }
+            catch
+            {
+                // Non-fatal DB hiccup: fail open using in-memory cache so innocent players are not dropped.
+            }
+        }
+        else if (isOutsideInitialWindow)
+        {
+            return (false, true, false);
+        }
+
+        UsedLaunchTokensCache[normalized] = (nowUtc.AddHours(24), ownerKey, accountName);
+        return (true, false, false);
     }
 
     /// <summary>
@@ -1231,6 +1324,12 @@ public static class VeyloraGuardService
 
         /// <summary>Suspicious spoofed/all-zero HWID signals detected.</summary>
         SpoofDetected = 7,
+
+        /// <summary>Server-signed Launch Ticket v3 HMAC signature is invalid.</summary>
+        LaunchTokenInvalid = 8,
+
+        /// <summary>Server-signed Launch Ticket v3 expired before first activation.</summary>
+        LaunchTokenExpired = 9,
     }
 
     /// <summary>
@@ -1270,11 +1369,13 @@ public static class VeyloraGuardService
             return (SessionSignalsResult.Ignored, false, 0, 0);
         }
 
+        byte version;
         byte presentMask;
         byte spoofMask;
         bool isVm;
         string?[] signals;
         int validCount;
+        byte[] tokenBytes;
         string tokenHashHex;
         {
             var span = payload.Span;
@@ -1285,6 +1386,7 @@ public static class VeyloraGuardService
                 return (SessionSignalsResult.ForgedMac, false, 0, 0);
             }
 
+            version = body[0];
             presentMask = body[1];
             spoofMask = body[2];
             byte envFlags = body[3];
@@ -1305,7 +1407,8 @@ public static class VeyloraGuardService
                 }
             }
 
-            tokenHashHex = Convert.ToHexString(body.Slice(4 + (VeyloraGuardCrypto.SignalCount * VeyloraGuardCrypto.SignalHashLength), VeyloraGuardCrypto.DigestLength));
+            tokenBytes = body.Slice(4 + (VeyloraGuardCrypto.SignalCount * VeyloraGuardCrypto.SignalHashLength), VeyloraGuardCrypto.DigestLength).ToArray();
+            tokenHashHex = Convert.ToHexString(tokenBytes);
         }
         bool tokenPresent = !IsZeroOrEmptySignalHex(tokenHashHex);
         var ip = (player as IHasIpAddress)?.IpAddress;
@@ -1350,17 +1453,54 @@ public static class VeyloraGuardService
             }
         }
 
-        if (tokenPresent)
+        if (version >= 2)
         {
-            var fresh = await TryConsumeLaunchTokenHashAsync(tokenHashHex, player.Account?.LoginName, nowUtc).ConfigureAwait(false);
-            if (!fresh)
+            if (!tokenPresent)
             {
-                return (SessionSignalsResult.LaunchTokenReused, isVm, spoofMask, presentMask);
+                if (RequireLaunchToken)
+                {
+                    return (SessionSignalsResult.LaunchTokenMissing, isVm, spoofMask, presentMask);
+                }
+            }
+            else if (VeyloraGuardCrypto.IsLaunchTicketKeyConfigured)
+            {
+                if (!VeyloraGuardCrypto.TryVerifyLaunchTicket(tokenBytes, out var issuedAtUtc))
+                {
+                    return (SessionSignalsResult.LaunchTokenInvalid, isVm, spoofMask, presentMask);
+                }
+
+                var (accepted, expired, reusedByOther) = await TryConsumeLaunchTicketAsync(tokenHashHex, hwidHex, player.Account?.LoginName, issuedAtUtc, nowUtc).ConfigureAwait(false);
+                if (expired)
+                {
+                    return (SessionSignalsResult.LaunchTokenExpired, isVm, spoofMask, presentMask);
+                }
+
+                if (reusedByOther || !accepted)
+                {
+                    return (SessionSignalsResult.LaunchTokenReused, isVm, spoofMask, presentMask);
+                }
             }
         }
-        else if (RequireLaunchToken)
+        else
         {
-            return (SessionSignalsResult.LaunchTokenMissing, isVm, spoofMask, presentMask);
+            // Legacy v1 token hash path (kept for zero-downtime rollout when RequireLaunchToken is false).
+            if (RequireLaunchToken && VeyloraGuardCrypto.IsLaunchTicketKeyConfigured)
+            {
+                return (SessionSignalsResult.LaunchTokenMissing, isVm, spoofMask, presentMask);
+            }
+
+            if (tokenPresent)
+            {
+                var fresh = await TryConsumeLaunchTokenHashAsync(tokenHashHex, player.Account?.LoginName, nowUtc).ConfigureAwait(false);
+                if (!fresh)
+                {
+                    return (SessionSignalsResult.LaunchTokenReused, isVm, spoofMask, presentMask);
+                }
+            }
+            else if (RequireLaunchToken)
+            {
+                return (SessionSignalsResult.LaunchTokenMissing, isVm, spoofMask, presentMask);
+            }
         }
 
         if (spoofMask != 0 || validCount < 2)

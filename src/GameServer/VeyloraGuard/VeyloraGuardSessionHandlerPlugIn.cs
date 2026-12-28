@@ -138,18 +138,40 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
                 break;
 
             case VeyloraGuardService.SessionSignalsResult.LaunchTokenReused:
-                await VeyloraPunishmentService.ReportAsync(player, "LAUNCH_TOKEN_REUSE", "Launcher token hash was already used by another session.").ConfigureAwait(false);
+                VeyloraGuardService.LogSecurityEvent(player, "LAUNCH_TOKEN_REUSE", "HIGH", "Launcher ticket reused on a different machine/HWID.");
                 if (VeyloraGuardService.RequireLaunchToken || VeyloraGuardService.EnforceClientGuard)
                 {
+                    await player.ShowBlueMessageAsync("Please launch the game via Veylora Launcher.").ConfigureAwait(false);
                     await player.DisconnectAsync().ConfigureAwait(false);
                 }
 
                 break;
 
             case VeyloraGuardService.SessionSignalsResult.LaunchTokenMissing:
-                VeyloraGuardService.LogSecurityEvent(player, "LAUNCH_TOKEN_REUSE", "HIGH", "Required launcher token missing from session signals.");
+                VeyloraGuardService.LogSecurityEvent(player, "LAUNCH_TOKEN_MISSING", "WARN", "Required launcher ticket missing or legacy client (0 penalty points).");
                 if (VeyloraGuardService.RequireLaunchToken)
                 {
+                    await player.ShowBlueMessageAsync("Please launch the game via Veylora Launcher.").ConfigureAwait(false);
+                    await player.DisconnectAsync().ConfigureAwait(false);
+                }
+
+                break;
+
+            case VeyloraGuardService.SessionSignalsResult.LaunchTokenExpired:
+                VeyloraGuardService.LogSecurityEvent(player, "LAUNCH_TOKEN_EXPIRED", "INFO", "Launcher ticket expired before first login (0 penalty points).");
+                if (VeyloraGuardService.RequireLaunchToken)
+                {
+                    await player.ShowBlueMessageAsync("Launch ticket expired. Please reopen via Veylora Launcher.").ConfigureAwait(false);
+                    await player.DisconnectAsync().ConfigureAwait(false);
+                }
+
+                break;
+
+            case VeyloraGuardService.SessionSignalsResult.LaunchTokenInvalid:
+                VeyloraGuardService.LogSecurityEvent(player, "LAUNCH_TOKEN_INVALID", "HIGH", "Launch ticket HMAC signature verification failed.");
+                if (VeyloraGuardService.RequireLaunchToken)
+                {
+                    await player.ShowBlueMessageAsync("Please launch the game via Veylora Launcher.").ConfigureAwait(false);
                     await player.DisconnectAsync().ConfigureAwait(false);
                 }
 

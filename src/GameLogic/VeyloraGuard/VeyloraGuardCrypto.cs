@@ -45,6 +45,23 @@ public static class VeyloraGuardCrypto
     /// <summary>Sub code of the v2 client heartbeat packet including client monotonic tick (client to server).</summary>
     public const byte HeartbeatV2SubCode = 0x05;
 
+    /// <summary>Version byte of a server-signed Launch Ticket v3.</summary>
+    public const byte LaunchTicketVersion = 0x03;
+
+    /// <summary>Exact byte length of a server-signed Launch Ticket v3.</summary>
+    public const int LaunchTicketLength = 32;
+
+    /// <summary>Default path to the VPS-only Launch Ticket v3 HMAC signing key.</summary>
+    public const string DefaultLaunchTicketKeyFile = "/opt/games/.veylora_launch_ticket_key";
+
+    /// <summary>Maximum age of an unactivated Launch Ticket v3 on first login (generous for slow PCs).</summary>
+    public static readonly TimeSpan LaunchTicketInitialWindow = TimeSpan.FromMinutes(10);
+
+    /// <summary>Allowed clock skew when validating Launch Ticket v3 issue timestamps.</summary>
+    public static readonly TimeSpan LaunchTicketClockSkew = TimeSpan.FromMinutes(2);
+
+    private static readonly byte[] LaunchTicketDomain = "VLT3"u8.ToArray();
+
     /// <summary>Length of the nonce.</summary>
     public const int NonceLength = 16;
 
@@ -73,6 +90,7 @@ public static class VeyloraGuardCrypto
     public const int HeartbeatV2PacketLength = 4 + 4 + 1 + 8 + DigestLength + MacLength; // 65
 
     private static IReadOnlyList<byte[]> _keys = LoadKeys();
+    private static IReadOnlyList<byte[]> _launchTicketKeys = LoadLaunchTicketKeys();
     private static IReadOnlySet<string> _expectedDigests = LoadDigests();
     private static readonly object DigestWatchLock = new();
     private static FileSystemWatcher? _digestWatcher;
@@ -123,6 +141,12 @@ public static class VeyloraGuardCrypto
     /// <summary>Gets a value indicating whether at least one key is configured (otherwise log-only).</summary>
     public static bool IsKeyConfigured => _keys.Count > 0;
 
+    /// <summary>Gets the configured launch ticket signing keys (server-only secret).</summary>
+    public static IReadOnlyList<byte[]> LaunchTicketKeys => _launchTicketKeys;
+
+    /// <summary>Gets a value indicating whether at least one launch ticket signing key is configured.</summary>
+    public static bool IsLaunchTicketKeyConfigured => _launchTicketKeys.Count > 0;
+
     /// <summary>Gets the accepted client file digests (upper-case hex). Empty = not checked.</summary>
     public static IReadOnlySet<string> ExpectedDigests => Volatile.Read(ref _expectedDigests);
 
@@ -138,11 +162,21 @@ public static class VeyloraGuardCrypto
     }
 
     /// <summary>
+    /// Replaces the launch ticket signing keys (used by tests and hot reload).
+    /// </summary>
+    /// <param name="keys">The launch ticket signing keys.</param>
+    public static void ConfigureLaunchTicketKeys(IEnumerable<byte[]> keys)
+    {
+        _launchTicketKeys = keys.Where(k => k.Length >= 16).ToList();
+    }
+
+    /// <summary>
     /// Reloads keys and digests from environment / files.
     /// </summary>
     public static void Reload()
     {
         _keys = LoadKeys();
+        _launchTicketKeys = LoadLaunchTicketKeys();
         Volatile.Write(ref _expectedDigests, LoadDigests());
     }
 
@@ -415,6 +449,71 @@ public static class VeyloraGuardCrypto
         }
     }
 
+    /// <summary>
+    /// Creates a 32-byte server-signed Launch Ticket v3:
+    /// <c>[0]=0x03 | [1..4]=issuedAtUnixSec LE | [5..15]=nonce(11) | [16..31]=HMAC-SHA256("VLT3" || [0..15])[0..16]</c>.
+    /// </summary>
+    /// <param name="key">The signing key bytes.</param>
+    /// <param name="issuedAtUtc">The UTC issue timestamp.</param>
+    /// <param name="nonce11">An 11-byte random nonce.</param>
+    /// <returns>The 32-byte ticket.</returns>
+    public static byte[] CreateLaunchTicket(ReadOnlySpan<byte> key, DateTime issuedAtUtc, ReadOnlySpan<byte> nonce11)
+    {
+        var ticket = new byte[LaunchTicketLength];
+        ticket[0] = LaunchTicketVersion;
+        uint issuedSec = (uint)new DateTimeOffset(DateTime.SpecifyKind(issuedAtUtc, DateTimeKind.Utc)).ToUnixTimeSeconds();
+        System.Buffers.Binary.BinaryPrimitives.WriteUInt32LittleEndian(ticket.AsSpan(1, 4), issuedSec);
+        nonce11[..Math.Min(11, nonce11.Length)].CopyTo(ticket.AsSpan(5, 11));
+
+        Span<byte> macInput = stackalloc byte[LaunchTicketDomain.Length + 16];
+        LaunchTicketDomain.CopyTo(macInput);
+        ticket.AsSpan(0, 16).CopyTo(macInput[LaunchTicketDomain.Length..]);
+        Span<byte> full = stackalloc byte[32];
+        HMACSHA256.HashData(key, macInput, full);
+        full[..16].CopyTo(ticket.AsSpan(16, 16));
+        return ticket;
+    }
+
+    /// <summary>
+    /// Verifies a 32-byte server-signed Launch Ticket v3 in constant time against all configured ticket keys.
+    /// </summary>
+    /// <param name="ticket">The raw 32-byte ticket.</param>
+    /// <param name="issuedAtUtc">When valid, receives the ticket's UTC issue timestamp.</param>
+    /// <returns><c>true</c> if the version and HMAC signature are valid.</returns>
+    public static bool TryVerifyLaunchTicket(ReadOnlySpan<byte> ticket, out DateTime issuedAtUtc)
+    {
+        issuedAtUtc = default;
+        if (ticket.Length != LaunchTicketLength || ticket[0] != LaunchTicketVersion)
+        {
+            return false;
+        }
+
+        var keys = _launchTicketKeys;
+        if (keys.Count == 0)
+        {
+            return false;
+        }
+
+        Span<byte> macInput = stackalloc byte[LaunchTicketDomain.Length + 16];
+        LaunchTicketDomain.CopyTo(macInput);
+        ticket[..16].CopyTo(macInput[LaunchTicketDomain.Length..]);
+        Span<byte> full = stackalloc byte[32];
+        var providedMac = ticket.Slice(16, 16);
+
+        for (int i = 0; i < keys.Count; i++)
+        {
+            HMACSHA256.HashData(keys[i], macInput, full);
+            if (CryptographicOperations.FixedTimeEquals(full[..16], providedMac))
+            {
+                uint issuedSec = System.Buffers.Binary.BinaryPrimitives.ReadUInt32LittleEndian(ticket.Slice(1, 4));
+                issuedAtUtc = DateTimeOffset.FromUnixTimeSeconds(issuedSec).UtcDateTime;
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     private static IReadOnlyList<byte[]> LoadKeys()
     {
         var entries = new List<string>();
@@ -424,6 +523,28 @@ public static class VeyloraGuardCrypto
         }
 
         if (Environment.GetEnvironmentVariable("VEYLORA_GUARD_KEY_FILE") is { Length: > 0 } file && File.Exists(file))
+        {
+            entries.AddRange(File.ReadAllLines(file));
+        }
+
+        return entries.Select(ParseKey).Where(k => k is { Length: >= 16 }).Select(k => k!).ToList();
+    }
+
+    private static IReadOnlyList<byte[]> LoadLaunchTicketKeys()
+    {
+        var entries = new List<string>();
+        if (Environment.GetEnvironmentVariable("VEYLORA_LAUNCH_TICKET_KEY") is { Length: > 0 } env)
+        {
+            entries.AddRange(env.Split(',', ';'));
+        }
+
+        var file = Environment.GetEnvironmentVariable("VEYLORA_LAUNCH_TICKET_KEY_FILE")?.Trim();
+        if (string.IsNullOrEmpty(file) && File.Exists(DefaultLaunchTicketKeyFile))
+        {
+            file = DefaultLaunchTicketKeyFile;
+        }
+
+        if (!string.IsNullOrEmpty(file) && File.Exists(file))
         {
             entries.AddRange(File.ReadAllLines(file));
         }

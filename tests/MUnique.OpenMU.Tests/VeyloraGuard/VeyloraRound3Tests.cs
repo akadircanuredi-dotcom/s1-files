@@ -35,10 +35,12 @@ public class VeyloraRound3Tests
     public void TearDown()
     {
         VeyloraGuardCrypto.Configure([], null);
+        VeyloraGuardCrypto.ConfigureLaunchTicketKeys([]);
         VeyloraGuardService.RequireLaunchToken = false;
         VeyloraGuardService.FuzzyHwidBanChecker = null;
         VeyloraGuardService.HwidSignalsRecorder = null;
         VeyloraGuardService.LaunchTokenConsumer = null;
+        VeyloraGuardService.LaunchTicketHwidConsumer = null;
         VeyloraGuardService.NewDeviceChecker = null;
         VeyloraPunishmentService.EnforceBans = false;
         VeyloraPunishmentService.BanWaveEnabled = true;
@@ -278,6 +280,99 @@ public class VeyloraRound3Tests
         Assert.That(VeyloraGuardService.VerifySecureHeartbeatV2(player, BuildV2(1, (byte)VeyloraGuardCrypto.ClientFlags.FilesOk, 100_000), t0), Is.EqualTo(VeyloraGuardService.SecureHeartbeatResult.Ok));
         Assert.That(VeyloraGuardService.VerifySecureHeartbeatV2(player, BuildV2(2, (byte)VeyloraGuardCrypto.ClientFlags.FilesOk, 145_000), t0.AddSeconds(40)), Is.EqualTo(VeyloraGuardService.SecureHeartbeatResult.Ok)); // strike 1 (12.5% drift)
         Assert.That(VeyloraGuardService.VerifySecureHeartbeatV2(player, BuildV2(3, (byte)VeyloraGuardCrypto.ClientFlags.FilesOk, 175_000), t0.AddSeconds(60)), Is.EqualTo(VeyloraGuardService.SecureHeartbeatResult.ClockDrift)); // strike 2
+    }
+
+    /// <summary>
+    /// Verifies Launch Ticket v3 HMAC verification, same-HWID relog/account-switch acceptance after 10 minutes,
+    /// cross-HWID reuse rejection, forged signature rejection, initial-window expiry, and missing-ticket handling.
+    /// </summary>
+    [Test]
+    public async Task LaunchTicketV3VerificationAndZeroFalsePositiveRelogAsync()
+    {
+        var ticketKey = Convert.FromHexString("A1B2C3D4E5F60718293A4B5C6D7E8F90A1B2C3D4E5F60718293A4B5C6D7E8F90");
+        VeyloraGuardCrypto.Configure([TestKey1], [Convert.ToHexString(TestDigest)]);
+        VeyloraGuardCrypto.ConfigureLaunchTicketKeys([ticketKey]);
+
+        var hwidA = new byte[] { 0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70, 0x80, 0x90, 0xA0, 0xB0, 0xC0 };
+        var hwidB = new byte[] { 0xAA, 0xBB, 0xCC, 0xDD, 0xEE, 0xFF, 0x01, 0x02, 0x03, 0x04, 0x05, 0x06 };
+
+        async Task<(Player Player, byte[] Nonce)> CreateSessionAsync(byte[] hwid)
+        {
+            var p = await PlayerTestHelper.CreatePlayerAsync().ConfigureAwait(false);
+            var st = VeyloraGuardService.GetState(p);
+            lock (st.SyncLock)
+            {
+                st.RawHwidBytes = hwid;
+                st.Hwid = Convert.ToHexString(hwid);
+                st.HasValidClientSerial = true;
+            }
+
+            var n = VeyloraGuardService.BeginSecureSession(p);
+            return (p, n);
+        }
+
+        byte[] BuildSignalsV2(byte[] nonce, byte[] hwid, byte[] ticket32)
+        {
+            byte[] body = new byte[76];
+            body[0] = 2; // v2 carrying raw 32-byte Launch Ticket v3
+            body[1] = 0x1F;
+            body[2] = 0x00;
+            body[3] = 0x00;
+            for (int i = 0; i < 5; i++)
+            {
+                body[4 + (i * 8)] = (byte)(0x20 + i);
+            }
+
+            ticket32.CopyTo(body, 44);
+            var mac = VeyloraGuardCrypto.ComputeSessionSignalsMac(TestKey1, nonce, hwid, body);
+            return [.. body, .. mac];
+        }
+
+        var now = new DateTime(2026, 12, 28, 3, 0, 0, DateTimeKind.Utc);
+        var nonce11 = Convert.FromHexString("0102030405060708090A0B");
+        var validTicket = VeyloraGuardCrypto.CreateLaunchTicket(ticketKey, now, nonce11);
+        var validTicketHex = Convert.ToHexString(validTicket);
+        VeyloraGuardService.ClearUsedLaunchToken(validTicketHex);
+
+        // 1. First activation within 10-minute window succeeds.
+        var (pA1, nA1) = await CreateSessionAsync(hwidA).ConfigureAwait(false);
+        var r1 = await VeyloraGuardService.ProcessSessionSignalsAsync(pA1, BuildSignalsV2(nA1, hwidA, validTicket), now.AddMinutes(3)).ConfigureAwait(false);
+        Assert.That(r1.Result, Is.EqualTo(VeyloraGuardService.SessionSignalsResult.Ok));
+
+        // 2. Same HWID reconnecting / switching accounts 2 hours later MUST succeed (zero false positive).
+        var (pA2, nA2) = await CreateSessionAsync(hwidA).ConfigureAwait(false);
+        var r2 = await VeyloraGuardService.ProcessSessionSignalsAsync(pA2, BuildSignalsV2(nA2, hwidA, validTicket), now.AddHours(2)).ConfigureAwait(false);
+        Assert.That(r2.Result, Is.EqualTo(VeyloraGuardService.SessionSignalsResult.Ok));
+
+        // 3. Different HWID reusing the same ticket MUST be rejected.
+        var (pB, nB) = await CreateSessionAsync(hwidB).ConfigureAwait(false);
+        var r3 = await VeyloraGuardService.ProcessSessionSignalsAsync(pB, BuildSignalsV2(nB, hwidB, validTicket), now.AddMinutes(4)).ConfigureAwait(false);
+        Assert.That(r3.Result, Is.EqualTo(VeyloraGuardService.SessionSignalsResult.LaunchTokenReused));
+        VeyloraGuardService.ClearUsedLaunchToken(validTicketHex);
+
+        // 4. Forged HMAC signature MUST be rejected.
+        var forgedTicket = (byte[])validTicket.Clone();
+        forgedTicket[20] ^= 0xFF;
+        var (pForged, nForged) = await CreateSessionAsync(hwidA).ConfigureAwait(false);
+        var r4 = await VeyloraGuardService.ProcessSessionSignalsAsync(pForged, BuildSignalsV2(nForged, hwidA, forgedTicket), now.AddMinutes(1)).ConfigureAwait(false);
+        Assert.That(r4.Result, Is.EqualTo(VeyloraGuardService.SessionSignalsResult.LaunchTokenInvalid));
+
+        // 5. Expired unactivated ticket (>10 minutes old) MUST be rejected without cross-HWID error.
+        var expiredTicket = VeyloraGuardCrypto.CreateLaunchTicket(ticketKey, now.AddMinutes(-15), Convert.FromHexString("112233445566778899AABB"));
+        var (pExp, nExp) = await CreateSessionAsync(hwidA).ConfigureAwait(false);
+        var r5 = await VeyloraGuardService.ProcessSessionSignalsAsync(pExp, BuildSignalsV2(nExp, hwidA, expiredTicket), now).ConfigureAwait(false);
+        Assert.That(r5.Result, Is.EqualTo(VeyloraGuardService.SessionSignalsResult.LaunchTokenExpired));
+
+        // 6. Missing ticket allowed when RequireLaunchToken=false, rejected when true.
+        var zeroTicket = new byte[32];
+        var (pMiss, nMiss) = await CreateSessionAsync(hwidA).ConfigureAwait(false);
+        VeyloraGuardService.RequireLaunchToken = false;
+        var r6a = await VeyloraGuardService.ProcessSessionSignalsAsync(pMiss, BuildSignalsV2(nMiss, hwidA, zeroTicket), now).ConfigureAwait(false);
+        Assert.That(r6a.Result, Is.EqualTo(VeyloraGuardService.SessionSignalsResult.Ok));
+
+        VeyloraGuardService.RequireLaunchToken = true;
+        var r6b = await VeyloraGuardService.ProcessSessionSignalsAsync(pMiss, BuildSignalsV2(nMiss, hwidA, zeroTicket), now).ConfigureAwait(false);
+        Assert.That(r6b.Result, Is.EqualTo(VeyloraGuardService.SessionSignalsResult.LaunchTokenMissing));
     }
 
     /// <summary>
