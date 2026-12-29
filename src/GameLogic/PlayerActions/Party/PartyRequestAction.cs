@@ -65,6 +65,30 @@ public class PartyRequestAction
                 return;
             }
 
+            // [VEYLORA-CUSTOM START: Allow /re auto to accept party requests while in /offlevel]
+            if (VeyloraRequestModeChatCommandPlugIn.GetMode(toRequest) == VeyloraRequestMode.Auto
+                && toRequest.Party is null
+                && toRequest.LastPartyRequester is null)
+            {
+                bool accepted;
+                if (player.Party != null)
+                {
+                    accepted = await player.Party.AddAsync(toRequest).ConfigureAwait(false);
+                }
+                else
+                {
+                    var party = toRequest.GameContext.PartyManager.CreateParty();
+                    accepted = await party.AddAsync(player).ConfigureAwait(false)
+                        && await party.AddAsync(toRequest).ConfigureAwait(false);
+                }
+
+                if (accepted)
+                {
+                    return;
+                }
+            }
+            // [VEYLORA-CUSTOM END]
+
             await player.ShowLocalizedBlueMessageAsync(nameof(PlayerMessage.PlayerIsAlreadyInParty), toRequest.Name).ConfigureAwait(false);
             return;
         }
