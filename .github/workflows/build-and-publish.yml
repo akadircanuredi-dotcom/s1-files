@@ -24,8 +24,7 @@ jobs:
         uses: actions/setup-dotnet@v4
         with:
           dotnet-version: |
-            9.0.x
-            10.0.x
+            11.0.x
 
       - name: Publish MUnique.OpenMU.Startup
         run: |
@@ -34,6 +33,12 @@ jobs:
             -r linux-x64 \
             --self-contained false \
             -o publish/openmu-linux-x64
+
+      - name: Run Veylora Unit Tests
+        run: |
+          dotnet test tests/MUnique.OpenMU.Tests/MUnique.OpenMU.Tests.csproj \
+            -c Release \
+            --filter "FullyQualifiedName~Veylora"
 
       - name: Pack Archive
         run: |

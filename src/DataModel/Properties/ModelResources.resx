@@ -1282,6 +1282,54 @@
   <data name="DropItemGroup_ExcellentOptionsAddChance_Description" xml:space="preserve">
     <value>Chance for each excellent option, when this group drops excellent items. Leave empty to use the chance of the excellent option definition of the item.</value>
   </data>
+  <data name="ItemGroups_Swords_Caption" xml:space="preserve">
+    <value>Swords</value>
+  </data>
+  <data name="ItemGroups_Axes_Caption" xml:space="preserve">
+    <value>Axes</value>
+  </data>
+  <data name="ItemGroups_Scepters_Caption" xml:space="preserve">
+    <value>Scepters</value>
+  </data>
+  <data name="ItemGroups_Spears_Caption" xml:space="preserve">
+    <value>Spears</value>
+  </data>
+  <data name="ItemGroups_Bows_Caption" xml:space="preserve">
+    <value>Bows</value>
+  </data>
+  <data name="ItemGroups_Staff_Caption" xml:space="preserve">
+    <value>Staffs</value>
+  </data>
+  <data name="ItemGroups_Shields_Caption" xml:space="preserve">
+    <value>Shields</value>
+  </data>
+  <data name="ItemGroups_Helm_Caption" xml:space="preserve">
+    <value>Helms</value>
+  </data>
+  <data name="ItemGroups_Armor_Caption" xml:space="preserve">
+    <value>Armor</value>
+  </data>
+  <data name="ItemGroups_Pants_Caption" xml:space="preserve">
+    <value>Pants</value>
+  </data>
+  <data name="ItemGroups_Gloves_Caption" xml:space="preserve">
+    <value>Gloves</value>
+  </data>
+  <data name="ItemGroups_Boots_Caption" xml:space="preserve">
+    <value>Boots</value>
+  </data>
+  <data name="ItemGroups_Orbs_Caption" xml:space="preserve">
+    <value>Orbs, wings and capes</value>
+  </data>
+  <data name="ItemGroups_Misc1_Caption" xml:space="preserve">
+    <value>Miscellaneous 1 (pets, jewelry and capes)</value>
+  </data>
+  <data name="ItemGroups_Misc2_Caption" xml:space="preserve">
+    <value>Miscellaneous 2 (potions and jewels)</value>
+  </data>
+  <data name="ItemGroups_Scrolls_Caption" xml:space="preserve">
+    <value>Scrolls</value>
+  </data>
   <data name="DropItemGroup_ExcellentOptionsMaximumOptionsPerItem_Caption" xml:space="preserve">
     <value>Maximum Excellent Options per Item</value>
   </data>
@@ -7011,5 +7059,74 @@
   </data>
   <data name="JewelMix_DismantleFee_Description" xml:space="preserve">
     <value>The fee for dismantling a stack, regardless of its size.</value>
+  </data>
+  <data name="MonsterDefinition_Skills_Caption" xml:space="preserve">
+    <value>Skills</value>
+  </data>
+  <data name="MonsterDefinition_Skills_Description" xml:space="preserve">
+    <value>The special skills, which this monster uses with a certain chance instead of its normal attack. They are only used by the default intelligence and the ones which are based on it.</value>
+  </data>
+  <data name="MonsterSkill_TypeCaption" xml:space="preserve">
+    <value>Monster Skill</value>
+  </data>
+  <data name="MonsterSkill_TypeCaptionPlural" xml:space="preserve">
+    <value>Monster Skills</value>
+  </data>
+  <data name="MonsterSkill_TypeDescription" xml:space="preserve">
+    <value>A special skill of a monster, which it uses with a certain chance instead of its normal attack. It hits with the damage of a normal attack.</value>
+  </data>
+  <data name="MonsterSkill_Number_Caption" xml:space="preserve">
+    <value>Number</value>
+  </data>
+  <data name="MonsterSkill_Number_Description" xml:space="preserve">
+    <value>The number of the monster skill, by which the game client selects the animation. It is not the number of a player skill. The client shows the normal attack for numbers which it does not know for this monster.</value>
+  </data>
+  <data name="MonsterSkill_ChancePercent_Caption" xml:space="preserve">
+    <value>Chance (%)</value>
+  </data>
+  <data name="MonsterSkill_ChancePercent_Description" xml:space="preserve">
+    <value>The chance that the monster uses this skill instead of its normal attack. The chances of several skills add up.</value>
+  </data>
+  <data name="MonsterSkill_Radius_Caption" xml:space="preserve">
+    <value>Radius</value>
+  </data>
+  <data name="MonsterSkill_Radius_Description" xml:space="preserve">
+    <value>The radius of the area in which the skill hits. When it is 0, the skill only hits the target.</value>
+  </data>
+  <data name="MonsterSkill_IsAroundMonster_Caption" xml:space="preserve">
+    <value>Is Around Monster</value>
+  </data>
+  <data name="MonsterSkill_IsAroundMonster_Description" xml:space="preserve">
+    <value>If set, the area of the skill is around the monster. Otherwise, it is around the target.</value>
+  </data>
+  <data name="MonsterSkill_MagicEffect_Caption" xml:space="preserve">
+    <value>Magic Effect</value>
+  </data>
+  <data name="MonsterSkill_MagicEffect_Description" xml:space="preserve">
+    <value>The magic effect which can be applied to the hit targets, e.g. a stun. Optional.</value>
+  </data>
+  <data name="MonsterSkill_MagicEffectChancePercent_Caption" xml:space="preserve">
+    <value>Magic Effect Chance (%)</value>
+  </data>
+  <data name="MonsterSkill_MagicEffectChancePercent_Description" xml:space="preserve">
+    <value>The chance to apply the magic effect, for each hit target.</value>
+  </data>
+  <data name="MonsterSkill_MagicEffectDuration_Caption" xml:space="preserve">
+    <value>Magic Effect Duration</value>
+  </data>
+  <data name="MonsterSkill_MagicEffectDuration_Description" xml:space="preserve">
+    <value>The duration of the magic effect. When it is not set, the duration of the magic effect definition is used.</value>
+  </data>
+  <data name="MonsterSkill_PushDistance_Caption" xml:space="preserve">
+    <value>Push Distance</value>
+  </data>
+  <data name="MonsterSkill_PushDistance_Description" xml:space="preserve">
+    <value>The number of fields by which hit players can be pushed away from the monster.</value>
+  </data>
+  <data name="MonsterSkill_PushChancePercent_Caption" xml:space="preserve">
+    <value>Push Chance (%)</value>
+  </data>
+  <data name="MonsterSkill_PushChancePercent_Description" xml:space="preserve">
+    <value>The chance to push a hit player away.</value>
   </data>
 </root>

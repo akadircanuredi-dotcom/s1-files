@@ -600,4 +600,34 @@
   <data name="FixMaximumFruitPointsPlugIn_Description" xml:space="preserve">
     <value>此更新将400级时的最大果实点数从127降低：魔剑士和剑圣降为100，圣导师和祭祀降为115。角色会保留已通过果实获得的点数，但超过新的最大值后无法继续使用果实。</value>
   </data>
+  <data name="AddRaklionMonsterSkillsUpdatePlugIn_Name" xml:space="preserve">
+    <value>添加冰霜之城怪物的特殊技能</value>
+  </data>
+  <data name="AddRaklionMonsterSkillsUpdatePlugIn_Description" xml:space="preserve">
+    <value>此更新让冰霜之城的怪物以 30 % 的几率使用特殊技能代替普通攻击。技能伤害与普通攻击相同。已有技能的怪物保持不变。</value>
+  </data>
+  <data name="AddAidaMonsterSkillsUpdatePlugIn_Name" xml:space="preserve">
+    <value>添加幽暗森林怪物的特殊技能</value>
+  </data>
+  <data name="AddAidaMonsterSkillsUpdatePlugIn_Description" xml:space="preserve">
+    <value>此更新让幽暗森林的 Hell Maine、Bloody Golem 和 Bloody Witch Queen 使用特殊技能代替普通攻击，每个技能的几率为 30 %。技能伤害与普通攻击相同。已有技能的怪物保持不变。</value>
+  </data>
+  <data name="AddKanturuMonsterSkillsUpdatePlugIn_Name" xml:space="preserve">
+    <value>添加坎特鲁怪物的特殊技能</value>
+  </data>
+  <data name="AddKanturuMonsterSkillsUpdatePlugIn_Description" xml:space="preserve">
+    <value>此更新让坎特鲁地图和坎特鲁活动的怪物（例如 Persona、Twin Tale、Nightmare 和玛雅之手）使用特殊技能代替普通攻击。每个技能的几率为 30 %，Nightmare 为 20 %。技能伤害与普通攻击相同。已有技能的怪物保持不变。</value>
+  </data>
+  <data name="AddSwampOfCalmnessMonsterSkillsUpdatePlugIn_Name" xml:space="preserve">
+    <value>添加安宁池怪物的特殊技能</value>
+  </data>
+  <data name="AddSwampOfCalmnessMonsterSkillsUpdatePlugIn_Description" xml:space="preserve">
+    <value>此更新让安宁池的 Sapi Queen、Ice Napin 和 Shadow Master 以 30 % 的几率使用特殊技能代替普通攻击。技能伤害与普通攻击相同。已有技能的怪物保持不变。</value>
+  </data>
+  <data name="AddCastleSiegeSkillRequirementsUpdatePlugIn_Name" xml:space="preserve">
+    <value>将攻城技能限制在攻城战中使用</value>
+  </data>
+  <data name="AddCastleSiegeSkillRequirementsUpdatePlugIn_Description" xml:space="preserve">
+    <value>此更新使攻城技能（例如 Crescent Moon Slash、Stun 和 Invisibility）只能在攻城战进行期间于攻城地图上使用。其中一些还要求在参与攻城的战盟中担任职位：Stun、Cancel Stun 和 Swell Mana 需要战斗大师，Invisibility 和 Cancel Invisibility 需要盟主或副盟主，Abolish Magic 需要盟主。若要允许在任何地方使用其中某个技能，请从该技能中移除这些要求。</value>
+  </data>
 </root>

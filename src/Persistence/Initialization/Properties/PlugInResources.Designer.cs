@@ -3005,5 +3005,35 @@ namespace MUnique.OpenMU.Persistence.Initialization.Properties {
 
         /// <summary>Gets the localized FixMaximumFruitPointsPlugIn_Description text.</summary>
         public static string FixMaximumFruitPointsPlugIn_Description => ResourceManager.GetString("FixMaximumFruitPointsPlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AddRaklionMonsterSkillsUpdatePlugIn_Name text.</summary>
+        public static string AddRaklionMonsterSkillsUpdatePlugIn_Name => ResourceManager.GetString("AddRaklionMonsterSkillsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AddRaklionMonsterSkillsUpdatePlugIn_Description text.</summary>
+        public static string AddRaklionMonsterSkillsUpdatePlugIn_Description => ResourceManager.GetString("AddRaklionMonsterSkillsUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AddAidaMonsterSkillsUpdatePlugIn_Name text.</summary>
+        public static string AddAidaMonsterSkillsUpdatePlugIn_Name => ResourceManager.GetString("AddAidaMonsterSkillsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AddAidaMonsterSkillsUpdatePlugIn_Description text.</summary>
+        public static string AddAidaMonsterSkillsUpdatePlugIn_Description => ResourceManager.GetString("AddAidaMonsterSkillsUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AddKanturuMonsterSkillsUpdatePlugIn_Name text.</summary>
+        public static string AddKanturuMonsterSkillsUpdatePlugIn_Name => ResourceManager.GetString("AddKanturuMonsterSkillsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AddKanturuMonsterSkillsUpdatePlugIn_Description text.</summary>
+        public static string AddKanturuMonsterSkillsUpdatePlugIn_Description => ResourceManager.GetString("AddKanturuMonsterSkillsUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AddSwampOfCalmnessMonsterSkillsUpdatePlugIn_Name text.</summary>
+        public static string AddSwampOfCalmnessMonsterSkillsUpdatePlugIn_Name => ResourceManager.GetString("AddSwampOfCalmnessMonsterSkillsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AddSwampOfCalmnessMonsterSkillsUpdatePlugIn_Description text.</summary>
+        public static string AddSwampOfCalmnessMonsterSkillsUpdatePlugIn_Description => ResourceManager.GetString("AddSwampOfCalmnessMonsterSkillsUpdatePlugIn_Description", resourceCulture)!;
+
+        /// <summary>Gets the localized AddCastleSiegeSkillRequirementsUpdatePlugIn_Name text.</summary>
+        public static string AddCastleSiegeSkillRequirementsUpdatePlugIn_Name => ResourceManager.GetString("AddCastleSiegeSkillRequirementsUpdatePlugIn_Name", resourceCulture)!;
+
+        /// <summary>Gets the localized AddCastleSiegeSkillRequirementsUpdatePlugIn_Description text.</summary>
+        public static string AddCastleSiegeSkillRequirementsUpdatePlugIn_Description => ResourceManager.GetString("AddCastleSiegeSkillRequirementsUpdatePlugIn_Description", resourceCulture)!;
     }
 }
