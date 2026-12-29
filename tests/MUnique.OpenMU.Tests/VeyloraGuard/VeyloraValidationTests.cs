@@ -65,9 +65,9 @@ public class VeyloraValidationTests
         Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, tooManySteps, now).ConfigureAwait(false), Is.False);
         VeyloraValidationSettings.MaxWalkStepsPerPacket = 16;
 
-        // First step into blocked terrain rejected
+        // First step into blocked terrain is logged without freezing movement (avoids 1-tile desync false positives).
         player.CurrentMap!.Terrain.ApplyTerrainAttribute(101, 100, TerrainAttributeType.Blocked, true);
-        Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, okSteps, now).ConfigureAwait(false), Is.False);
+        Assert.That(await VeyloraValidationService.ValidateWalkRequestAsync(player, okSteps, now).ConfigureAwait(false), Is.True);
         player.CurrentMap.Terrain.ApplyTerrainAttribute(101, 100, TerrainAttributeType.Blocked, false);
 
         // Intermediate blocked wall traversal is logged while allowing PlayerMovement to truncate up to the wall.
