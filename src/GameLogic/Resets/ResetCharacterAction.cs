@@ -14,7 +14,7 @@ using MUnique.OpenMU.GameLogic.Views.NPC;
 /// <summary>
 /// Action to reset a character.
 /// </summary>
-public class ResetCharacterAction
+public partial class ResetCharacterAction
 {
     private readonly Player _player;
     private readonly NonPlayerCharacter? _npc;
@@ -85,6 +85,9 @@ public class ResetCharacterAction
         this._player.Attributes[Stats.Level] = configuration.LevelAfterReset;
         this._player.SelectedCharacter.Experience = GetExperienceForLevel(this._player.GameContext, configuration.LevelAfterReset);
         this.UpdateStats(configuration, resetProgression);
+        // [VEYLORA-CUSTOM START] Preserve Fruit stats and grant +2000 WCoinC per reset.
+        this.ApplyVeyloraResetRewardsAndFruitPreservation(configuration);
+        // [VEYLORA-CUSTOM END]
         var homeGate = configuration.MoveHome ? await this.GetHomeGateAsync().ConfigureAwait(false) : null;
         if (configuration.LogOut)
         {

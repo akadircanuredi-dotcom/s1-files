@@ -29,14 +29,13 @@ public static class CharacterExtensions
     /// </remarks>
     public static ushort GetMaximumFruitPoints(this Character character)
     {
+        // [VEYLORA-CUSTOM START] 1 level = 1 fruit + 400 per reset (up to ushort.MaxValue).
         var level = (int)character.Attributes.First(a => a.Definition == Stats.Level).Value;
-        var index = Math.Clamp(level, 1, MaxLevel) - 1;
-        return character.CharacterClass?.FruitCalculation switch
-        {
-            FruitCalculationStrategy.DarkLord => FruitPointsPerLevelDarkLord[index],
-            FruitCalculationStrategy.MagicGladiator => FruitPointsPerLevelMagicGladiator[index],
-            _ => FruitPointsPerLevel[index],
-        };
+        var resets = (int)(character.Attributes.FirstOrDefault(a => a.Definition == Stats.Resets)?.Value ?? 0);
+        var effectiveLevel = Math.Max(level, 1);
+        var total = ((long)Math.Max(resets, 0) * 400) + effectiveLevel;
+        return (ushort)Math.Clamp(total, 1, ushort.MaxValue);
+        // [VEYLORA-CUSTOM END]
     }
 
     /// <summary>
