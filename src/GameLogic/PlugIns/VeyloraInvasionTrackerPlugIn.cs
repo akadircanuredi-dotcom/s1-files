@@ -9,6 +9,7 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading;
 using System.Threading.Tasks;
 using MUnique.OpenMU.DataModel.Configuration;
 using MUnique.OpenMU.GameLogic.NPC;
@@ -27,6 +28,7 @@ public sealed class VeyloraInvasionTrackerPlugIn : IPlayerStateChangedPlugIn, IA
 {
     private const string SyncPrefix = "[INV_SYNC]";
     private const int MaxPayloadLength = 225;
+    private static readonly TimeSpan SyncInterval = TimeSpan.FromSeconds(10);
 
     private static readonly (short Number, string Name)[] TrackedMonsters =
     [
@@ -50,7 +52,9 @@ public sealed class VeyloraInvasionTrackerPlugIn : IPlayerStateChangedPlugIn, IA
     ];
 
     private static readonly HashSet<short> TrackedNumbers = TrackedMonsters.Select(m => m.Number).ToHashSet();
-    private static readonly ConcurrentDictionary<short, int> PeakCounts = new();
+    private static readonly ConcurrentDictionary<IGameContext, ConcurrentDictionary<short, int>> PeakCountsByContext = new();
+    private static readonly ConcurrentDictionary<IGameContext, string> LastPayloadByContext = new();
+    private static readonly ConcurrentDictionary<IGameContext, byte> ActiveSyncLoops = new();
 
     /// <inheritdoc />
     public async ValueTask PlayerStateChangedAsync(Player player, State previousState, State currentState)
@@ -65,7 +69,9 @@ public sealed class VeyloraInvasionTrackerPlugIn : IPlayerStateChangedPlugIn, IA
             return;
         }
 
+        EnsureSyncLoopStarted(gameContext);
         var payload = await BuildPayloadAsync(gameContext).ConfigureAwait(false);
+        LastPayloadByContext[gameContext] = payload;
         await player.InvokeViewPlugInAsync<IShowMessagePlugIn>(v => v.ShowMessageAsync(payload, MessageType.BlueNormal)).ConfigureAwait(false);
     }
 
@@ -82,24 +88,73 @@ public sealed class VeyloraInvasionTrackerPlugIn : IPlayerStateChangedPlugIn, IA
             return;
         }
 
+        EnsureSyncLoopStarted(gameContext);
         await BroadcastSyncAsync(gameContext).ConfigureAwait(false);
     }
 
     /// <inheritdoc />
     public ValueTask InvasionStartedAsync(IGameContext gameContext, IPeriodicTaskPlugIn invasion, IReadOnlyCollection<GameMapDefinition> maps)
     {
+        EnsureSyncLoopStarted(gameContext);
         return BroadcastSyncAsync(gameContext);
     }
 
     /// <inheritdoc />
     public ValueTask InvasionEndedAsync(IGameContext gameContext, IPeriodicTaskPlugIn invasion, IReadOnlyCollection<GameMapDefinition> maps)
     {
+        EnsureSyncLoopStarted(gameContext);
         return BroadcastSyncAsync(gameContext);
+    }
+
+    private static void EnsureSyncLoopStarted(IGameContext gameContext)
+    {
+        if (!ActiveSyncLoops.TryAdd(gameContext, 1))
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                using var timer = new PeriodicTimer(SyncInterval);
+                while (await timer.WaitForNextTickAsync().ConfigureAwait(false))
+                {
+                    try
+                    {
+                        var payload = await BuildPayloadAsync(gameContext).ConfigureAwait(false);
+                        var previous = LastPayloadByContext.GetValueOrDefault(gameContext);
+                        if (string.Equals(previous, payload, StringComparison.Ordinal))
+                        {
+                            continue;
+                        }
+
+                        LastPayloadByContext[gameContext] = payload;
+                        await gameContext.ForEachPlayerAsync(async p =>
+                        {
+                            if (p.PlayerState.CurrentState == PlayerState.EnteredWorld)
+                            {
+                                await p.InvokeViewPlugInAsync<IShowMessagePlugIn>(v => v.ShowMessageAsync(payload, MessageType.BlueNormal)).ConfigureAwait(false);
+                            }
+                        }).ConfigureAwait(false);
+                    }
+                    catch
+                    {
+                        // Ignore transient iteration errors and retry on next tick.
+                    }
+                }
+            }
+            finally
+            {
+                ActiveSyncLoops.TryRemove(gameContext, out _);
+            }
+        });
     }
 
     private static async ValueTask BroadcastSyncAsync(IGameContext gameContext)
     {
         var payload = await BuildPayloadAsync(gameContext).ConfigureAwait(false);
+        LastPayloadByContext[gameContext] = payload;
         await gameContext.ForEachPlayerAsync(async p =>
         {
             if (p.PlayerState.CurrentState == PlayerState.EnteredWorld)
@@ -111,6 +166,7 @@ public sealed class VeyloraInvasionTrackerPlugIn : IPlayerStateChangedPlugIn, IA
 
     private static async ValueTask<string> BuildPayloadAsync(IGameContext gameContext)
     {
+        var peakCounts = PeakCountsByContext.GetOrAdd(gameContext, _ => new ConcurrentDictionary<short, int>());
         var counts = new Dictionary<short, int>();
         var maps = await gameContext.GetMapsAsync().ConfigureAwait(false);
         foreach (var map in maps)
@@ -128,7 +184,7 @@ public sealed class VeyloraInvasionTrackerPlugIn : IPlayerStateChangedPlugIn, IA
         foreach (var (number, name) in TrackedMonsters)
         {
             var alive = counts.GetValueOrDefault(number);
-            var peak = PeakCounts.AddOrUpdate(number, alive, (_, existing) => alive > existing ? alive : existing);
+            var peak = peakCounts.AddOrUpdate(number, alive, (_, existing) => alive > existing ? alive : existing);
             var total = Math.Max(peak, alive);
             if (total > 0)
             {
