@@ -32,8 +32,10 @@ public static class GameMasterItemFactory
             return false;
         }
 
-        var excellentMask = options.Where(o => o.OptionType == ItemOptionTypes.Excellent && o.Number is >= 1 and <= 8)
+        // [VEYLORA-CUSTOM START: Support Wing options in GM /item]
+        var excellentMask = options.Where(o => (o.OptionType == ItemOptionTypes.Excellent || o.OptionType == ItemOptionTypes.Wing) && o.Number is >= 1 and <= 8)
             .Aggregate(0, (mask, o) => mask | (1 << (o.Number - 1)));
+        // [VEYLORA-CUSTOM END]
         if ((item.ExcellentOptions & ~excellentMask) != 0)
         {
             return false;
@@ -147,11 +149,13 @@ public static class GameMasterItemFactory
     {
         if (item.Definition != null && arguments.ExcellentOptions > 0)
         {
+            // [VEYLORA-CUSTOM START: Support Wing options in GM /item]
             var excellentOptions = item.Definition.PossibleItemOptions
                 .SelectMany(o => o.PossibleOptions)
-                .Where(o => o.OptionType == ItemOptionTypes.Excellent)
+                .Where(o => o.OptionType == ItemOptionTypes.Excellent || o.OptionType == ItemOptionTypes.Wing)
                 .Where(o => ((1 << (o.Number - 1)) & arguments.ExcellentOptions) > 0)
                 .ToList();
+            // [VEYLORA-CUSTOM END]
 
             ushort appliedOptions = 0;
             foreach (var excellentOption in excellentOptions)
