@@ -11,7 +11,7 @@ using Nito.AsyncEx;
 /// <summary>
 /// The implementation of a non-player-character (Monster) which cannot be attacked or attack.
 /// </summary>
-public class NonPlayerCharacter : AsyncDisposable, IObservable, IRotatable, ILocateable, IHasBucketInformation
+public partial class NonPlayerCharacter : AsyncDisposable, IObservable, IRotatable, ILocateable, IHasBucketInformation // [VEYLORA-CUSTOM]
 {
     /// <summary>
     /// The disposables which are disposed together with this instance, see <see cref="RegisterDisposable"/>.
@@ -267,33 +267,10 @@ public class NonPlayerCharacter : AsyncDisposable, IObservable, IRotatable, ILoc
         var minY = Math.Min(spawnArea.Y1, spawnArea.Y2);
         var maxY = Math.Max(spawnArea.Y1, spawnArea.Y2);
 
-        // [VEYLORA-CUSTOM START: Bias Devil Square spawns near alive players (75% chance)]
-        if (this.CurrentMap.Definition.Number is 9 or 32 && Rand.NextRandomBool(75))
+        // [VEYLORA-CUSTOM START: Bias Devil Square spawns near alive players (see NonPlayerCharacter.Veylora.cs)]
+        if (this.TryGetVeyloraDevilSquareSpawnPoint(minX, maxX, minY, maxY) is { } veyloraPoint)
         {
-            var candidates = this.CurrentMap.GetPlayers()
-                .Where(p => p.IsAlive && !p.IsTemplatePlayer)
-                .ToList();
-            if (candidates.Count > 0)
-            {
-                var target = candidates[Rand.NextInt(0, candidates.Count)].Position;
-                for (int attempt = 0; attempt < 8; attempt++)
-                {
-                    var dx = Rand.NextInt(-9, 10);
-                    var dy = Rand.NextInt(-9, 10);
-                    if (Math.Abs(dx) < 3 && Math.Abs(dy) < 3)
-                    {
-                        continue;
-                    }
-
-                    var bx = Math.Clamp(target.X + dx, minX, maxX);
-                    var by = Math.Clamp(target.Y + dy, minY, maxY);
-                    var nearPoint = new Point((byte)bx, (byte)by);
-                    if (this.IsValidSpawnPoint(nearPoint))
-                    {
-                        return nearPoint;
-                    }
-                }
-            }
+            return veyloraPoint;
         }
 
         // [VEYLORA-CUSTOM END]
