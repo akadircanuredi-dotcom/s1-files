@@ -13,7 +13,7 @@ using Npgsql;
 
 /// <summary>
 /// Connects <see cref="OfflinePlayerManager.QuestProgressLoader"/> and <see cref="OfflinePlayerManager.QuestProgressSaver"/>
-/// to PostgreSQL <c>data."CharacterQuestProgress"</c> so 59-stage quest progress persists across server restarts.
+/// to PostgreSQL <c>data."CharacterQuestProgress"</c> so 64-stage quest progress persists across server restarts.
 /// </summary>
 internal static class VeyloraQuestWiring
 {

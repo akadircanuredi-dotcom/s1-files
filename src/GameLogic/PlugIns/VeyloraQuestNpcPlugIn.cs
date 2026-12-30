@@ -26,10 +26,10 @@ using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Progressive 59-stage map-by-map hunt reward system handled by NPC 372 (Quest Master) in Lorencia (133, 126).
+/// Progressive 64-stage map-by-map hunt reward system handled by NPC 372 (Quest Master) in Lorencia (133, 126).
 /// </summary>
 [PlugIn]
-[Display(Name = "Veylora Quest Master NPC", Description = "Provides a 59-stage Season 1 map-by-map progressive hunting quest chain at NPC 372 in Lorencia (133, 126) with GP, Zen, Jewels, Pet Panda, EXP Buff, and Box of Kundun rewards.")]
+[Display(Name = "Veylora Quest Master NPC", Description = "Provides a 64-stage Season 1 map-by-map progressive hunting quest chain (including Kalima 1-5) at NPC 372 in Lorencia (133, 126) with GP, Zen, Jewels, Pet Panda, EXP Buff, and Box of Kundun rewards.")]
 [Guid("A7D4E912-6C38-4F15-9B21-7E5C8A3D0372")]
 public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableGotKilledPlugIn
 {
@@ -85,40 +85,55 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         new(31, [10], "Dark Knight", "Dungeon", 2000, 20, 0, 15_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
         new(32, [8], "Poison Bull", "Dungeon", 2000, 20, 1, 15_000_000, [new(14, 22, 0, 1, "Jewel of Creation")]),
 
-        // Atlans (33-39)
-        new(33, [45], "Bahamut", "Atlans", 2500, 30, 1, 20_000_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
-        new(34, [46], "Vepar", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
-        new(35, [47], "Valkyrie", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
-        new(36, [51], "Great Bahamut", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
-        new(37, [52], "Silver Valkyrie", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 22, 0, 1, "Jewel of Creation")]),
-        new(38, [50], "Sea Worm", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
-        new(39, [48], "Lizard King", "Atlans", 2500, 30, 1, 20_000_000, [new(13, 44, 0, 1, "Seal of Wealth (72h)", 72)]),
+        // Kalima+1 (33) - All Kalima 1 monsters (map 24)
+        new(33, [144, 145, 146, 147, 148, 149, 160, 161], "Kalima 1 Monsters", "Kalima 1", 2000, 25, 1, 18_000_000, [new(0, 0, 0, 1, "Random Jewel", IsRandomJewel: true)]),
 
-        // Lost Tower (40-47)
-        new(40, [36], "Shadow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
-        new(41, [39], "Poison Shadow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
-        new(42, [34], "Cursed Wizard", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
-        new(43, [41], "Death Cow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
-        new(44, [37], "Devil", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
-        new(45, [40], "Death Knight", "Lost Tower", 5000, 40, 1, 25_000_000, [new(13, 20, 0, 1, "Wizard's Ring (72h)", 72)]),
-        new(46, [35], "Death Gorgon", "Lost Tower", 9000, 40, 2, 25_000_000, [new(14, 11, 8, 3, "Box of Kundun +1"), new(13, 76, 0, 1, "Panda Ring (96h)", 96)]),
-        new(47, [38], "Balrog", "Lost Tower", 9000, 40, 2, 35_000_000, [new(14, 11, 0, 3, "Box of Luck"), new(13, 80, 0, 1, "Pet Panda (72h)", 72)]),
+        // Atlans (34-40)
+        new(34, [45], "Bahamut", "Atlans", 2500, 30, 1, 20_000_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
+        new(35, [46], "Vepar", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
+        new(36, [47], "Valkyrie", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
+        new(37, [51], "Great Bahamut", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
+        new(38, [52], "Silver Valkyrie", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 22, 0, 1, "Jewel of Creation")]),
+        new(39, [50], "Sea Worm", "Atlans", 2500, 30, 0, 20_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
+        new(40, [48], "Lizard King", "Atlans", 2500, 30, 1, 20_000_000, [new(13, 44, 0, 1, "Seal of Wealth (72h)", 72)]),
 
-        // Tarkan (48-52)
-        new(48, [62], "Mutant", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 11, 9, 3, "Box of Kundun +2"), new(14, 13, 0, 3, "Jewel of Bless")]),
-        new(49, [60], "Bloody Wolf", "Tarkan", 10000, 100, 2, 50_000_000, [new(13, 14, 0, 3, "Loch's Feather"), new(14, 22, 0, 10, "Jewel of Creation"), new(12, 15, 0, 10, "Jewel of Chaos")]),
-        new(50, [57], "Iron Wheel", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 14, 0, 3, "Jewel of Soul"), new(14, 13, 0, 2, "Jewel of Bless")]),
-        new(51, [58], "Tantallos", "Tarkan", 10000, 100, 2, 50_000_000, [new(13, 14, 1, 3, "Crest of Monarch"), new(14, 11, 9, 3, "Box of Kundun +2")]),
-        new(52, [61], "Beam Knight", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 16, 0, 3, "Jewel of Life"), new(14, 13, 0, 3, "Jewel of Bless")]),
+        // Kalima+2 (41) - All Kalima 2 monsters (map 25)
+        new(41, [174, 175, 176, 177, 178, 179, 180, 181], "Kalima 2 Monsters", "Kalima 2", 3500, 35, 1, 15_000_000, [new(0, 0, 0, 1, "Random Jewel", IsRandomJewel: true)]),
 
-        // Icarus (53-59) - Packed 30x jewels (ItemLevel 2)
-        new(53, [69], "Alquamos", "Icarus", 15000, 150, 3, 60_000_000, [new(12, 141, 2, 1, "Packed Chaos (30)"), new(12, 30, 2, 1, "Packed Bless (30)")]),
-        new(54, [71], "Mega Crust", "Icarus", 16000, 160, 4, 70_000_000, [new(12, 31, 2, 1, "Packed Soul (30)"), new(12, 137, 2, 1, "Packed Creation (30)")]),
-        new(55, [70], "Queen Rainer", "Icarus", 17000, 170, 5, 80_000_000, [new(12, 136, 2, 1, "Packed Life (30)"), new(14, 11, 10, 5, "Box of Kundun +3")]),
-        new(56, [73], "Drakan", "Icarus", 18000, 180, 6, 90_000_000, [new(12, 136, 2, 1, "Packed Life (30)"), new(12, 141, 2, 1, "Packed Chaos (30)")]),
-        new(57, [74], "Alpha Crust", "Icarus", 19000, 190, 7, 100_000_000, [new(14, 11, 10, 10, "Box of Kundun +3"), new(12, 136, 2, 1, "Packed Life (30)")]),
-        new(58, [72], "Phantom Knight", "Icarus", 20000, 200, 8, 110_000_000, [new(12, 136, 2, 2, "Packed Life (30)"), new(12, 30, 2, 2, "Packed Bless (30)")]),
-        new(59, [75], "Great Drakan", "Icarus", 21000, 210, 9, 120_000_000, [new(14, 11, 11, 10, "Box of Kundun +4"), new(12, 31, 2, 3, "Packed Soul (30)"), new(12, 30, 2, 3, "Packed Bless (30)")]),
+        // Lost Tower (42-49)
+        new(42, [36], "Shadow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
+        new(43, [39], "Poison Shadow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
+        new(44, [34], "Cursed Wizard", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
+        new(45, [41], "Death Cow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
+        new(46, [37], "Devil", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
+        new(47, [40], "Death Knight", "Lost Tower", 5000, 40, 1, 25_000_000, [new(13, 20, 0, 1, "Wizard's Ring (72h)", 72)]),
+        new(48, [35], "Death Gorgon", "Lost Tower", 9000, 40, 2, 25_000_000, [new(14, 11, 8, 3, "Box of Kundun +1"), new(13, 76, 0, 1, "Panda Ring (96h)", 96)]),
+        new(49, [38], "Balrog", "Lost Tower", 9000, 40, 2, 35_000_000, [new(14, 11, 0, 3, "Box of Luck"), new(13, 80, 0, 1, "Pet Panda (72h)", 72)]),
+
+        // Kalima+3 (50) - All Kalima 3 monsters (map 26)
+        new(50, [182, 183, 184, 185, 186, 187, 188, 189], "Kalima 3 Monsters", "Kalima 3", 9500, 70, 2, 40_000_000, [new(0, 0, 0, 1, "Random Jewel", IsRandomJewel: true)]),
+
+        // Tarkan (51-55)
+        new(51, [62], "Mutant", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 11, 9, 3, "Box of Kundun +2"), new(14, 13, 0, 3, "Jewel of Bless")]),
+        new(52, [60], "Bloody Wolf", "Tarkan", 10000, 100, 2, 50_000_000, [new(13, 14, 0, 3, "Loch's Feather"), new(14, 22, 0, 10, "Jewel of Creation"), new(12, 15, 0, 10, "Jewel of Chaos")]),
+        new(53, [57], "Iron Wheel", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 14, 0, 3, "Jewel of Soul"), new(14, 13, 0, 2, "Jewel of Bless")]),
+        new(54, [58], "Tantallos", "Tarkan", 10000, 100, 2, 50_000_000, [new(13, 14, 1, 3, "Crest of Monarch"), new(14, 11, 9, 3, "Box of Kundun +2")]),
+        new(55, [61], "Beam Knight", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 16, 0, 3, "Jewel of Life"), new(14, 13, 0, 3, "Jewel of Bless")]),
+
+        // Kalima+4 (56) - All Kalima 4 monsters (map 27)
+        new(56, [190, 191, 192, 193, 194, 195, 196, 197], "Kalima 4 Monsters", "Kalima 4", 12500, 125, 3, 55_000_000, [new(0, 0, 0, 1, "Random Jewel", IsRandomJewel: true), new(14, 11, 0, 1, "Box of Luck"), new(14, 11, 8, 3, "Box of Kundun +1"), new(14, 11, 9, 3, "Box of Kundun +2"), new(14, 11, 10, 3, "Box of Kundun +3"), new(13, 14, 0, 3, "Loch's Feather")]),
+
+        // Icarus (57-63) - Packed 30x jewels (ItemLevel 2)
+        new(57, [69], "Alquamos", "Icarus", 15000, 150, 3, 60_000_000, [new(12, 141, 2, 1, "Packed Chaos (30)"), new(12, 30, 2, 1, "Packed Bless (30)")]),
+        new(58, [71], "Mega Crust", "Icarus", 16000, 160, 4, 70_000_000, [new(12, 31, 2, 1, "Packed Soul (30)"), new(12, 137, 2, 1, "Packed Creation (30)")]),
+        new(59, [70], "Queen Rainer", "Icarus", 17000, 170, 5, 80_000_000, [new(12, 136, 2, 1, "Packed Life (30)"), new(14, 11, 10, 5, "Box of Kundun +3")]),
+        new(60, [73], "Drakan", "Icarus", 18000, 180, 6, 90_000_000, [new(12, 136, 2, 1, "Packed Life (30)"), new(12, 141, 2, 1, "Packed Chaos (30)")]),
+        new(61, [74], "Alpha Crust", "Icarus", 19000, 190, 7, 100_000_000, [new(14, 11, 10, 10, "Box of Kundun +3"), new(12, 136, 2, 1, "Packed Life (30)")]),
+        new(62, [72], "Phantom Knight", "Icarus", 20000, 200, 8, 110_000_000, [new(12, 136, 2, 2, "Packed Life (30)"), new(12, 30, 2, 2, "Packed Bless (30)")]),
+        new(63, [75], "Great Drakan", "Icarus", 21000, 210, 9, 120_000_000, [new(14, 11, 11, 10, "Box of Kundun +4"), new(12, 31, 2, 3, "Packed Soul (30)"), new(12, 30, 2, 3, "Packed Bless (30)")]),
+
+        // Kalima+5 (64) - All Kalima 5 monsters (map 28)
+        new(64, [260, 261, 262, 263, 264, 265, 266, 267], "Kalima 5 Monsters", "Kalima 5", 50000, 250, 15, 150_000_000, [new(14, 11, 12, 5, "Box of Kundun +5"), new(12, 31, 2, 3, "Packed Soul (30)"), new(12, 30, 2, 3, "Packed Bless (30)")]),
     ];
 
     /// <summary>
@@ -457,9 +472,18 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
 
     private static string GetLang(Player player) => player.Culture.TwoLetterISOLanguageName.ToLowerInvariant();
 
-    private const int LostTowerQuestStart = 40;
-    private const int IcarusNewJewelQuestStart = 53;
+    private const int LostTowerQuestStart = 42;
+    private const int IcarusNewJewelQuestStart = 57;
     private const int GearRewardDurationHours = 72;
+
+    private static readonly QuestRewardItem[] RandomJewelPool =
+    [
+        new(12, 15, 0, 1, "Jewel of Chaos"),
+        new(14, 13, 0, 1, "Jewel of Bless"),
+        new(14, 14, 0, 1, "Jewel of Soul"),
+        new(14, 16, 0, 1, "Jewel of Life"),
+        new(14, 22, 0, 1, "Jewel of Creation"),
+    ];
 
     private static readonly QuestRewardItem LuckyCoinReward = new(14, 100, 0, 1, "Lucky Coin", 0, 1);
 
@@ -555,7 +579,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
 
     private static IReadOnlyList<QuestRewardItem> GetEffectiveRewardItems(QuestStage quest, CharacterClass? characterClass)
     {
-        if (quest.Number == 49 && characterClass is { Number: 16 or 17 })
+        if (quest.Number is 52 or 56 && characterClass is { Number: 16 or 17 })
         {
             return quest.RewardItems
                 .Select(r => r.Group == 13 && r.Number == 14 && r.ItemLevel == 0
@@ -567,7 +591,33 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         return quest.RewardItems;
     }
 
-    private static string FormatRewardSummary(QuestStage quest, CharacterClass? characterClass)
+    private static IReadOnlyList<QuestRewardItem> ResolveRewardItems(IReadOnlyList<QuestRewardItem> rewards)
+    {
+        if (!rewards.Any(r => r.IsRandomJewel))
+        {
+            return rewards;
+        }
+
+        var resolved = new List<QuestRewardItem>(rewards.Count);
+        foreach (var reward in rewards)
+        {
+            if (reward.IsRandomJewel)
+            {
+                for (var i = 0; i < reward.Count; i++)
+                {
+                    resolved.Add(RandomJewelPool[Random.Shared.Next(RandomJewelPool.Length)]);
+                }
+            }
+            else
+            {
+                resolved.Add(reward);
+            }
+        }
+
+        return resolved;
+    }
+
+    private static string FormatRewardSummary(QuestStage quest, CharacterClass? characterClass, IReadOnlyList<QuestRewardItem>? overrideItems = null)
     {
         var parts = new List<string>
         {
@@ -575,7 +625,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
             $"+{quest.RewardGp} GP",
             $"{quest.RewardZen:N0} Zen",
         };
-        foreach (var item in GetEffectiveRewardItems(quest, characterClass))
+        foreach (var item in overrideItems ?? GetEffectiveRewardItems(quest, characterClass))
         {
             parts.Add($"{item.Count}x {item.Label}");
         }
@@ -619,7 +669,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
 
     private static async ValueTask CompleteQuestAndGrantRewardsAsync(Player player, Character character, CharacterQuestState state, QuestStage quest, string lang)
     {
-        var effectiveRewards = GetEffectiveRewardItems(quest, character.CharacterClass);
+        var effectiveRewards = ResolveRewardItems(GetEffectiveRewardItems(quest, character.CharacterClass));
         var totalRewardItems = effectiveRewards.Sum(r => r.Count);
         if (totalRewardItems > 0 && (player.Inventory is null || player.Inventory.FreeSlots.Count() < totalRewardItems))
         {
@@ -798,7 +848,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
 
         await player.SaveProgressAsync().ConfigureAwait(false);
 
-        var rewardText = FormatRewardSummary(quest, character.CharacterClass);
+        var rewardText = FormatRewardSummary(quest, character.CharacterClass, effectiveRewards);
         await player.ShowBlueMessageAsync(lang switch
         {
             "ru" => $"[QUEST #{quest.Number}] Награда получена: {rewardText}!",
@@ -817,7 +867,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         await SendQuestAcceptedMessageAsync(player, nextQuest, lang).ConfigureAwait(false);
     }
 
-    private sealed record QuestRewardItem(byte Group, short Number, byte ItemLevel, int Count, string Label, int DurationHours = 0, byte? OverrideDurability = null, bool HasLuck = false);
+    private sealed record QuestRewardItem(byte Group, short Number, byte ItemLevel, int Count, string Label, int DurationHours = 0, byte? OverrideDurability = null, bool HasLuck = false, bool IsRandomJewel = false);
 
     private sealed record QuestStage(
         int Number,
