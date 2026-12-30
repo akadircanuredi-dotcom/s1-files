@@ -24,7 +24,12 @@ public static class VeyloraGuardService
     /// <summary>
     /// Maximum active game clients allowed per HWID.
     /// </summary>
-    public const int MaxClientsPerHwid = 7;
+    // [VEYLORA-CUSTOM START: Strict max 2 accounts per HWID/IP including /offlevel (#69)]
+    public const int MaxClientsPerHwid = 2;
+
+    private static readonly ConcurrentDictionary<string, string> AccountLastHwid = new(StringComparer.OrdinalIgnoreCase);
+    private static readonly ConcurrentDictionary<string, string> AccountLastIp = new(StringComparer.OrdinalIgnoreCase);
+    // [VEYLORA-CUSTOM END]
 
     private const uint HeartbeatSalt = 0x5645594Cu; // "VEYL"
     private const int MaxPacketsPerSecond = 140;
@@ -791,6 +796,19 @@ public static class VeyloraGuardService
     /// </summary>
     public static async ValueTask RecordAccountHwidAsync(string accountName, string hwid, string? ip, CancellationToken ct = default)
     {
+        if (!string.IsNullOrWhiteSpace(accountName))
+        {
+            if (!string.IsNullOrWhiteSpace(hwid))
+            {
+                AccountLastHwid[accountName] = hwid;
+            }
+
+            if (!string.IsNullOrWhiteSpace(ip))
+            {
+                AccountLastIp[accountName] = ip;
+            }
+        }
+
         if (AccountHwidRecorder is { } recorder && !string.IsNullOrWhiteSpace(accountName) && !string.IsNullOrWhiteSpace(hwid))
         {
             try
@@ -1192,6 +1210,86 @@ public static class VeyloraGuardService
     /// <param name="hwid">The HWID.</param>
     /// <param name="except">Player to exclude.</param>
     /// <returns>The count.</returns>
+    // [VEYLORA-CUSTOM START: Count distinct accounts by HWID or IP across online + /offlevel (#69)]
+    /// <summary>
+    /// Counts distinct non-GM accounts currently online or running in <c>/offlevel</c> matching the given HWID or IP.
+    /// </summary>
+    /// <param name="gameContext">The game context.</param>
+    /// <param name="hwid">The HWID hex of the connecting client, if known.</param>
+    /// <param name="ip">The IP address of the connecting client, if known.</param>
+    /// <param name="exceptUsername">The account currently attempting to log in (excluded so reconnecting over own /offlevel works).</param>
+    /// <param name="exceptPlayer">The connecting player instance.</param>
+    /// <returns>The count of other active accounts sharing the same HWID or IP.</returns>
+    public static int CountDistinctAccountsByHwidOrIp(IGameContext gameContext, string? hwid, string? ip, string? exceptUsername, Player? exceptPlayer = null)
+    {
+        var matched = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var hasHwid = !string.IsNullOrWhiteSpace(hwid);
+        var hasIp = !string.IsNullOrWhiteSpace(ip);
+
+        if (!hasHwid && !hasIp)
+        {
+            return 0;
+        }
+
+        foreach (var p in TrackedPlayers.Keys)
+        {
+            if (ReferenceEquals(p, exceptPlayer) || !p.IsConnected)
+            {
+                continue;
+            }
+
+            if (p.Account is not { } acc)
+            {
+                continue;
+            }
+
+            if (acc.State is AccountState.GameMaster or AccountState.GameMasterInvisible)
+            {
+                continue;
+            }
+
+            if (!string.IsNullOrWhiteSpace(exceptUsername) && string.Equals(acc.LoginName, exceptUsername, StringComparison.OrdinalIgnoreCase))
+            {
+                continue;
+            }
+
+            var pHwid = GetHwid(p);
+            var pIp = (p as IHasIpAddress)?.IpAddress;
+            if ((hasHwid && string.Equals(pHwid, hwid, StringComparison.OrdinalIgnoreCase))
+                || (hasIp && string.Equals(pIp, ip, StringComparison.OrdinalIgnoreCase)))
+            {
+                matched.Add(acc.LoginName);
+            }
+        }
+
+        foreach (var off in gameContext.OfflinePlayerManager.OfflinePlayers)
+        {
+            var offAcc = off.Account;
+            if (offAcc is null || offAcc.State is AccountState.GameMaster or AccountState.GameMasterInvisible)
+            {
+                continue;
+            }
+
+            var login = offAcc.LoginName;
+            if (string.IsNullOrWhiteSpace(login)
+                || (!string.IsNullOrWhiteSpace(exceptUsername) && string.Equals(login, exceptUsername, StringComparison.OrdinalIgnoreCase)))
+            {
+                continue;
+            }
+
+            AccountLastHwid.TryGetValue(login, out var offHwid);
+            AccountLastIp.TryGetValue(login, out var offIp);
+            if ((hasHwid && string.Equals(offHwid, hwid, StringComparison.OrdinalIgnoreCase))
+                || (hasIp && string.Equals(offIp, ip, StringComparison.OrdinalIgnoreCase)))
+            {
+                matched.Add(login);
+            }
+        }
+
+        return matched.Count;
+    }
+    // [VEYLORA-CUSTOM END]
+
     public static int CountPlayersWithHwid(string hwid, Player? except = null)
     {
         int count = 0;

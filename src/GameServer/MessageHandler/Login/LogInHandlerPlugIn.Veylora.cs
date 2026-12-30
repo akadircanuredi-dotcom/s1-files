@@ -33,18 +33,9 @@ public partial class LogInHandlerPlugIn
                 return (false, hwidHex);
             }
 
-            var activeForHwid = VeyloraGuardService.CountPlayersWithHwid(hwidHex, player);
-            if (activeForHwid >= VeyloraGuardService.MaxClientsPerHwid)
-            {
-                VeyloraGuardService.LogSecurityEvent(player, "HWID_LIMIT", "WARN", $"HWID {hwidHex} exceeded max clients ({activeForHwid}/{VeyloraGuardService.MaxClientsPerHwid}).");
-                if (VeyloraGuardService.EnforceClientGuard)
-                {
-                    await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.ServerIsFull)).ConfigureAwait(false);
-                    return (false, hwidHex);
-                }
-            }
-
+            // [VEYLORA-CUSTOM START: Enforce strict 2-account HWID/IP limit (incl. /offlevel) with username in HandleLoginAsync (#69)]
             return (true, hwidHex);
+            // [VEYLORA-CUSTOM END]
         }
 
         VeyloraGuardService.LogSecurityEvent(player, "CLIENT_SERIAL_MISSING", "WARN", "Login packet lacked a valid VeyloraGuard client serial.");
@@ -56,6 +47,26 @@ public partial class LogInHandlerPlugIn
 
         return (true, null);
     }
+
+    // [VEYLORA-CUSTOM START: Enforce max 2 distinct accounts per HWID/IP including /offlevel (#69)]
+    private static async ValueTask<bool> IsVeyloraMultiAccountLimitExceededAsync(Player player, string username, string? parsedHwid)
+    {
+        var ip = (player as IHasIpAddress)?.IpAddress;
+        var activeCount = VeyloraGuardService.CountDistinctAccountsByHwidOrIp(player.GameContext, parsedHwid, ip, username, player);
+        if (activeCount >= VeyloraGuardService.MaxClientsPerHwid)
+        {
+            VeyloraGuardService.LogSecurityEvent(
+                player,
+                "MULTI_ACC_LIMIT",
+                "WARN",
+                $"Account {username} blocked: {activeCount}/{VeyloraGuardService.MaxClientsPerHwid} accounts active on HWID={parsedHwid ?? "null"} IP={ip ?? "null"} (incl. /offlevel).");
+            await player.InvokeViewPlugInAsync<IShowLoginResultPlugIn>(p => p.ShowLoginResultAsync(LoginResult.ServerIsFull)).ConfigureAwait(false);
+            return true;
+        }
+
+        return false;
+    }
+    // [VEYLORA-CUSTOM END]
 
     private static async ValueTask<bool> IsVeyloraAccountBannedAsync(Player player, string username)
     {

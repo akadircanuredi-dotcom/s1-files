@@ -132,8 +132,13 @@ public partial class LogInHandlerPlugIn : ISubPacketHandlerPlugIn
             player.Logger.LogDebug($"User tries to log in. username:{username}, version:{version}, tickCount:{tickCount} ");
         }
 
-        // [VEYLORA-CUSTOM START: Check Veylora account ban]
+        // [VEYLORA-CUSTOM START: Check Veylora account ban and strict 2-acc IP/HWID limit incl. /offlevel (#69)]
         if (await IsVeyloraAccountBannedAsync(player, username).ConfigureAwait(false))
+        {
+            return;
+        }
+
+        if (await IsVeyloraMultiAccountLimitExceededAsync(player, username, parsedHwid).ConfigureAwait(false))
         {
             return;
         }

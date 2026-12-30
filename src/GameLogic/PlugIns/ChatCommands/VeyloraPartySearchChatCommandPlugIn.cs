@@ -52,7 +52,8 @@ public sealed class VeyloraPartySearchChatCommandPlugIn : IChatCommandPlugIn
         }).ConfigureAwait(false);
         foreach (var item in listings.Take(10))
         {
-            var mapName = item.Master.CurrentMap?.Definition.Name.GetTranslation(player.Culture) ?? "Unknown";
+            var activeMaster = (item.Party.PartyMaster as Player) ?? item.Master;
+            var mapName = activeMaster.CurrentMap?.Definition.Name.GetTranslation(player.Culture) ?? "Unknown";
             var lockTag = item.Password is null
                 ? lang switch
                 {

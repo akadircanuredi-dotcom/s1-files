@@ -55,14 +55,16 @@ internal static class VeyloraPartySearchRegistry
         return result;
     }
 
+    // [VEYLORA-CUSTOM START: Keep /setparty listing alive when master switches to /offlevel (#68)]
     private static bool IsValid(PartyListing listing)
     {
-        return listing.Master.IsConnected
-            && listing.Master.Party == listing.Party
-            && ReferenceEquals(listing.Party.PartyMaster, listing.Master)
-            && listing.Party.PartyList.Count > 0
-            && listing.Party.PartyList.Count < listing.Party.MaxPartySize;
+        return listing.Party.PartyList.Count > 0
+            && listing.Party.PartyList.Count < listing.Party.MaxPartySize
+            && listing.Party.PartyMaster is Player currentMaster
+            && string.Equals(currentMaster.Name, listing.Master.Name, StringComparison.OrdinalIgnoreCase)
+            && (currentMaster.IsConnected || currentMaster is Offline.OfflinePlayer);
     }
+    // [VEYLORA-CUSTOM END]
 
     internal sealed record PartyListing(Party Party, Player Master, string? Password, DateTime CreatedUtc);
 }

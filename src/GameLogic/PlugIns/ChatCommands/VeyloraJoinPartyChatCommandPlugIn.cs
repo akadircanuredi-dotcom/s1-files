@@ -103,8 +103,11 @@ public sealed class VeyloraJoinPartyChatCommandPlugIn : IChatCommandPlugIn
             return;
         }
 
-        if (listing.Master.CurrentMiniGame?.Definition.AllowParty is false
-            || await PartyRequestAction.IsPartyDeniedAsync(player, listing.Master).ConfigureAwait(false))
+        // [VEYLORA-CUSTOM START: Resolve live or /offlevel OfflinePlayer master (#68)]
+        var currentMaster = (listing.Party.PartyMaster as Player) ?? listing.Master;
+        if (currentMaster.CurrentMiniGame?.Definition.AllowParty is false
+            || await PartyRequestAction.IsPartyDeniedAsync(player, currentMaster).ConfigureAwait(false))
+        // [VEYLORA-CUSTOM END]
         {
             await player.ShowBlueMessageAsync(lang switch
             {
@@ -138,8 +141,8 @@ public sealed class VeyloraJoinPartyChatCommandPlugIn : IChatCommandPlugIn
             "pt" => $"[Party Search] Voce entrou na party de '{listing.Master.Name}'!",
             _ => $"[Party Search] You joined '{listing.Master.Name}'s party!",
         }).ConfigureAwait(false);
-        var masterLang = listing.Master.Culture.TwoLetterISOLanguageName.ToLowerInvariant();
-        await listing.Master.ShowBlueMessageAsync(masterLang switch
+        var masterLang = currentMaster.Culture.TwoLetterISOLanguageName.ToLowerInvariant();
+        await currentMaster.ShowBlueMessageAsync(masterLang switch
         {
             "tr" => $"[Party Search] '{player.Name}' partinize katildi ({listing.Party.PartyList.Count}/{listing.Party.MaxPartySize}).",
             "ru" => $"[Party Search] '{player.Name}' вступил(а) в вашу группу ({listing.Party.PartyList.Count}/{listing.Party.MaxPartySize}).",
