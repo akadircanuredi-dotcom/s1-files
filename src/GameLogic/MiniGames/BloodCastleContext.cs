@@ -117,6 +117,22 @@ public sealed class BloodCastleContext : MiniGameContext
             return;
         }
 
+        // [VEYLORA-CUSTOM START: Allow closing Blood Castle only in the last 3 minutes (#79)]
+        if (this.RemainingTime > TimeSpan.FromMinutes(3))
+        {
+            var wait = this.RemainingTime - TimeSpan.FromMinutes(3);
+            var lang = player.Culture.TwoLetterISOLanguageName.ToLowerInvariant();
+            var mins = (int)Math.Ceiling(wait.TotalMinutes);
+            await player.ShowBlueMessageAsync(lang switch
+            {
+                "ru" => $"[Blood Castle] Закрыть квест можно только за 3 минуты до конца. Осталось ждать: ~{mins} мин.",
+                "tr" => $"[Blood Castle] Gorev sadece bitime son 3 dakika kala kapatilabilir. Kalan bekleme: ~{mins} dk.",
+                _ => $"[Blood Castle] You can only complete Blood Castle during the last 3 minutes. Wait: ~{mins} min.",
+            }).ConfigureAwait(false);
+            return;
+        }
+        // [VEYLORA-CUSTOM END]
+
         if (!await this.TryRemoveQuestItemFromPlayerAsync(player).ConfigureAwait(false))
         {
             await player.InvokeViewPlugInAsync<IShowDialogPlugIn>(p => p.ShowDialogAsync(DialogCategoryMain, (byte)DialogNumber.EventQuestItemMissing)).ConfigureAwait(false);

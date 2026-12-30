@@ -35,11 +35,12 @@ public class SoulBarrierStrengSkillAction : TargetedSkillDefaultPlugin
 
         var miniGame = player.CurrentMiniGame;
         var inMiniGame = miniGame is { };
-        var isBuff = skill.SkillType is SkillType.Buff or SkillType.Regeneration;
-        if (player.IsAtSafezone() && !(inMiniGame && isBuff))
+        // [VEYLORA-CUSTOM START: Ban all buffs in safe-zone (#80)]
+        if (player.IsAtSafezone())
         {
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (inMiniGame && !miniGame!.IsSkillAllowed(skill, player, target))
         {

@@ -52,11 +52,12 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
 
         var miniGame = player.CurrentMiniGame;
         var inMiniGame = miniGame is { };
-        var isBuff = skill.SkillType is SkillType.Buff or SkillType.Regeneration;
-        if (player.IsAtSafezone() && !(inMiniGame && isBuff))
+        // [VEYLORA-CUSTOM START: Ban all buffs in safe-zone (#80)]
+        if (player.IsAtSafezone())
         {
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         if (inMiniGame && !miniGame!.IsSkillAllowed(skill, player, target))
         {
@@ -286,8 +287,9 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
             }
             else if (skill.MagicEffectDef != null)
             {
-                // Buffs are allowed in the Safezone of Blood Castle.
-                var canDoBuff = !player.IsAtSafezone() || player.CurrentMiniGame is { };
+                // [VEYLORA-CUSTOM START: Ban all buffs in safe-zone (#80)]
+                var canDoBuff = !player.IsAtSafezone() && !target.IsAtSafezone();
+                // [VEYLORA-CUSTOM END]
                 if (!canDoBuff)
                 {
                     player.Logger.LogWarning("Can't apply magic effect when being in the safe-zone. skill: {SkillName} ({SkillNumber}), skillType: {SkillType}.", skill.Name, skill.Number, skill.SkillType);
