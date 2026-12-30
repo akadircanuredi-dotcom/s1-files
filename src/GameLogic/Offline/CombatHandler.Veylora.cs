@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.Offline;
 
 using System.Collections.Frozen;
+using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 
 /// <summary>
@@ -65,6 +66,30 @@ public sealed partial class CombatHandler
         [566] = 3000,  // Dragon Slasher Mastery
         [567] = 120000,// Blood Howling Strengthener
     }.ToFrozenDictionary();
+
+    /// <summary>
+    /// Scales /offlevel attack cooldown ticks based on the character's actual AttackSpeed / MagicSpeed stat
+    /// so low-speed characters do not attack faster than real gameplay (500ms per tick).
+    /// </summary>
+    /// <returns>The cooldown in AI ticks (<c>3</c>=1.5s, <c>2</c>=1.0s, <c>1</c>=0.5s).</returns>
+    private int GetVeyloraAttackCooldownTicks()
+    {
+        var attrs = this._player.Attributes;
+        var attackSpeed = attrs?[Stats.AttackSpeed] ?? 0f;
+        var magicSpeed = attrs?[Stats.MagicSpeed] ?? 0f;
+        var speed = Math.Max(attackSpeed, magicSpeed);
+        if (speed < 40f)
+        {
+            return 3;
+        }
+
+        if (speed < 90f)
+        {
+            return 2;
+        }
+
+        return 1;
+    }
 
     private readonly Dictionary<short, DateTime> _skillNextCastUtc = new();
 

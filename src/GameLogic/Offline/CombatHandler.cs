@@ -1042,7 +1042,7 @@ public sealed partial class CombatHandler
             }
             else
             {
-                this._skillCooldownTicks = InterSkillDelayTicks;
+                this._skillCooldownTicks = this.GetVeyloraAttackCooldownTicks(); // [VEYLORA-CUSTOM: Scale /offlevel attack speed by player stats (#61)]
                 this._currentComboStep++;
             }
         }
@@ -1058,7 +1058,7 @@ public sealed partial class CombatHandler
             }
             else
             {
-                this._skillCooldownTicks = InterSkillDelayTicks;
+                this._skillCooldownTicks = this.GetVeyloraAttackCooldownTicks(); // [VEYLORA-CUSTOM: Scale /offlevel attack speed by player stats (#61)]
                 this._currentComboStep++;
             }
         }
