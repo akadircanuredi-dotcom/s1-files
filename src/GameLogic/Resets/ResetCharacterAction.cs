@@ -81,6 +81,13 @@ public partial class ResetCharacterAction
             return;
         }
 
+        // [VEYLORA-CUSTOM START] Deduct 500kk * Reset Zen from Jewel Bank.
+        if (!await this.TryConsumeVeyloraJewelBankResetZenAsync(resetProgression.NextResetCount).ConfigureAwait(false))
+        {
+            return;
+        }
+        // [VEYLORA-CUSTOM END]
+
         this._player.Attributes[Stats.Resets] = resetProgression.NextResetCount;
         this._player.Attributes[Stats.Level] = configuration.LevelAfterReset;
         this._player.SelectedCharacter.Experience = GetExperienceForLevel(this._player.GameContext, configuration.LevelAfterReset);
