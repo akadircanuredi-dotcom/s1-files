@@ -127,7 +127,7 @@ public class VeyloraInventorySealPlugIn : IPeriodicTaskPlugIn, IPlayerStateChang
     {
         return item.Durability > 0
             && !item.IsExpired(DateTime.UtcNow)
-            && item.Definition is { Group: 13, Number: 43 or 44 or 45 or 62 or 63 or 93 or 94 or 116, ConsumeEffect: not null };
+            && item.Definition is { Group: 13, Number: 43 or 44 or 45 or 62 or 63 or 93 or 94 or 104 or 105 or 116, ConsumeEffect: not null };
     }
 
     /// <summary>
