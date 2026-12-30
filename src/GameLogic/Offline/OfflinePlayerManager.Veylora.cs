@@ -13,9 +13,9 @@ using MUnique.OpenMU.Persistence;
 /// </summary>
 public sealed partial class OfflinePlayerManager
 {
-    private static readonly TimeSpan NormalDailyLimit = TimeSpan.FromHours(6);
-    private static readonly TimeSpan Vip1DailyLimit = TimeSpan.FromHours(12);
-    private static readonly TimeSpan Vip2DailyLimit = TimeSpan.FromHours(24);
+    private static readonly TimeSpan NormalDailyLimit = TimeSpan.FromHours(10);
+    private static readonly TimeSpan Vip1DailyLimit = TimeSpan.FromHours(15);
+    private static readonly TimeSpan Vip2DailyLimit = TimeSpan.FromHours(30);
 
     private readonly System.Collections.Concurrent.ConcurrentDictionary<string, (DateOnly Day, TimeSpan Used)> _dailyUsage =
         new(StringComparer.OrdinalIgnoreCase);
