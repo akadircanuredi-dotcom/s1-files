@@ -41,17 +41,11 @@ internal sealed class RepairHandler
     /// </summary>
     public async ValueTask PerformRepairsAsync()
     {
-        if (this._config is not { RepairItem: true })
-        {
-            // Once per session: this states a configuration, not an event, and the tick runs twice a second.
-            if (!this._loggedDisabled)
-            {
-                this._loggedDisabled = true;
-                this._player.Logger.LogDebug("Auto-repair is disabled by MU Helper configuration for character {CharacterName}.", this._player.Name);
-            }
-
-            return;
-        }
+        // [VEYLORA-CUSTOM START: Always auto-repair items during /offlevel (#61)]
+        // Keep auto-repair enabled even if Repair Item checkbox is unchecked in MU Helper.
+        _ = this._config;
+        _ = this._loggedDisabled;
+        // [VEYLORA-CUSTOM END]
 
         for (byte i = InventoryConstants.FirstEquippableItemSlotIndex;
              i <= InventoryConstants.LastEquippableItemSlotIndex;
