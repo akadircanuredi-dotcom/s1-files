@@ -36,11 +36,11 @@ public static class VeyloraPartySearchRegistry
         {
             var master = (listing.Party.PartyMaster as Player) ?? listing.Master;
             var level = (ushort)Math.Clamp((int)(master.Attributes?[Attributes.Stats.Level] ?? 1), 1, 65535);
-            var mapNumber = (byte)Math.Clamp(master.CurrentMap?.Definition.Number ?? 0, 0, 255);
+            var mapNumber = (byte)Math.Clamp((int)(master.CurrentMap?.Definition.Number ?? 0), 0, 255);
             result.Add(new PartyListingSnapshot(
                 master.Name,
                 (byte)Math.Clamp(listing.Party.PartyList.Count, 0, 255),
-                (byte)Math.Clamp(listing.Party.MaxPartySize, 1, 255),
+                (byte)Math.Clamp((int)listing.Party.MaxPartySize, 1, 255),
                 level,
                 mapNumber,
                 listing.Password is not null,
