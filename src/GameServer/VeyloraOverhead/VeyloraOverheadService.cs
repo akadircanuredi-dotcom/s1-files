@@ -15,6 +15,7 @@ using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameServer.RemoteView;
+using MUnique.OpenMU.GameServer.VeyloraResetTree;
 using MUnique.OpenMU.Network;
 using MUnique.OpenMU.Persistence;
 
@@ -27,7 +28,7 @@ public static class VeyloraOverheadService
     public const byte RequestSubCode = 0x16;
     public const byte ResponseSubCode = 0x17;
 
-    private const int EntrySize = 4; // uint16 id, byte vipTier, byte titleTier
+    private const int EntrySize = 5; // uint16 id, byte vipTier, byte titleTier, byte auraTier
     private const int MaxEntries = 80;
     private static readonly TimeSpan MinRequestInterval = TimeSpan.FromMilliseconds(1200);
 
@@ -106,7 +107,7 @@ public static class VeyloraOverheadService
 
             // Record 1 online minute per character every 60s lazily on poll (covers online + nearby /offlevel)
             var flushed = false;
-            var entries = new List<(ushort Id, byte VipTier, byte TitleTier)>(targets.Count);
+            var entries = new List<(ushort Id, byte VipTier, byte TitleTier, byte AuraTier)>(targets.Count);
             foreach (var t in targets)
             {
                 if (t.SelectedCharacter is not { } ch || t.Account is not { } acc)
@@ -134,9 +135,11 @@ public static class VeyloraOverheadService
                     flushed = true;
                 }
 
+                await VeyloraResetTreeService.EnsureLoadedAndAppliedAsync(t).ConfigureAwait(false);
                 var vipTier = await GetCachedVipTierAsync(accId, now).ConfigureAwait(false);
                 var mins = await GetCachedOnlineMinutesAsync(charId, now).ConfigureAwait(false);
-                entries.Add((t.Id, vipTier, GetTitleTier(mins)));
+                var auraTier = VeyloraResetTreeService.GetAuraTier(charId);
+                entries.Add((t.Id, vipTier, GetTitleTier(mins), auraTier));
             }
 
             if (flushed && IsEnabled && FlushOnlineMinuteDeltasAsync is { } flusher && PendingMinuteDeltas.Count > 0)
@@ -180,11 +183,12 @@ public static class VeyloraOverheadService
             packet[5] = (byte)entries.Count;
 
             var offset = 6;
-            foreach (var (id, vipTier, titleTier) in entries)
+            foreach (var (id, vipTier, titleTier, auraTier) in entries)
             {
                 BinaryPrimitives.WriteUInt16LittleEndian(packet.AsSpan(offset, 2), id);
                 packet[offset + 2] = vipTier;
                 packet[offset + 3] = titleTier;
+                packet[offset + 4] = auraTier;
                 offset += EntrySize;
             }
 

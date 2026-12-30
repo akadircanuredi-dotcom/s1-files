@@ -13,6 +13,7 @@ using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameServer.VeyloraOverhead;
 using MUnique.OpenMU.GameServer.VeyloraPartySearch;
 using MUnique.OpenMU.GameServer.VeyloraRanking;
+using MUnique.OpenMU.GameServer.VeyloraResetTree;
 using MUnique.OpenMU.GameServer.VeyloraVip;
 // [VEYLORA-CUSTOM END]
 using MUnique.OpenMU.Network;
@@ -73,6 +74,18 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
         if (subCode == VeyloraOverheadService.RequestSubCode)
         {
             await VeyloraOverheadService.HandleRequestAsync(player).ConfigureAwait(false);
+            return;
+        }
+
+        if (subCode == VeyloraResetTreeService.RequestStateSubCode)
+        {
+            await VeyloraResetTreeService.HandleRequestStateAsync(player).ConfigureAwait(false);
+            return;
+        }
+
+        if (subCode == VeyloraResetTreeService.UpgradeSkillSubCode)
+        {
+            await VeyloraResetTreeService.HandleUpgradeAsync(player, packet).ConfigureAwait(false);
             return;
         }
 

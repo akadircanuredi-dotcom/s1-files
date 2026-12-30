@@ -9,6 +9,7 @@ using System.Threading;
 using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
+using MUnique.OpenMU.GameLogic.Views.Vault;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
@@ -43,11 +44,15 @@ public sealed class VeyloraWarehouseChatCommandPlugIn : ChatCommandPlugInBase<Wa
             return;
         }
 
-        if (player.Vault is not null || player.PlayerState.CurrentState != PlayerState.EnteredWorld)
+        // [VEYLORA-CUSTOM START: Allow live /ware 1..6 switching while Vault is open (#77)]
+        var isVaultOpen = player.Vault is not null;
+        if ((!isVaultOpen && player.PlayerState.CurrentState != PlayerState.EnteredWorld)
+            || (isVaultOpen && player.PlayerState.CurrentState != PlayerState.NpcDialogOpened && player.PlayerState.CurrentState != PlayerState.EnteredWorld))
         {
-            await player.ShowBlueMessageAsync("[Bank] Close your Vault/Trade/NPC window first before switching bank page.").ConfigureAwait(false);
+            await player.ShowBlueMessageAsync("[Bank] Close your Trade/NPC window first before switching bank page.").ConfigureAwait(false);
             return;
         }
+        // [VEYLORA-CUSTOM END]
 
         var page = arguments.Page;
         if (page < 1 || page > 6)
@@ -107,6 +112,16 @@ public sealed class VeyloraWarehouseChatCommandPlugIn : ChatCommandPlugInBase<Wa
         }
 
         account.Vault = newStorage;
+        // [VEYLORA-CUSTOM START: Refresh open Vault window immediately when switching pages (#77)]
+        if (isVaultOpen && player.SelectedCharacter is { } character)
+        {
+            var warehouseSize = account.IsVaultExtended ? InventoryConstants.WarehouseSize * 2 : InventoryConstants.WarehouseSize;
+            player.Vault = new Storage(warehouseSize, 0, 0, newStorage, player.PutAsideWhenLoaded(character));
+            await player.InvokeViewPlugInAsync<IShowVaultPlugIn>(p => p.ShowVaultAsync()).ConfigureAwait(false);
+            await player.ShowBlueMessageAsync($"[Bank] Bank Page {page}/6 opened.").ConfigureAwait(false);
+            return;
+        }
+        // [VEYLORA-CUSTOM END]
         await player.ShowBlueMessageAsync($"[Bank] Switched to Bank Page {page}/6. Open the Vault NPC to use it.").ConfigureAwait(false);
     }
 
