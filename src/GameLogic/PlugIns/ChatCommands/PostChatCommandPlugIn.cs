@@ -57,7 +57,9 @@ public class PostChatCommandPlugIn : IChatCommandPlugIn
             return;
         }
 
-        await player.GameContext.SendGlobalChatMessageAsync(PostSender, FormatPost(player.SelectedCharacter?.Name, message), ChatMessageType.Gens).ConfigureAwait(false);
+        // [VEYLORA-CUSTOM START] Show player name before [POST] prefix.
+        await player.GameContext.SendGlobalChatMessageAsync(player.SelectedCharacter?.Name ?? PostSender, $"{PostSender}: {message}", ChatMessageType.Gens).ConfigureAwait(false);
+        // [VEYLORA-CUSTOM END]
         if (player.GameContext.PlugInManager.GetPlugInPoint<IPostMessageSentPlugIn>() is { } plugInPoint)
         {
             await plugInPoint.PostMessageSentAsync(player, message).ConfigureAwait(false);
