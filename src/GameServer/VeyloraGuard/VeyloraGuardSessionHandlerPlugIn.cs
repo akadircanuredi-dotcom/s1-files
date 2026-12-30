@@ -9,7 +9,9 @@ using System.Runtime.InteropServices;
 using System.Threading.Tasks;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlugIns;
-// [VEYLORA-CUSTOM START: In-game Ranking 0xFA 0x10 and VIP Info 0xFA 0x12 handlers]
+// [VEYLORA-CUSTOM START: In-game Ranking 0xFA 0x10, VIP Info 0xFA 0x12, PartySearch 0xFA 0x14, Overhead 0xFA 0x16]
+using MUnique.OpenMU.GameServer.VeyloraOverhead;
+using MUnique.OpenMU.GameServer.VeyloraPartySearch;
 using MUnique.OpenMU.GameServer.VeyloraRanking;
 using MUnique.OpenMU.GameServer.VeyloraVip;
 // [VEYLORA-CUSTOM END]
@@ -59,6 +61,18 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
         if (subCode == VeyloraVipInfoService.RequestSubCode)
         {
             await VeyloraVipInfoPacketHandler.HandleRequestAsync(player).ConfigureAwait(false);
+            return;
+        }
+
+        if (subCode == VeyloraPartySearchPacketHandler.RequestSubCode)
+        {
+            await VeyloraPartySearchPacketHandler.HandleRequestAsync(player).ConfigureAwait(false);
+            return;
+        }
+
+        if (subCode == VeyloraOverheadService.RequestSubCode)
+        {
+            await VeyloraOverheadService.HandleRequestAsync(player).ConfigureAwait(false);
             return;
         }
 

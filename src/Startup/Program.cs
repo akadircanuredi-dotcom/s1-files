@@ -182,6 +182,7 @@ internal sealed class Program : IDisposable
         VeyloraQuestWiring.Configure();
         VeyloraRankingWiring.Configure();
         VeyloraVipInfoWiring.Configure();
+        VeyloraOverheadWiring.Configure();
         // [VEYLORA-CUSTOM END]
         this._serverHost = await this.CreateHostAsync(args).ConfigureAwait(false);
 

@@ -9,9 +9,46 @@ using System.Collections.Concurrent;
 /// <summary>
 /// Thread-safe in-memory registry for parties advertised via <c>/setparty</c>.
 /// </summary>
-internal static class VeyloraPartySearchRegistry
+public static class VeyloraPartySearchRegistry
 {
     private static readonly ConcurrentDictionary<string, PartyListing> Listings = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Snapshot of an active party listing suitable for network serialization.
+    /// </summary>
+    public sealed record PartyListingSnapshot(
+        string MasterName,
+        byte MemberCount,
+        byte MaxMembers,
+        ushort MasterLevel,
+        byte MapNumber,
+        bool HasPassword,
+        bool IsOfflevel);
+
+    /// <summary>
+    /// Returns snapshots of all currently valid party listings.
+    /// </summary>
+    public static List<PartyListingSnapshot> GetActiveSnapshots()
+    {
+        var active = GetActiveListings();
+        var result = new List<PartyListingSnapshot>(active.Count);
+        foreach (var listing in active)
+        {
+            var master = (listing.Party.PartyMaster as Player) ?? listing.Master;
+            var level = (ushort)Math.Clamp((int)(master.Attributes?[Attributes.Stats.Level] ?? 1), 1, 65535);
+            var mapNumber = (byte)Math.Clamp(master.CurrentMap?.Definition.Number ?? 0, 0, 255);
+            result.Add(new PartyListingSnapshot(
+                master.Name,
+                (byte)Math.Clamp(listing.Party.PartyList.Count, 0, 255),
+                (byte)Math.Clamp(listing.Party.MaxPartySize, 1, 255),
+                level,
+                mapNumber,
+                listing.Password is not null,
+                master is Offline.OfflinePlayer));
+        }
+
+        return result;
+    }
 
     internal static void Register(Party party, Player master, string? password)
     {
