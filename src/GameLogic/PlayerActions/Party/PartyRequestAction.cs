@@ -5,6 +5,7 @@
 namespace MUnique.OpenMU.GameLogic.PlayerActions.Party;
 
 using System.ComponentModel;
+using MUnique.OpenMU.GameLogic.Attributes; // [VEYLORA-CUSTOM]
 using MUnique.OpenMU.GameLogic.MuHelper;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands; // [VEYLORA-CUSTOM]
@@ -131,6 +132,33 @@ public class PartyRequestAction
     /// <returns><c>true</c>, if the party is denied; otherwise, <c>false</c>.</returns>
     internal static async ValueTask<bool> IsPartyDeniedAsync(Player requester, Player target)
     {
+        // [VEYLORA-CUSTOM START: Enforce max 100 level difference in party (#66)]
+        if (requester.SelectedCharacter != null && target.SelectedCharacter != null
+            && requester.Attributes is { } reqAttrs && target.Attributes is { } tgtAttrs)
+        {
+            var reqLevel = (int)reqAttrs[Stats.Level];
+            var tgtLevel = (int)tgtAttrs[Stats.Level];
+            if (Math.Abs(reqLevel - tgtLevel) > 100)
+            {
+                await requester.ShowBlueMessageAsync($"Party level difference cannot exceed 100 levels (Lv.{reqLevel} vs Lv.{tgtLevel}).").ConfigureAwait(false);
+                return true;
+            }
+
+            if (target.Party is { } targetParty)
+            {
+                foreach (var member in targetParty.PartyList.OfType<Player>())
+                {
+                    if (member.Attributes is { } memAttrs && Math.Abs(reqLevel - (int)memAttrs[Stats.Level]) > 100)
+                    {
+                        var memLevel = (int)memAttrs[Stats.Level];
+                        await requester.ShowBlueMessageAsync($"Party level difference cannot exceed 100 levels (Lv.{reqLevel} vs {member.Name} Lv.{memLevel}).").ConfigureAwait(false);
+                        return true;
+                    }
+                }
+            }
+        }
+        // [VEYLORA-CUSTOM END]
+
         if (requester.GameContext.PlugInManager.GetPlugInPoint<IPartyRequestingPlugIn>() is not { } plugInPoint)
         {
             return false;

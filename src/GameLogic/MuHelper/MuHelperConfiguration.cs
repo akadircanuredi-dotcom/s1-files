@@ -43,5 +43,7 @@ public class MuHelperConfiguration
     /// Gets or sets the maximum character level.
     /// </summary>
     [Display(ResourceType = typeof(PlugInResources), Name = nameof(PlugInResources.MuHelperConfiguration_MaxLevel_Name))]
-    public int MaxLevel { get; set; } = 400;
+    // [VEYLORA-CUSTOM START: Raise MU Helper MaxLevel to match server cap 1000 (#67)]
+    public int MaxLevel { get; set; } = 1000;
+    // [VEYLORA-CUSTOM END]
 }
