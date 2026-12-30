@@ -76,6 +76,13 @@ public partial class ResetCharacterAction
             return;
         }
 
+        // [VEYLORA-CUSTOM START] Require all equipped items to be removed before reset.
+        if (!await this.TryValidateVeyloraResetPreconditionsAsync().ConfigureAwait(false))
+        {
+            return;
+        }
+        // [VEYLORA-CUSTOM END]
+
         if (!await this.TryConsumeResetCostsAsync(configuration, resetProgression).ConfigureAwait(false))
         {
             return;

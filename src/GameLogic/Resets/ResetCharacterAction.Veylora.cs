@@ -4,6 +4,7 @@
 
 namespace MUnique.OpenMU.GameLogic.Resets;
 
+using System.Linq;
 using System.Threading;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.Persistence;
@@ -15,6 +16,21 @@ public partial class ResetCharacterAction
 {
     private const int VeyloraResetRewardWCoinC = 2000;
     private const int VeyloraResetZenMillionsPerReset = 500;
+
+    /// <summary>
+    /// Ensures the player has unequipped all items before resetting.
+    /// </summary>
+    /// <returns><c>true</c> if no items are equipped; otherwise <c>false</c>.</returns>
+    private async ValueTask<bool> TryValidateVeyloraResetPreconditionsAsync()
+    {
+        if (this._player.Inventory?.EquippedItems.Any() == true)
+        {
+            await this._player.ShowBlueMessageAsync("Please unequip all items before resetting.").ConfigureAwait(false);
+            return false;
+        }
+
+        return true;
+    }
 
     /// <summary>
     /// Withdraws <c>500kk * nextResetCount</c> Zen from the account's Jewel Bank for a reset.
