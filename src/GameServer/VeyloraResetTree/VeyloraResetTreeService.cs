@@ -211,21 +211,20 @@ public static class VeyloraResetTreeService
             TryRemoveElement(attrs, Stats.DefenseRatePvp, old[10]);
         }
 
-        // 0: Dmg (+1.5%/lvl), 1: ExcRate (+1%/lvl), 2: DoubleDmg (+1%/lvl), 3: AtkRate (+2%/lvl),
-        // 4: IgnoreDef (+0.5%/lvl), 5: MaxHP (+1.5%/lvl), 6: Reflect (+0.5%/lvl), 7: DefRate (+2%/lvl)
+        // All 8 skills: +1% per level for testing (max 12 lvl, max 3-level spread)
         var elements = new IElement[]
         {
-            new SimpleElement(1f + (0.015f * lvls[0]), AggregateType.Multiplicate),
-            new SimpleElement(1f + (0.015f * lvls[0]), AggregateType.Multiplicate),
+            new SimpleElement(1f + (0.01f * lvls[0]), AggregateType.Multiplicate),
+            new SimpleElement(1f + (0.01f * lvls[0]), AggregateType.Multiplicate),
             new SimpleElement(0.01f * lvls[1], AggregateType.AddRaw),
             new SimpleElement(0.01f * lvls[2], AggregateType.AddRaw),
-            new SimpleElement(1f + (0.02f * lvls[3]), AggregateType.Multiplicate),
-            new SimpleElement(1f + (0.02f * lvls[3]), AggregateType.Multiplicate),
-            new SimpleElement(0.005f * lvls[4], AggregateType.AddRaw),
-            new SimpleElement(1f + (0.015f * lvls[5]), AggregateType.Multiplicate),
-            new SimpleElement(0.005f * lvls[6], AggregateType.AddRaw),
-            new SimpleElement(1f + (0.02f * lvls[7]), AggregateType.Multiplicate),
-            new SimpleElement(1f + (0.02f * lvls[7]), AggregateType.Multiplicate),
+            new SimpleElement(1f + (0.01f * lvls[3]), AggregateType.Multiplicate),
+            new SimpleElement(1f + (0.01f * lvls[3]), AggregateType.Multiplicate),
+            new SimpleElement(0.01f * lvls[4], AggregateType.AddRaw),
+            new SimpleElement(1f + (0.01f * lvls[5]), AggregateType.Multiplicate),
+            new SimpleElement(0.01f * lvls[6], AggregateType.AddRaw),
+            new SimpleElement(1f + (0.01f * lvls[7]), AggregateType.Multiplicate),
+            new SimpleElement(1f + (0.01f * lvls[7]), AggregateType.Multiplicate),
         };
 
         attrs.AddElement(elements[0], Stats.PhysicalBaseDmgIncrease);
