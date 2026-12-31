@@ -94,7 +94,7 @@ internal static class VeyloraResetTreeWiring
         {
             for (var i = 0; i < VeyloraResetTreeService.SkillCount; i++)
             {
-                result[i] = (byte)Math.Clamp(reader.GetInt16(i), 0, VeyloraResetTreeService.MaxSkillLevel);
+                result[i] = (byte)Math.Clamp((int)reader.GetInt16(i), 0, VeyloraResetTreeService.MaxSkillLevel);
             }
         }
 
