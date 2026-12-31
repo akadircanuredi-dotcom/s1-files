@@ -244,10 +244,7 @@ public static class VeyloraResetTreeService
 
     private static void TryRemoveElement(IAttributeSystem attrs, AttributeDefinition def, IElement element)
     {
-        if (attrs.GetComposableAttribute(def) is { } composable)
-        {
-            composable.RemoveElement(element);
-        }
+        attrs.RemoveElement(element, def);
     }
 
     private static async ValueTask SendStateAsync(Player player, byte[] lvls, byte statusCode)
