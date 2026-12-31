@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 using MUnique.OpenMU.GameLogic;
 using MUnique.OpenMU.GameLogic.PlugIns;
+using MUnique.OpenMU.GameLogic.Views;
 using MUnique.OpenMU.GameServer.RemoteView;
 using MUnique.OpenMU.GameServer.VeyloraResetTree;
 using MUnique.OpenMU.Network;
@@ -139,7 +140,8 @@ public static class VeyloraOverheadService
                 var vipTier = await GetCachedVipTierAsync(accId, now).ConfigureAwait(false);
                 var mins = await GetCachedOnlineMinutesAsync(charId, now).ConfigureAwait(false);
                 var auraTier = VeyloraResetTreeService.GetAuraTier(charId);
-                entries.Add((t.Id, vipTier, GetTitleTier(mins), auraTier));
+                var clientObjectId = ReferenceEquals(t, player) ? ViewExtensions.ConstantPlayerId : t.Id;
+                entries.Add((clientObjectId, vipTier, GetTitleTier(mins), auraTier));
             }
 
             if (flushed && IsEnabled && FlushOnlineMinuteDeltasAsync is { } flusher && PendingMinuteDeltas.Count > 0)
