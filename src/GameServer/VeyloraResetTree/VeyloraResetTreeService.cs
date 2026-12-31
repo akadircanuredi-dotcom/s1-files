@@ -27,6 +27,7 @@ public static class VeyloraResetTreeService
     public const byte RequestStateSubCode = 0x18;
     public const byte ResponseStateSubCode = 0x19;
     public const byte UpgradeSkillSubCode = 0x1A;
+    public const byte ResetAllSubCode = 0x1B;
 
     public const int SkillCount = 8;
     public const int MaxSkillLevel = 12;
@@ -159,6 +160,38 @@ public static class VeyloraResetTreeService
         }
 
         await SendStateAsync(player, updated, statusCode: 0).ConfigureAwait(false);
+    }
+
+    public static async ValueTask HandleResetAllAsync(Player player)
+    {
+        if (player.SelectedCharacter is not { } ch)
+        {
+            return;
+        }
+
+        var charId = ch.GetId();
+        if (charId == Guid.Empty)
+        {
+            return;
+        }
+
+        var cleared = new byte[SkillCount];
+        LevelsCache[charId] = cleared;
+        ApplyAttributes(player, charId, cleared);
+
+        if (IsEnabled && SaveLevelsAsync is { } saver)
+        {
+            try
+            {
+                await saver(charId, cleared, CancellationToken.None).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                player.Logger.LogWarning(ex, "Failed to persist cleared reset skill tree for {CharId}.", charId);
+            }
+        }
+
+        await SendStateAsync(player, cleared, statusCode: 5).ConfigureAwait(false);
     }
 
     private static async Task<byte[]> GetOrLoadLevelsAsync(Guid charId)

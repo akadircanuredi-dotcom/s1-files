@@ -89,6 +89,12 @@ internal sealed class VeyloraGuardSessionHandlerPlugIn : IPacketHandlerPlugIn
             return;
         }
 
+        if (subCode == VeyloraResetTreeService.ResetAllSubCode)
+        {
+            await VeyloraResetTreeService.HandleResetAllAsync(player).ConfigureAwait(false);
+            return;
+        }
+
         // [VEYLORA-CUSTOM END]
         if (subCode == VeyloraGuardCrypto.SessionSignalsSubCode)
         {
