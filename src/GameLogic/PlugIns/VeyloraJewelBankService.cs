@@ -96,6 +96,8 @@ public static class VeyloraJewelBankService
         new("goldmedal", "Gold Medal", 14, 11, ["gd", "gold", "goldmedal"], "gd", ItemLevel: 6, RequireFullDurability: false, IsStackable: false, Page: 2),
         new("rena", "Rena", 14, 21, ["rena", "rn"], "rn", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, Page: 2),
         new("signoflord", "Sign of Lord", 14, 21, ["sol", "sign", "signoflord"], "sl", ItemLevel: 3, RequireFullDurability: false, IsStackable: false, Page: 2),
+        new("lochfeather", "Loch's Feather", 13, 14, ["lf", "feather", "loch", "lochfeather"], "lf", ItemLevel: 0, RequireFullDurability: false, IsStackable: false, Page: 2),
+        new("crestmonarch", "Crest of Monarch", 13, 14, ["cm", "crest", "monarch", "crestmonarch"], "cm", ItemLevel: 1, RequireFullDurability: false, IsStackable: false, Page: 2),
         new("bcscroll4", "Scroll Arch. +4", 13, 16, ["bcscroll4", "soa4", "s4"], "s4", ItemLevel: 4, RequireFullDurability: false, IsStackable: false, Page: 3),
         new("bcscroll5", "Scroll Arch. +5", 13, 16, ["bcscroll5", "soa5", "s5"], "s5", ItemLevel: 5, RequireFullDurability: false, IsStackable: false, Page: 3),
         new("bcscroll6", "Scroll Arch. +6", 13, 16, ["bcscroll6", "soa6", "s6"], "s6", ItemLevel: 6, RequireFullDurability: false, IsStackable: false, Page: 3),

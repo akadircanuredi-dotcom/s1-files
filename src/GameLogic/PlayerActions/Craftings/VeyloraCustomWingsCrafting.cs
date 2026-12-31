@@ -119,6 +119,11 @@ public abstract class VeyloraCustomWingsCraftingBase : SimpleItemCraftingHandler
     protected abstract int RequiredChaos { get; }
 
     /// <summary>
+    /// Gets an optional extra catalyst item (Group, Number, Level), such as Loch's Feather or Crest of Monarch.
+    /// </summary>
+    protected virtual (byte Group, short Number, byte Level)? RequiredExtraCatalyst => null;
+
+    /// <summary>
     /// Gets the required catalyst item category.
     /// </summary>
     protected abstract VeyloraWingCatalystRequirement Catalyst { get; }
@@ -181,7 +186,28 @@ public abstract class VeyloraCustomWingsCraftingBase : SimpleItemCraftingHandler
             consumed.Add(talisman);
         }
 
-        // 4. Catalyst item (exactly 1).
+        // 4. Optional fixed extra catalyst (e.g. Loch's Feather for 2nd wings, Crest of Monarch for Cape of Lord).
+        if (this.RequiredExtraCatalyst is var (eg, en, el))
+        {
+            var matchedExtras = remaining
+                .Where(i => i.Definition is not null && i.Definition.Group == eg && i.Definition.Number == en && i.Level == el)
+                .ToList();
+            if (matchedExtras.Count == 0)
+            {
+                return CraftingResult.LackingMixItems;
+            }
+
+            if (matchedExtras.Count > 1)
+            {
+                return CraftingResult.TooManyItems;
+            }
+
+            var extraItem = matchedExtras[0];
+            remaining.Remove(extraItem);
+            consumed.Add(extraItem);
+        }
+
+        // 5. Catalyst item (exactly 1).
         var matchedCatalysts = remaining
             .Where(this.MatchesCatalyst)
             .ToList();
@@ -380,6 +406,57 @@ public sealed class VeyloraSecondWingsCrafting : VeyloraCustomWingsCraftingBase
 
     /// <inheritdoc />
     protected override int RequiredChaos => 10;
+
+    /// <inheritdoc />
+    protected override (byte Group, short Number, byte Level)? RequiredExtraCatalyst => (13, 14, 0); // Loch's Feather
+
+    /// <inheritdoc />
+    protected override VeyloraWingCatalystRequirement Catalyst => VeyloraWingCatalystRequirement.ExcellentAny;
+}
+
+/// <summary>
+/// Crafting handler for Cape of Lord:
+/// 1st lvl wing + 10 Bless + 10 Soul + 10 Creation + 10 Chaos + Crest of Monarch + 1 Excellent item.
+/// </summary>
+public sealed class VeyloraCapeOfLordCrafting : VeyloraCustomWingsCraftingBase
+{
+    private static readonly HashSet<(byte Group, short Number)> InputWings =
+    [
+        (12, 0),  // Wings of Elf
+        (12, 1),  // Wings of Heaven
+        (12, 2),  // Wings of Satan
+        (12, 41), // Wings of Curse
+    ];
+
+    /// <summary>
+    /// Initializes a new instance of the <see cref="VeyloraCapeOfLordCrafting"/> class.
+    /// </summary>
+    /// <param name="settings">The settings.</param>
+    public VeyloraCapeOfLordCrafting(SimpleCraftingSettings settings)
+        : base(settings)
+    {
+    }
+
+    /// <inheritdoc />
+    protected override IReadOnlySet<(byte Group, short Number)> AllowedInputWings => InputWings;
+
+    /// <inheritdoc />
+    protected override int RequiredBless => 10;
+
+    /// <inheritdoc />
+    protected override int RequiredSoul => 10;
+
+    /// <inheritdoc />
+    protected override int RequiredCreation => 10;
+
+    /// <inheritdoc />
+    protected override int RequiredLife => 0;
+
+    /// <inheritdoc />
+    protected override int RequiredChaos => 10;
+
+    /// <inheritdoc />
+    protected override (byte Group, short Number, byte Level)? RequiredExtraCatalyst => (13, 14, 1); // Crest of Monarch
 
     /// <inheritdoc />
     protected override VeyloraWingCatalystRequirement Catalyst => VeyloraWingCatalystRequirement.ExcellentAny;

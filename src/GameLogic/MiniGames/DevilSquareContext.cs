@@ -17,6 +17,12 @@ using Nito.Disposables.Internals;
 /// </summary>
 public sealed class DevilSquareContext : MiniGameContext
 {
+    // [VEYLORA-CUSTOM START: Dynamic near-player respawns in Devil Square (#85)]
+    private const int MaxDynamicMonstersOnMap = 280;
+    private static readonly TimeSpan NearPlayerRespawnDelay = TimeSpan.FromMilliseconds(1200);
+    private int _dynamicMonsterCount;
+    // [VEYLORA-CUSTOM END]
+
     private readonly ConcurrentDictionary<string, PlayerGameState> _gameStates = new();
 
     private IReadOnlyCollection<(string Name, int Score, int BonusExp, int BonusMoney)>? _highScoreTable;
@@ -43,6 +49,85 @@ public sealed class DevilSquareContext : MiniGameContext
             // [VEYLORA-CUSTOM START: Scale Devil Square score by killed monster level (bosses yield higher score)]
             var monsterLevel = sender is AttackableNpcBase npc ? (int)npc.Attributes[Stats.Level] : 0;
             state.AddScore(Math.Max(this.Definition.GameLevel, monsterLevel / 2));
+            // [VEYLORA-CUSTOM END]
+
+            // [VEYLORA-CUSTOM START: Fast near-player monster respawn scaling with kill rate (#85)]
+            if (this.IsEventRunning
+                && sender is Monster killedMonster
+                && killedMonster.SpawnArea is { } origArea
+                && killedMonster.Definition is { } mobDef
+                && state.Player.CurrentMap == this.Map)
+            {
+                var killerPlayer = state.Player;
+                var ct = this.GameEndedToken;
+                if (Interlocked.Increment(ref this._dynamicMonsterCount) <= MaxDynamicMonstersOnMap)
+                {
+                    _ = Task.Run(async () =>
+                    {
+                        try
+                        {
+                            await Task.Delay(NearPlayerRespawnDelay, ct).ConfigureAwait(false);
+                            if (ct.IsCancellationRequested || !this.IsEventRunning || killerPlayer.CurrentMap != this.Map)
+                            {
+                                return;
+                            }
+
+                            var p = killerPlayer.Position;
+                            var minX = Math.Min(origArea.X1, origArea.X2);
+                            var maxX = Math.Max(origArea.X1, origArea.X2);
+                            var minY = Math.Min(origArea.Y1, origArea.Y2);
+                            var maxY = Math.Max(origArea.Y1, origArea.Y2);
+
+                            byte spawnX = (byte)Math.Clamp(p.X + Rand.NextInt(-6, 7), minX, maxX);
+                            byte spawnY = (byte)Math.Clamp(p.Y + Rand.NextInt(-6, 7), minY, maxY);
+                            if (this.Map.Terrain is { } terrain)
+                            {
+                                for (var tries = 0; tries < 8; tries++)
+                                {
+                                    var tx = (byte)Math.Clamp(p.X + Rand.NextInt(-7, 8), minX, maxX);
+                                    var ty = (byte)Math.Clamp(p.Y + Rand.NextInt(-7, 8), minY, maxY);
+                                    if (terrain.WalkMap[tx, ty])
+                                    {
+                                        spawnX = tx;
+                                        spawnY = ty;
+                                        break;
+                                    }
+                                }
+                            }
+
+                            var area = new MonsterSpawnArea
+                            {
+                                GameMap = this.Map.Definition,
+                                MonsterDefinition = mobDef,
+                                X1 = spawnX,
+                                Y1 = spawnY,
+                                X2 = spawnX,
+                                Y2 = spawnY,
+                                Quantity = 1,
+                                SpawnTrigger = SpawnTrigger.OnceAtEventStart,
+                            };
+                            var intelligence = new BasicMonsterIntelligence();
+                            var monster = new Monster(area, mobDef, this.Map, this.DropGenerator, intelligence, this.GameContext.PlugInManager, this.GameContext.PathFinderPool, this);
+                            monster.Initialize();
+                            await this.Map.AddAsync(monster).ConfigureAwait(false);
+                        }
+                        catch (OperationCanceledException)
+                        {
+                        }
+                        catch
+                        {
+                        }
+                        finally
+                        {
+                            Interlocked.Decrement(ref this._dynamicMonsterCount);
+                        }
+                    }, ct);
+                }
+                else
+                {
+                    Interlocked.Decrement(ref this._dynamicMonsterCount);
+                }
+            }
             // [VEYLORA-CUSTOM END]
 
             // todo add money? -> in the original servers, in DS drops no money!
