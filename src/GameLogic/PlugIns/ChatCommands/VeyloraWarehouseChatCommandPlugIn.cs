@@ -10,6 +10,7 @@ using MUnique.OpenMU.DataModel.Entities;
 using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.Arguments;
 using MUnique.OpenMU.GameLogic.Views.Vault;
+using MUnique.OpenMU.GameLogic.WaitingItems;
 using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
