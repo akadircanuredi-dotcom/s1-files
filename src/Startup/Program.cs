@@ -184,6 +184,7 @@ internal sealed class Program : IDisposable
         VeyloraVipInfoWiring.Configure();
         VeyloraOverheadWiring.Configure();
         VeyloraResetTreeWiring.Configure();
+        VeyloraOfflevelWiring.Configure();
         // [VEYLORA-CUSTOM END]
         this._serverHost = await this.CreateHostAsync(args).ConfigureAwait(false);
 
@@ -207,6 +208,12 @@ internal sealed class Program : IDisposable
             foreach (var gameServer in this._gameServers.Values)
             {
                 await gameServer.StartAsync().ConfigureAwait(false);
+                // [VEYLORA-CUSTOM START: Auto-restore persisted /offlevel sessions after server startup]
+                if (gameServer is IGameServerContextProvider ctxProvider)
+                {
+                    MUnique.OpenMU.GameLogic.Offline.OfflinePlayerManager.NotifyGameContextReady(ctxProvider.Context, gameServer.Id);
+                }
+                // [VEYLORA-CUSTOM END]
             }
 
             foreach (var connectServer in this._servers.OfType<IConnectServer>())

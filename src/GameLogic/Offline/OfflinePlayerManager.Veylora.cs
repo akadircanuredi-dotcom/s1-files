@@ -54,6 +54,190 @@ public sealed partial class OfflinePlayerManager
     public static Func<Guid, int, int, bool, CancellationToken, ValueTask>? QuestProgressSaver { get; set; }
 
     /// <summary>
+    /// Persistent <c>/offlevel</c> session record used to restore offline leveling characters after server restarts.
+    /// </summary>
+    public readonly record struct PersistedOfflevelSession(
+        string LoginName,
+        string CharacterName,
+        int ServerId,
+        DateTime ExpiresAtUtc,
+        string? PartyNote,
+        string? PartyPassword);
+
+    /// <summary>
+    /// Gets or sets an optional callback that persists an active <c>/offlevel</c> session to PostgreSQL.
+    /// </summary>
+    public static Func<PersistedOfflevelSession, CancellationToken, Task>? OfflevelSessionSaver { get; set; }
+
+    /// <summary>
+    /// Gets or sets an optional callback that removes a stopped/expired <c>/offlevel</c> session from PostgreSQL.
+    /// </summary>
+    public static Func<string, CancellationToken, Task>? OfflevelSessionRemover { get; set; }
+
+    /// <summary>
+    /// Gets or sets an optional callback that loads non-expired <c>/offlevel</c> sessions for a game server ID.
+    /// </summary>
+    public static Func<int, CancellationToken, Task<IReadOnlyList<PersistedOfflevelSession>>>? OfflevelSessionsLoader { get; set; }
+
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<int, byte> RestoreScheduledServers = new();
+
+    /// <summary>
+    /// Schedules a single delayed auto-restore of persisted <c>/offlevel</c> sessions for the given game server context.
+    /// </summary>
+    public static void NotifyGameContextReady(IGameContext gameContext, int serverId)
+    {
+        if (OfflevelSessionsLoader is null || !RestoreScheduledServers.TryAdd(serverId, 1))
+        {
+            return;
+        }
+
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                await Task.Delay(TimeSpan.FromSeconds(12)).ConfigureAwait(false);
+                await gameContext.OfflinePlayerManager.RestorePersistedSessionsAsync(gameContext, serverId).ConfigureAwait(false);
+            }
+            catch (Exception ex)
+            {
+                gameContext.LoggerFactory.CreateLogger<OfflinePlayerManager>()
+                    .LogWarning(ex, "Unexpected error while auto-restoring /offlevel sessions for server {ServerId}.", serverId);
+            }
+        });
+    }
+
+    /// <summary>
+    /// Restores non-expired persisted <c>/offlevel</c> sessions for <paramref name="serverId"/>.
+    /// </summary>
+    public async Task RestorePersistedSessionsAsync(IGameContext gameContext, int serverId, CancellationToken cancellationToken = default)
+    {
+        if (OfflevelSessionsLoader is null)
+        {
+            return;
+        }
+
+        var logger = gameContext.LoggerFactory.CreateLogger<OfflinePlayerManager>();
+        IReadOnlyList<PersistedOfflevelSession> sessions;
+        try
+        {
+            sessions = await OfflevelSessionsLoader(serverId, cancellationToken).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to load persisted /offlevel sessions for server {ServerId}.", serverId);
+            return;
+        }
+
+        if (sessions.Count == 0)
+        {
+            return;
+        }
+
+        var restored = 0;
+        foreach (var session in sessions)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
+            var remaining = session.ExpiresAtUtc - DateTime.UtcNow;
+            if (remaining <= TimeSpan.Zero)
+            {
+                await this.RemovePersistedOfflevelSessionAsync(session.LoginName).ConfigureAwait(false);
+                continue;
+            }
+
+            if (this._activePlayers.ContainsKey(session.LoginName)
+                || gameContext.GetPlayerByCharacterName(session.CharacterName) is not null)
+            {
+                continue;
+            }
+
+            var sentinel = new OfflinePlayer(gameContext);
+            if (!this._activePlayers.TryAdd(session.LoginName, sentinel))
+            {
+                await sentinel.DisposeAsync().ConfigureAwait(false);
+                continue;
+            }
+
+            try
+            {
+                if (!await sentinel.InitializeAsync(session.LoginName, session.CharacterName, startIntelligence: true).ConfigureAwait(false))
+                {
+                    await this.RemoveAndDisposeAsync(session.LoginName, sentinel).ConfigureAwait(false);
+                    await this.RemovePersistedOfflevelSessionAsync(session.LoginName).ConfigureAwait(false);
+                    continue;
+                }
+
+                if (session.PartyNote is not null || session.PartyPassword is not null)
+                {
+                    if (sentinel.Party is null)
+                    {
+                        var newParty = sentinel.GameContext.PartyManager.CreateParty();
+                        await newParty.AddAsync(sentinel).ConfigureAwait(false);
+                    }
+
+                    if (sentinel.Party is not null)
+                    {
+                        MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.VeyloraPartySearchRegistry.Register(
+                            sentinel.Party,
+                            sentinel,
+                            session.PartyPassword);
+                    }
+                }
+
+                this.StartVeyloraSessionExpiryTimer(session.LoginName, sentinel, remaining);
+                restored++;
+            }
+            catch (Exception ex)
+            {
+                logger.LogWarning(ex, "Failed to restore /offlevel session for {CharacterName} ({LoginName}).", session.CharacterName, session.LoginName);
+                await this.RemoveAndDisposeAsync(session.LoginName, sentinel).ConfigureAwait(false);
+            }
+        }
+
+        if (restored > 0)
+        {
+            logger.LogInformation("Auto-restored {Count} persisted /offlevel session(s) on server {ServerId}.", restored, serverId);
+        }
+    }
+
+    private async ValueTask SavePersistedOfflevelSessionAsync(PersistedOfflevelSession session, ILogger logger)
+    {
+        if (OfflevelSessionSaver is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await OfflevelSessionSaver(session, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to persist /offlevel session for {LoginName}.", session.LoginName);
+        }
+    }
+
+    private async ValueTask RemovePersistedOfflevelSessionAsync(string loginName)
+    {
+        if (OfflevelSessionRemover is null)
+        {
+            return;
+        }
+
+        try
+        {
+            await OfflevelSessionRemover(loginName, CancellationToken.None).ConfigureAwait(false);
+        }
+        catch
+        {
+            // Swallow transient DB failure during cleanup.
+        }
+    }
+
+    /// <summary>
     /// Computes the player's VIP tier (<c>0</c>=Free, <c>1</c>=VIP1, <c>2</c>=VIP2), daily limit, and remaining <c>/offlevel</c> time today.
     /// </summary>
     public async ValueTask<(int VipTier, TimeSpan Limit, TimeSpan Remaining)> GetDailyLimitInfoAsync(Player player, string loginName)

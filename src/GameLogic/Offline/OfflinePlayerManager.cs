@@ -97,8 +97,18 @@ public sealed partial class OfflinePlayerManager
             }
             // [VEYLORA-CUSTOM END]
 
-            // [VEYLORA-CUSTOM START: Start /offlevel daily expiry timer (see OfflinePlayerManager.Veylora.cs)]
+            // [VEYLORA-CUSTOM START: Start /offlevel daily expiry timer and persist session (see OfflinePlayerManager.Veylora.cs)]
             this.StartVeyloraSessionExpiryTimer(loginName, realPlayer, remaining);
+            var serverId = (realPlayer.GameContext as IGameServerContext)?.Id ?? 0;
+            await this.SavePersistedOfflevelSessionAsync(
+                new PersistedOfflevelSession(
+                    loginName,
+                    characterName,
+                    serverId,
+                    DateTime.UtcNow + remaining,
+                    hadPartyListing ? "1" : null,
+                    priorPartyPassword),
+                realPlayer.Logger).ConfigureAwait(false);
             // [VEYLORA-CUSTOM END]
 
             return true;
@@ -116,8 +126,9 @@ public sealed partial class OfflinePlayerManager
     /// <param name="loginName">The account login name.</param>
     public async ValueTask StopAsync(string loginName)
     {
-        // [VEYLORA-CUSTOM: Stop /offlevel expiry timer and record daily usage]
+        // [VEYLORA-CUSTOM: Stop /offlevel expiry timer, record daily usage, and remove persisted row]
         await this.StopVeyloraSessionTimerAsync(loginName).ConfigureAwait(false);
+        await this.RemovePersistedOfflevelSessionAsync(loginName).ConfigureAwait(false);
 
         if (!this._activePlayers.TryRemove(loginName, out var offlinePlayer))
         {
