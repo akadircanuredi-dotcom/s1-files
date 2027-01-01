@@ -146,8 +146,8 @@ internal static class VeyloraOfflevelWiring
                 reader.GetString(1),
                 reader.GetInt32(2),
                 reader.GetDateTime(3).ToUniversalTime(),
-                reader.IsDBNull(4) ? null : reader.GetString(4),
-                reader.IsDBNull(5) ? null : reader.GetString(5)));
+                await reader.IsDBNullAsync(4, ct).ConfigureAwait(false) ? null : reader.GetString(4),
+                await reader.IsDBNullAsync(5, ct).ConfigureAwait(false) ? null : reader.GetString(5)));
         }
 
         return result;
