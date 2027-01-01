@@ -1091,6 +1091,12 @@
   <data name="SetSummonedMonstersPlugIn_Description" xml:space="preserve">
     <value>Dieses Update setzt die Monster, die durch die Beschwörungsfähigkeiten der Elfe beschworen werden. Bisher waren sie Teil des Server-Codes. Ohne dieses Update beschwören diese Fähigkeiten nichts. Bereits konfigurierte Monster bleiben erhalten.</value>
   </data>
+  <data name="FixElfSummonSkillRequirementsPlugIn_Name" xml:space="preserve">
+    <value>Energieanforderungen der Elfensummon-Fertigkeiten korrigieren</value>
+  </data>
+  <data name="FixElfSummonSkillRequirementsPlugIn_Description" xml:space="preserve">
+    <value>Korrigiert die Energieanforderungen der Elfensummon-Fertigkeiten gemäß Version 0.75.</value>
+  </data>
   <data name="SetBleedingDamagePlugIn_Name" xml:space="preserve">
     <value>Schaden der Blutungseffekte setzen</value>
   </data>
@@ -1150,5 +1156,11 @@
   </data>
   <data name="AddCastleSiegeSkillRequirementsUpdatePlugIn_Description" xml:space="preserve">
     <value>Mit diesem Update lassen sich die Fähigkeiten der Burgbelagerung, z. B. Crescent Moon Slash, Stun und Invisibility, nur auf der Karte der Burgbelagerung einsetzen, solange die Schlacht läuft. Einige erfordern außerdem eine Position in einer Gilde, die an der Belagerung teilnimmt: Stun, Cancel Stun und Swell Mana für Kampfmeister, Invisibility und Cancel Invisibility für Gildenmeister und ihre Stellvertreter, Abolish Magic für Gildenmeister. Um eine dieser Fähigkeiten überall zu erlauben, entferne die Voraussetzungen von der Fähigkeit.</value>
+  </data>
+  <data name="MountCastingUpdatePlugIn_Name" xml:space="preserve">
+    <value>Einschränkungen beim Zaubern auf Reittieren korrigieren</value>
+  </data>
+  <data name="MountCastingUpdatePlugIn_Description" xml:space="preserve">
+    <value>Aktualisiert die Einschränkungen beim Zaubern auf Reittieren und Fähigkeits-Flag-Anforderungen und fügt den Reittierstatus zu Reittiergegenständen hinzu.</value>
   </data>
 </root>

@@ -83,6 +83,11 @@ internal static class AttackActionValidator
             return false;
         }
 
+        if (!skill.IsCastableOnMount && attributes[Stats.IsMountEquipped] > 0)
+        {
+            return false;
+        }
+
         if (attributes[Stats.AmmunitionConsumptionRate] > attributes[Stats.AmmunitionAmount])
         {
             return false;

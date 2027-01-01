@@ -570,6 +570,12 @@
   <data name="SetSummonedMonstersPlugIn_Description" xml:space="preserve">
     <value>此更新设置精灵召唤技能所召唤的怪物。此前它们写在服务器代码中。没有此更新，这些技能不会召唤任何怪物。已配置的怪物会保留。</value>
   </data>
+  <data name="FixElfSummonSkillRequirementsPlugIn_Name" xml:space="preserve">
+    <value>修正精灵召唤技能的智力要求</value>
+  </data>
+  <data name="FixElfSummonSkillRequirementsPlugIn_Description" xml:space="preserve">
+    <value>将精灵召唤技能的智力要求修正为与 0.75 版本一致。</value>
+  </data>
   <data name="SetBleedingDamagePlugIn_Name" xml:space="preserve">
     <value>设置流血效果的伤害</value>
   </data>
@@ -629,5 +635,11 @@
   </data>
   <data name="AddCastleSiegeSkillRequirementsUpdatePlugIn_Description" xml:space="preserve">
     <value>此更新使攻城技能（例如 Crescent Moon Slash、Stun 和 Invisibility）只能在攻城战进行期间于攻城地图上使用。其中一些还要求在参与攻城的战盟中担任职位：Stun、Cancel Stun 和 Swell Mana 需要战斗大师，Invisibility 和 Cancel Invisibility 需要盟主或副盟主，Abolish Magic 需要盟主。若要允许在任何地方使用其中某个技能，请从该技能中移除这些要求。</value>
+  </data>
+  <data name="MountCastingUpdatePlugIn_Name" xml:space="preserve">
+    <value>修复坐骑施法限制</value>
+  </data>
+  <data name="MountCastingUpdatePlugIn_Description" xml:space="preserve">
+    <value>更新坐骑施法限制和技能标志要求，并为坐骑物品添加已装备坐骑状态。</value>
   </data>
 </root>

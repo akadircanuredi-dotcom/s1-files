@@ -182,12 +182,15 @@ public class GameMap
 
     /// <summary>
     /// Removes the locateable from the map.
+    /// It always leaves the area of interest; the id is given back and <see cref="ObjectRemoved"/> is raised
+    /// only when the map held this same instance under its id, so removing an object which is not on the map
+    /// leaves another object with the same id in place.
     /// </summary>
     /// <param name="locateable">The locateable.</param>
     public async ValueTask RemoveAsync(ILocateable locateable)
     {
         await this._areaOfInterestManager.RemoveObjectAsync(locateable).ConfigureAwait(false);
-        if (this._objectsInMap.Remove(locateable.Id) && locateable.Id != 0)
+        if (this._objectsInMap.Remove(new KeyValuePair<ushort, ILocateable>(locateable.Id, locateable)))
         {
             if (locateable is DroppedItem
                 || locateable is DroppedMoney)
@@ -214,6 +217,7 @@ public class GameMap
 
     /// <summary>
     /// Adds the locateable to the map.
+    /// The remove timer of a <see cref="DroppedItem"/> or <see cref="DroppedMoney"/> starts at the end, once the drop is on the map.
     /// </summary>
     /// <param name="locateable">The locateable object.</param>
     public async ValueTask AddAsync(ILocateable locateable)
@@ -250,6 +254,16 @@ public class GameMap
         if (this.ObjectAdded is { } eventHandler)
         {
             await eventHandler((this, locateable)).ConfigureAwait(false);
+        }
+
+        if (locateable is DroppedItem addedItem)
+        {
+            addedItem.StartRemoveTimer();
+        }
+
+        if (locateable is DroppedMoney addedMoney)
+        {
+            addedMoney.StartRemoveTimer();
         }
     }
 

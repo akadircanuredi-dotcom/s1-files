@@ -539,6 +539,12 @@
   <data name="SetSummonedMonstersPlugIn_Description" xml:space="preserve">
     <value>This update sets the monsters which are summoned by the summon skills of the elf. Before, they were part of the server code. Without this update, these skills summon nothing. Already configured monsters are kept.</value>
   </data>
+  <data name="FixElfSummonSkillRequirementsPlugIn_Name" xml:space="preserve">
+    <value>Fix elf summon skill requirements</value>
+  </data>
+  <data name="FixElfSummonSkillRequirementsPlugIn_Description" xml:space="preserve">
+    <value>Corrects elf summon skill energy requirements to match version 0.75.</value>
+  </data>
   <data name="SetBleedingDamagePlugIn_Name" xml:space="preserve">
     <value>Set the damage of the bleeding effects</value>
   </data>
@@ -598,5 +604,11 @@
   </data>
   <data name="AddCastleSiegeSkillRequirementsUpdatePlugIn_Description" xml:space="preserve">
     <value>With this update, the castle siege skills, e.g. Crescent Moon Slash, Stun and Invisibility, can only be used on the castle siege map while the battle is running. Some of them also require a position in a guild which takes part in the siege: Stun, Cancel Stun and Swell Mana for battle masters, Invisibility and Cancel Invisibility for guild and assistant masters, Abolish Magic for guild masters. To allow one of these skills everywhere, remove the requirements from the skill.</value>
+  </data>
+  <data name="MountCastingUpdatePlugIn_Name" xml:space="preserve">
+    <value>Fix mount casting restrictions</value>
+  </data>
+  <data name="MountCastingUpdatePlugIn_Description" xml:space="preserve">
+    <value>Updates mount casting restrictions, skill flag requirements, and adds the mount-equipped state to mount items.</value>
   </data>
 </root>

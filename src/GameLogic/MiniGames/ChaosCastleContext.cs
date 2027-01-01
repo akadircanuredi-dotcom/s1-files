@@ -7,7 +7,6 @@ namespace MUnique.OpenMU.GameLogic.MiniGames;
 using System;
 using System.Collections.Concurrent;
 using System.Threading;
-using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.Pathfinding;
 using Nito.Disposables.Internals;
@@ -47,6 +46,7 @@ public sealed class ChaosCastleContext : MiniGameContext
 
     private readonly IGameContext _gameContext;
     private readonly IMapInitializer _mapInitializer;
+    private readonly IRandomizer _randomizer;
     private readonly ConcurrentDictionary<string, PlayerGameState> _gameStates = new();
     private readonly ConcurrentDictionary<Monster, byte> _monsters = new();
 
@@ -57,17 +57,24 @@ public sealed class ChaosCastleContext : MiniGameContext
     private ChaosCastleStatus _currentCastleStatus = ChaosCastleStatus.Running;
 
     /// <summary>
+    /// The middle of the castle, to which the monsters without ground are pulled. It's <see langword="null"/>, until the first ground falls.
+    /// </summary>
+    private Point? _castleMiddle;
+
+    /// <summary>
     /// Initializes a new instance of the <see cref="ChaosCastleContext"/> class.
     /// </summary>
     /// <param name="key">The key of this context.</param>
     /// <param name="definition">The definition of the mini game.</param>
     /// <param name="gameContext">The game context, to which this game belongs.</param>
     /// <param name="mapInitializer">The map initializer, which is used when the event starts.</param>
-    public ChaosCastleContext(MiniGameMapKey key, MiniGameDefinition definition, IGameContext gameContext, IMapInitializer mapInitializer)
+    /// <param name="randomizer">The randomizer; the shared one when <c>null</c>.</param>
+    public ChaosCastleContext(MiniGameMapKey key, MiniGameDefinition definition, IGameContext gameContext, IMapInitializer mapInitializer, IRandomizer? randomizer = null)
         : base(key, definition, gameContext, mapInitializer)
     {
         this._gameContext = gameContext;
         this._mapInitializer = mapInitializer;
+        this._randomizer = randomizer ?? Rand.GetRandomizer();
 
         this.Logger.LogDebug("Event {0} created, game id {1}", this.Definition.Name, (this._gameContext as IGameServerContext)?.Id ?? 0);
     }
@@ -104,6 +111,7 @@ public sealed class ChaosCastleContext : MiniGameContext
         var identifier = new ItemIdentifier(definition.Number, definition.Group);
         if (identifier == ItemConstants.Uniria
             || identifier == ItemConstants.Dinorant
+            || identifier == ItemConstants.DarkHorse
             || identifier == ItemConstants.Fenrir
             || item.IsTransformationRing())
         {
@@ -180,7 +188,8 @@ public sealed class ChaosCastleContext : MiniGameContext
         }
 
         await this.CheckForFallenUsersAsync().ConfigureAwait(false);
-        await this.PullMonstersAsync(changeEvent).ConfigureAwait(false);
+        this._castleMiddle = GetMiddle(changeEvent);
+        await this.PullMonstersAsync().ConfigureAwait(false);
     }
 
     /// <inheritdoc />
@@ -291,7 +300,7 @@ public sealed class ChaosCastleContext : MiniGameContext
             // A died monster may explode, which pushes the players nearby (range 3) away by a few coordinates.
             // The chance is 50 % by default, see ChaosCastleExplosionConfiguration.
             var explosionConfiguration = ChaosCastleExplosionFeaturePlugIn.GetConfiguration(this._gameContext);
-            if (!Rand.NextRandomBool(explosionConfiguration.ExplosionChancePercent))
+            if (!this._randomizer.NextRandomBool(explosionConfiguration.ExplosionChancePercent))
             {
                 return;
             }
@@ -307,6 +316,16 @@ public sealed class ChaosCastleContext : MiniGameContext
         {
             this.Logger.LogError(ex, "Unexpected Error when handling a monster death.");
         }
+    }
+
+    private static Point GetMiddle(MiniGameChangeEvent changeEvent)
+    {
+        var minX = changeEvent.TerrainChanges.Min(c => c.StartX);
+        var maxX = changeEvent.TerrainChanges.Max(c => c.EndX);
+        var minY = changeEvent.TerrainChanges.Min(c => c.StartY);
+        var maxY = changeEvent.TerrainChanges.Max(x => x.EndY);
+
+        return new Point((byte)((minX + maxX) / 2), (byte)((minY + maxY) / 2));
     }
 
     // see also BlowObjsFromPoint
@@ -331,7 +350,7 @@ public sealed class ChaosCastleContext : MiniGameContext
         }
         else
         {
-            directionX = Rand.NextRandomBool() ? 1 : -1;
+            directionX = this._randomizer.NextRandomBool() ? 1 : -1;
         }
 
         if (playerPosition.Y > explosionPosition.Y)
@@ -344,26 +363,26 @@ public sealed class ChaosCastleContext : MiniGameContext
         }
         else
         {
-            directionY = Rand.NextRandomBool() ? 1 : -1;
+            directionY = this._randomizer.NextRandomBool() ? 1 : -1;
         }
 
         for (int i = 0; i < 5; i++)
         {
             var (min, max) = configuration.GetPush(distance);
-            var blowX = Rand.NextInt(min, max + 1);
-            var blowY = Rand.NextInt(min, max + 1);
-            if (Rand.NextRandomBool())
+            var blowX = this._randomizer.NextInt(min, max + 1);
+            var blowY = this._randomizer.NextInt(min, max + 1);
+            if (this._randomizer.NextRandomBool())
             {
                 if (blowX >= max)
                 {
                     blowX = max;
-                    blowY = min - Rand.NextInt(0, 2);
+                    blowY = min - this._randomizer.NextInt(0, 2);
                 }
             }
             else if (blowY >= max)
             {
                 blowY = max;
-                blowX = min - Rand.NextInt(0, 2);
+                blowX = min - this._randomizer.NextInt(0, 2);
             }
             else
             {
@@ -428,6 +447,9 @@ public sealed class ChaosCastleContext : MiniGameContext
                 cancellationToken.ThrowIfCancellationRequested();
 
                 await this.UpdateStateForAllAsync().ConfigureAwait(false);
+
+                // A monster which was already walking when the ground fell may have reached a tile without ground since then.
+                await this.PullMonstersAsync().ConfigureAwait(false);
 
                 if (this.HasGameEnded())
                 {
@@ -543,15 +565,16 @@ public sealed class ChaosCastleContext : MiniGameContext
         this.Logger.LogDebug("Monsters created.");
     }
 
-    private async ValueTask PullMonstersAsync(MiniGameChangeEvent changeEvent)
+    /// <summary>
+    /// Pulls the monsters which are on a tile without ground back to the remaining ground.
+    /// The players can't target them there, so the game couldn't be won anymore.
+    /// </summary>
+    private async ValueTask PullMonstersAsync()
     {
-        // Determine middle:
-        var minX = changeEvent.TerrainChanges.Min(c => c.StartX);
-        var maxX = changeEvent.TerrainChanges.Max(c => c.EndX);
-        var minY = changeEvent.TerrainChanges.Min(c => c.StartY);
-        var maxY = changeEvent.TerrainChanges.Max(x => x.EndY);
-
-        var middlePoint = new Point((byte)((minX + maxX) / 2), (byte)((minY + maxY) / 2));
+        if (this._castleMiddle is not { } middlePoint)
+        {
+            return;
+        }
 
         var walkMap = this.Map.Terrain.WalkMap;
 

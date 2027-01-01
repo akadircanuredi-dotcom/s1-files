@@ -5,7 +5,6 @@
 namespace MUnique.OpenMU.GameLogic.PlayerActions.Skills;
 
 using System.Runtime.InteropServices;
-using MUnique.OpenMU.GameLogic.Attributes;
 using MUnique.OpenMU.GameLogic.NPC;
 using MUnique.OpenMU.GameLogic.PlugIns;
 using MUnique.OpenMU.GameLogic.Views.World;
@@ -117,7 +116,7 @@ public class TargetedSkillDefaultPlugin : TargetedSkillPluginBase
         if (skill.MovesToTarget)
         {
             VeyloraValidationService.AuthorizeTeleport(player, TimeSpan.FromSeconds(2)); // [VEYLORA-CUSTOM: Allow skill dash move]
-            await player.MoveAsync(target.Position).ConfigureAwait(false);
+            await player.MoveBySkillAsync(target, skill).ConfigureAwait(false);
         }
 
         if (skill.MovesTarget)
