@@ -68,6 +68,11 @@ public sealed partial class OfflinePlayerManager
 
         try
         {
+            // [VEYLORA-CUSTOM START: Preserve F6 Party Search listing across /offlevel transition]
+            var hadPartyListing = MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.VeyloraPartySearchRegistry.TryGet(characterName, out var priorPartyListing);
+            var priorPartyPassword = priorPartyListing?.Password;
+            // [VEYLORA-CUSTOM END]
+
             await this.TransitionToOfflineAsync(realPlayer).ConfigureAwait(false);
 
             if (!await sentinel.InitializeAsync(loginName, characterName).ConfigureAwait(false))
@@ -75,6 +80,22 @@ public sealed partial class OfflinePlayerManager
                 await this.RemoveAndDisposeAsync(loginName, sentinel).ConfigureAwait(false);
                 return false;
             }
+
+            // [VEYLORA-CUSTOM START: Re-register F6 Party Search listing on OfflinePlayer]
+            if (hadPartyListing)
+            {
+                if (sentinel.Party is null)
+                {
+                    var newParty = sentinel.GameContext.PartyManager.CreateParty();
+                    await newParty.AddAsync(sentinel).ConfigureAwait(false);
+                }
+
+                if (sentinel.Party is not null)
+                {
+                    MUnique.OpenMU.GameLogic.PlugIns.ChatCommands.VeyloraPartySearchRegistry.Register(sentinel.Party, sentinel, priorPartyPassword);
+                }
+            }
+            // [VEYLORA-CUSTOM END]
 
             // [VEYLORA-CUSTOM START: Start /offlevel daily expiry timer (see OfflinePlayerManager.Veylora.cs)]
             this.StartVeyloraSessionExpiryTimer(loginName, realPlayer, remaining);
