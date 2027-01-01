@@ -26,10 +26,10 @@ using MUnique.OpenMU.Persistence;
 using MUnique.OpenMU.PlugIns;
 
 /// <summary>
-/// Progressive 64-stage map-by-map hunt reward system handled by NPC 372 (Quest Master) in Lorencia (133, 126).
+/// Progressive 64-stage map-by-map hunt reward system handled by NPC 372 (Quest Master) in Lorencia (130, 127).
 /// </summary>
 [PlugIn]
-[Display(Name = "Veylora Quest Master NPC", Description = "Provides a 64-stage Season 1 map-by-map progressive hunting quest chain (including Kalima 1-5) at NPC 372 in Lorencia (133, 126) with GP, Zen, Jewels, Pet Panda, EXP Buff, and Box of Kundun rewards.")]
+[Display(Name = "Veylora Quest Master NPC", Description = "Provides a 64-stage Season 1 map-by-map progressive hunting quest chain (including Kalima 1-5) at NPC 372 in Lorencia (130, 127) with GP, Zen, Jewels, Pet Panda, EXP Buff, and Box of Kundun rewards.")]
 [Guid("A7D4E912-6C38-4F15-9B21-7E5C8A3D0372")]
 public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableGotKilledPlugIn
 {
@@ -86,7 +86,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         new(32, [8], "Poison Bull", "Dungeon", 2000, 20, 1, 15_000_000, [new(14, 22, 0, 1, "Jewel of Creation")]),
 
         // Kalima+1 (33) - All Kalima 1 monsters (map 24)
-        new(33, [144, 145, 146, 147, 148, 149, 160, 161], "Kalima 1 Monsters", "Kalima 1", 2000, 25, 1, 18_000_000, [new(0, 0, 0, 1, "Random Jewel", IsRandomJewel: true)]),
+        new(33, [144, 145, 146, 147, 148, 149, 160, 161], "Kalima 1 Monsters", "Kalima 1", 2000, 25, 1, 18_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
 
         // Atlans (34-40)
         new(34, [45], "Bahamut", "Atlans", 2500, 30, 1, 20_000_000, [new(12, 15, 0, 1, "Jewel of Chaos")]),
@@ -98,7 +98,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         new(40, [48], "Lizard King", "Atlans", 2500, 30, 1, 20_000_000, [new(13, 44, 0, 1, "Seal of Wealth (72h)", 72)]),
 
         // Kalima+2 (41) - All Kalima 2 monsters (map 25)
-        new(41, [174, 175, 176, 177, 178, 179, 180, 181], "Kalima 2 Monsters", "Kalima 2", 3500, 35, 1, 15_000_000, [new(0, 0, 0, 1, "Random Jewel", IsRandomJewel: true)]),
+        new(41, [174, 175, 176, 177, 178, 179, 180, 181], "Kalima 2 Monsters", "Kalima 2", 3500, 35, 1, 15_000_000, [new(14, 14, 0, 1, "Jewel of Soul")]),
 
         // Lost Tower (42-49)
         new(42, [36], "Shadow", "Lost Tower", 5000, 40, 1, 25_000_000, [new(14, 13, 0, 1, "Jewel of Bless")]),
@@ -111,7 +111,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         new(49, [38], "Balrog", "Lost Tower", 9000, 40, 2, 35_000_000, [new(14, 11, 0, 3, "Box of Luck"), new(13, 80, 0, 1, "Pet Panda (72h)", 72)]),
 
         // Kalima+3 (50) - All Kalima 3 monsters (map 26)
-        new(50, [182, 183, 184, 185, 186, 187, 188, 189], "Kalima 3 Monsters", "Kalima 3", 9500, 70, 2, 40_000_000, [new(0, 0, 0, 1, "Random Jewel", IsRandomJewel: true)]),
+        new(50, [182, 183, 184, 185, 186, 187, 188, 189], "Kalima 3 Monsters", "Kalima 3", 9500, 70, 2, 40_000_000, [new(14, 16, 0, 1, "Jewel of Life")]),
 
         // Tarkan (51-55)
         new(51, [62], "Mutant", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 11, 9, 3, "Box of Kundun +2"), new(14, 13, 0, 3, "Jewel of Bless")]),
@@ -121,7 +121,7 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         new(55, [61], "Beam Knight", "Tarkan", 10000, 100, 2, 50_000_000, [new(14, 16, 0, 3, "Jewel of Life"), new(14, 13, 0, 3, "Jewel of Bless")]),
 
         // Kalima+4 (56) - All Kalima 4 monsters (map 27)
-        new(56, [190, 191, 192, 193, 194, 195, 196, 197], "Kalima 4 Monsters", "Kalima 4", 12500, 125, 3, 55_000_000, [new(0, 0, 0, 1, "Random Jewel", IsRandomJewel: true), new(14, 11, 0, 1, "Box of Luck"), new(14, 11, 8, 3, "Box of Kundun +1"), new(14, 11, 9, 3, "Box of Kundun +2"), new(14, 11, 10, 3, "Box of Kundun +3"), new(13, 14, 0, 3, "Loch's Feather")]),
+        new(56, [190, 191, 192, 193, 194, 195, 196, 197], "Kalima 4 Monsters", "Kalima 4", 12500, 125, 3, 55_000_000, [new(14, 22, 0, 1, "Jewel of Creation"), new(14, 11, 0, 1, "Box of Luck"), new(14, 11, 8, 3, "Box of Kundun +1"), new(14, 11, 9, 3, "Box of Kundun +2"), new(14, 11, 10, 3, "Box of Kundun +3"), new(13, 14, 0, 3, "Loch's Feather")]),
 
         // Icarus (57-63) - Packed 30x jewels (ItemLevel 2)
         new(57, [69], "Alquamos", "Icarus", 15000, 150, 3, 60_000_000, [new(12, 141, 2, 1, "Packed Chaos (30)"), new(12, 30, 2, 1, "Packed Bless (30)")]),
@@ -211,9 +211,9 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         {
             return lang switch
             {
-                "ru" => $"[QUEST #{quest.Number}/{Quests.Length}] Подойдите к Quest Master в Lorencia (133, 126), чтобы взять задание: {requiredKills}x {quest.TargetName} ({quest.MapName}).",
-                "tr" => $"[QUEST #{quest.Number}/{Quests.Length}] Gorevi almak icin Lorencia (133, 126) Quest Master NPC'sine tiklayin: {requiredKills}x {quest.TargetName} ({quest.MapName}).",
-                _ => $"[QUEST #{quest.Number}/{Quests.Length}] Talk to Quest Master in Lorencia (133, 126) to start: {requiredKills}x {quest.TargetName} ({quest.MapName}).",
+                "ru" => $"[QUEST #{quest.Number}/{Quests.Length}] Подойдите к Quest Master в Lorencia (130, 127), чтобы взять задание: {requiredKills}x {quest.TargetName} ({quest.MapName}).",
+                "tr" => $"[QUEST #{quest.Number}/{Quests.Length}] Gorevi almak icin Lorencia (130, 127) Quest Master NPC'sine tiklayin: {requiredKills}x {quest.TargetName} ({quest.MapName}).",
+                _ => $"[QUEST #{quest.Number}/{Quests.Length}] Talk to Quest Master in Lorencia (130, 127) to start: {requiredKills}x {quest.TargetName} ({quest.MapName}).",
             };
         }
 
@@ -222,9 +222,9 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         {
             return lang switch
             {
-                "ru" => $"[QUEST #{quest.Number}/{Quests.Length}] Выполнено ({state.CurrentKills}/{requiredKills})! Награда: {rewardSummary}. Сдайте в Lorencia (133, 126).",
-                "tr" => $"[QUEST #{quest.Number}/{Quests.Length}] Tamamlandi ({state.CurrentKills}/{requiredKills})! Odul: {rewardSummary}. Lorencia (133, 126)'dan teslim alin.",
-                _ => $"[QUEST #{quest.Number}/{Quests.Length}] Complete ({state.CurrentKills}/{requiredKills})! Reward: {rewardSummary}. Turn in at Lorencia (133, 126).",
+                "ru" => $"[QUEST #{quest.Number}/{Quests.Length}] Выполнено ({state.CurrentKills}/{requiredKills})! Награда: {rewardSummary}. Сдайте в Lorencia (130, 127).",
+                "tr" => $"[QUEST #{quest.Number}/{Quests.Length}] Tamamlandi ({state.CurrentKills}/{requiredKills})! Odul: {rewardSummary}. Lorencia (130, 127)'dan teslim alin.",
+                _ => $"[QUEST #{quest.Number}/{Quests.Length}] Complete ({state.CurrentKills}/{requiredKills})! Reward: {rewardSummary}. Turn in at Lorencia (130, 127).",
             };
         }
 
@@ -405,9 +405,9 @@ public sealed class VeyloraQuestNpcPlugIn : IPlayerTalkToNpcPlugIn, IAttackableG
         {
             await killerPlayer.ShowBlueMessageAsync(lang switch
             {
-                "ru" => $"[QUEST #{quest.Number}] Задание выполнено ({updatedKills}/{requiredKills})! Напишите /quest или сдайте в Lorencia (133, 126).",
-                "tr" => $"[QUEST #{quest.Number}] Gorev tamamlandi ({updatedKills}/{requiredKills})! Odul icin /quest yazin veya Lorencia (133, 126)'dan alin.",
-                _ => $"[QUEST #{quest.Number}] Complete ({updatedKills}/{requiredKills})! Type /quest or turn in at Lorencia (133, 126).",
+                "ru" => $"[QUEST #{quest.Number}] Задание выполнено ({updatedKills}/{requiredKills})! Напишите /quest или сдайте в Lorencia (130, 127).",
+                "tr" => $"[QUEST #{quest.Number}] Gorev tamamlandi ({updatedKills}/{requiredKills})! Odul icin /quest yazin veya Lorencia (130, 127)'dan alin.",
+                _ => $"[QUEST #{quest.Number}] Complete ({updatedKills}/{requiredKills})! Type /quest or turn in at Lorencia (130, 127).",
             }).ConfigureAwait(false);
         }
         else if (updatedKills % 5 == 0 || requiredKills <= 5 || updatedKills == 1)
