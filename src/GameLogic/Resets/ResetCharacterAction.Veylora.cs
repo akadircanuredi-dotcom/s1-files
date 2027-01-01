@@ -18,18 +18,13 @@ public partial class ResetCharacterAction
     private const int VeyloraResetZenMillionsPerReset = 500;
 
     /// <summary>
-    /// Ensures the player has unequipped all items before resetting.
+    /// Allows players to reset while keeping equipped items on their character (#95).
     /// </summary>
-    /// <returns><c>true</c> if no items are equipped; otherwise <c>false</c>.</returns>
-    private async ValueTask<bool> TryValidateVeyloraResetPreconditionsAsync()
+    /// <returns>Always <c>true</c>.</returns>
+    private ValueTask<bool> TryValidateVeyloraResetPreconditionsAsync()
     {
-        if (this._player.Inventory?.EquippedItems.Any() == true)
-        {
-            await this._player.ShowBlueMessageAsync("Please unequip all items before resetting.").ConfigureAwait(false);
-            return false;
-        }
-
-        return true;
+        // [VEYLORA-CUSTOM: Allow resetting with items still equipped (Bug #95)]
+        return ValueTask.FromResult(true);
     }
 
     /// <summary>
