@@ -71,9 +71,10 @@ public sealed class VeyloraRentChatCommandPlugIn : IChatCommandPlugIn
                 var cls = parsed.ClassSpec!.Code.ToLowerInvariant();
                 var wcCost = cfg.WCoinPerHour * hours;
                 var gpCost = cfg.GoblinPointsPerHour * hours;
-                var isVip = await VeyloraBodyguardManager.IsAccountVipAsync(player.Account.GetId()).ConfigureAwait(false);
+                var vipTier = await VeyloraBodyguardManager.GetAccountVipTierAsync(player.Account.GetId()).ConfigureAwait(false);
+                var dailyFreeMin = cfg.GetDailyFreeMinutes(vipTier);
                 var usage = await manager.GetDailyUsageAsync(player.Account.GetId()).ConfigureAwait(false);
-                var vipLeftMin = isVip ? Math.Max(0, cfg.VipDailyFreeMinutes - (usage.VipUsedSeconds / 60)) : 0;
+                var freeLeftMin = Math.Max(0, dailyFreeMin - (usage.VipUsedSeconds / 60));
 
                 var line1 = lang switch
                 {
@@ -83,7 +84,7 @@ public sealed class VeyloraRentChatCommandPlugIn : IChatCommandPlugIn
                     "ru" => $"[Bodyguard] Валюта не указана, списание не выполнено ({cls.ToUpperInvariant()} {hours}ч):",
                     _ => $"[Bodyguard] Specify currency, no payment taken ({cls.ToUpperInvariant()} {hours}h):",
                 };
-                var line2 = $"/rent {cls} {hours} wc ({wcCost} WCoin) | /rent {cls} {hours} gp ({gpCost} GP) | /rent {cls} {hours} vip (VIP: {vipLeftMin}m)";
+                var line2 = $"/rent {cls} {hours} wc ({wcCost} WCoin) | /rent {cls} {hours} gp ({gpCost} GP) | /rent {cls} {hours} free ({freeLeftMin}/{dailyFreeMin}m)";
                 await SendBlueAsync(player, line1).ConfigureAwait(false);
                 await SendBlueAsync(player, line2).ConfigureAwait(false);
                 return;
@@ -128,9 +129,10 @@ public sealed class VeyloraRentChatCommandPlugIn : IChatCommandPlugIn
     private static async ValueTask ShowHelpAsync(Player player, VeyloraBodyguardManager manager, VeyloraBodyguardConfiguration cfg, string lang)
     {
         var accountId = player.Account!.GetId();
-        var isVip = await VeyloraBodyguardManager.IsAccountVipAsync(accountId).ConfigureAwait(false);
+        var vipTier = await VeyloraBodyguardManager.GetAccountVipTierAsync(accountId).ConfigureAwait(false);
+        var dailyFreeMin = cfg.GetDailyFreeMinutes(vipTier);
         var usage = await manager.GetDailyUsageAsync(accountId).ConfigureAwait(false);
-        var vipLeftMin = isVip ? Math.Max(0, cfg.VipDailyFreeMinutes - (usage.VipUsedSeconds / 60)) : 0;
+        var freeLeftMin = Math.Max(0, dailyFreeMin - (usage.VipUsedSeconds / 60));
 
         var line1 = lang switch
         {
@@ -142,9 +144,9 @@ public sealed class VeyloraRentChatCommandPlugIn : IChatCommandPlugIn
         };
         var line2 = lang switch
         {
-            "tr" => $"[Bodyguard] Kullanim: /rent <sinif> [1-3] <wc|gp|vip> | 1s={cfg.WCoinPerHour} WC / {cfg.GoblinPointsPerHour} GP | VIP kalan: {vipLeftMin} dk",
-            "ru" => $"[Bodyguard] Пример: /rent bk 2 wc | 1ч={cfg.WCoinPerHour} WC / {cfg.GoblinPointsPerHour} GP | VIP остаток: {vipLeftMin} мин",
-            _ => $"[Bodyguard] Usage: /rent <class> [1-3] <wc|gp|vip> | 1h={cfg.WCoinPerHour} WC / {cfg.GoblinPointsPerHour} GP | VIP left: {vipLeftMin}m",
+            "tr" => $"[Bodyguard] Kullanim: /rent <sinif> [1-3] <wc|gp|free|vip> | 1s={cfg.WCoinPerHour} WC / {cfg.GoblinPointsPerHour} GP | Gunluk ucretsiz: {freeLeftMin}/{dailyFreeMin} dk",
+            "ru" => $"[Bodyguard] Пример: /rent bk 1 free | 1ч={cfg.WCoinPerHour} WC / {cfg.GoblinPointsPerHour} GP | Бесплатно сегодня: {freeLeftMin}/{dailyFreeMin} мин",
+            _ => $"[Bodyguard] Usage: /rent <class> [1-3] <wc|gp|free|vip> | 1h={cfg.WCoinPerHour} WC / {cfg.GoblinPointsPerHour} GP | Daily free: {freeLeftMin}/{dailyFreeMin}m",
         };
 
         await SendBlueAsync(player, line1).ConfigureAwait(false);

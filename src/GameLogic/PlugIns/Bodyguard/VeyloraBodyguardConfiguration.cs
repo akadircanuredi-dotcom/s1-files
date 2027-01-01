@@ -42,10 +42,38 @@ public sealed class VeyloraBodyguardConfiguration
     public int MaxDailyGpHours { get; set; } = 2;
 
     /// <summary>
-    /// Gets or sets the daily free VIP rental allowance in minutes (configurable between 60 and 120+ minutes).
+    /// Gets or sets the daily free rental allowance in minutes for non-VIP (Free) accounts (default 60 = 1h/day).
     /// </summary>
-    [Display(Name = "VIP Daily Free Minutes", Description = "Daily free bodyguard minutes granted to active VIP accounts (unused minutes do not roll over).")]
-    public int VipDailyFreeMinutes { get; set; } = 60;
+    [Display(Name = "Free Daily Minutes", Description = "Daily free bodyguard minutes granted to Free (non-VIP) accounts (unused minutes do not roll over).")]
+    public int FreeDailyFreeMinutes { get; set; } = 60;
+
+    /// <summary>
+    /// Gets or sets the daily free rental allowance in minutes for Silver VIP accounts (default 180 = 3h/day).
+    /// </summary>
+    [Display(Name = "Silver VIP Daily Free Minutes", Description = "Daily free bodyguard minutes granted to active Silver VIP accounts.")]
+    public int SilverVipDailyFreeMinutes { get; set; } = 180;
+
+    /// <summary>
+    /// Gets or sets the daily free rental allowance in minutes for Gold VIP accounts (default 360 = 6h/day).
+    /// </summary>
+    [Display(Name = "Gold VIP Daily Free Minutes", Description = "Daily free bodyguard minutes granted to active Gold VIP accounts.")]
+    public int GoldVipDailyFreeMinutes { get; set; } = 360;
+
+    /// <summary>
+    /// Gets or sets the legacy daily free VIP rental allowance in minutes (kept for config compatibility).
+    /// </summary>
+    [Display(Name = "VIP Daily Free Minutes", Description = "Legacy fallback daily free bodyguard minutes (unused minutes do not roll over).")]
+    public int VipDailyFreeMinutes { get; set; } = 180;
+
+    /// <summary>
+    /// Returns the daily free rental allowance in minutes for the given VIP tier (<c>gold</c>, <c>silver</c>, or <c>null</c> for Free).
+    /// </summary>
+    public int GetDailyFreeMinutes(string? vipTier) => vipTier?.Trim().ToLowerInvariant() switch
+    {
+        "gold" => Math.Max(0, this.GoldVipDailyFreeMinutes),
+        "silver" => Math.Max(0, this.SilverVipDailyFreeMinutes),
+        _ => Math.Max(0, this.FreeDailyFreeMinutes),
+    };
 
     /// <summary>
     /// Gets or sets the minimum VIP minutes deducted per session start to prevent micro-spam toggling.

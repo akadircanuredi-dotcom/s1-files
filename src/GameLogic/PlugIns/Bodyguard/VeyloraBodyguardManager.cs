@@ -329,31 +329,23 @@ public sealed class VeyloraBodyguardManager
             }
             else if (currency == "vip")
             {
-                var isVip = await IsAccountVipAsync(accountId).ConfigureAwait(false);
-                if (!isVip)
+                var vipTier = await GetAccountVipTierAsync(accountId).ConfigureAwait(false);
+                var dailyFreeMinutes = cfg.GetDailyFreeMinutes(vipTier);
+                var freeMaxSeconds = Math.Max(0, dailyFreeMinutes * 60);
+                var freeRemaining = Math.Max(0, freeMaxSeconds - dailyUsage.VipUsedSeconds);
+                if (freeRemaining <= 0)
                 {
+                    var tierLabel = string.IsNullOrWhiteSpace(vipTier) ? "Free" : $"{vipTier.ToUpperInvariant()} VIP";
                     return (false, Localize(lang,
-                        "[Bodyguard] Ucretsiz VIP hakki sadece aktif VIP uyeler icindir.",
-                        "[Bodyguard] Free VIP bodyguard rental is only available to active VIP members.",
-                        "[Bodyguard] El alquiler VIP gratuito es solo para miembros VIP activos.",
-                        "[Bodyguard] O aluguel VIP gratuito e apenas para membros VIP ativos.",
-                        "[Bodyguard] Бесплатная VIP аренда доступна только активным VIP игрокам."));
+                        $"[Bodyguard] Bugunku ucretsiz {tierLabel} hakkiniz ({dailyFreeMinutes} dk) doldu.",
+                        $"[Bodyguard] Your daily free {tierLabel} allowance ({dailyFreeMinutes}m) is exhausted.",
+                        $"[Bodyguard] Tu cuota diaria gratuita {tierLabel} ({dailyFreeMinutes}m) se agoto.",
+                        $"[Bodyguard] Sua cota diaria gratuita {tierLabel} ({dailyFreeMinutes}m) acabou.",
+                        $"[Bodyguard] Ваш дневной бесплатный лимит {tierLabel} ({dailyFreeMinutes} мин) исчерпан."));
                 }
 
-                var vipMaxSeconds = Math.Max(0, cfg.VipDailyFreeMinutes * 60);
-                var vipRemaining = Math.Max(0, vipMaxSeconds - dailyUsage.VipUsedSeconds);
-                if (vipRemaining <= 0)
-                {
-                    return (false, Localize(lang,
-                        $"[Bodyguard] Bugunku ucretsiz VIP hakkiniz ({cfg.VipDailyFreeMinutes} dk) doldu.",
-                        $"[Bodyguard] Your daily free VIP allowance ({cfg.VipDailyFreeMinutes}m) is exhausted.",
-                        $"[Bodyguard] Tu cuota VIP diaria gratuita ({cfg.VipDailyFreeMinutes}m) se agoto.",
-                        $"[Bodyguard] Sua cota diaria VIP gratuita ({cfg.VipDailyFreeMinutes}m) acabou.",
-                        $"[Bodyguard] Ваш дневной бесплатный VIP лимит ({cfg.VipDailyFreeMinutes} мин) исчерпан."));
-                }
-
-                durationSeconds = Math.Min(durationSeconds, vipRemaining);
-                initialVipConsumeSeconds = Math.Min(vipRemaining, Math.Max(60, cfg.VipMinSessionMinutes * 60));
+                durationSeconds = Math.Min(durationSeconds, freeRemaining);
+                initialVipConsumeSeconds = Math.Min(freeRemaining, Math.Max(60, cfg.VipMinSessionMinutes * 60));
             }
 
             var rental = new BodyguardRentalRecord
@@ -571,12 +563,12 @@ public sealed class VeyloraBodyguardManager
 
             if (rental.CurrencyType == "vip")
             {
-                // Cap remaining VIP rental to today's remaining daily allowance (unused daily quota never rolls over).
-                var isVip = await IsAccountVipAsync(accountId).ConfigureAwait(false);
+                // Cap remaining free/VIP rental to today's remaining daily allowance (unused daily quota never rolls over).
+                var vipTier = await GetAccountVipTierAsync(accountId).ConfigureAwait(false);
                 var today = GetCurrentQuotaDay();
                 var usage = await this.GetDailyUsageInternalAsync(accountId, today).ConfigureAwait(false);
-                var vipLeft = isVip ? Math.Max(0, (cfg.VipDailyFreeMinutes * 60) - usage.VipUsedSeconds) : 0;
-                rental.RemainingSeconds = Math.Min(rental.RemainingSeconds, vipLeft);
+                var freeLeft = Math.Max(0, (cfg.GetDailyFreeMinutes(vipTier) * 60) - usage.VipUsedSeconds);
+                rental.RemainingSeconds = Math.Min(rental.RemainingSeconds, freeLeft);
             }
 
             if (rental.RemainingSeconds <= 0)
@@ -834,8 +826,8 @@ public sealed class VeyloraBodyguardManager
         }
     }
 
-    /// <summary>Checks whether the given account has an active VIP tier.</summary>
-    public static async ValueTask<bool> IsAccountVipAsync(Guid accountId)
+    /// <summary>Returns the active VIP tier (<c>gold</c>, <c>silver</c>, or <c>null</c> for Free).</summary>
+    public static async ValueTask<string?> GetAccountVipTierAsync(Guid accountId)
     {
         if (VipTierProvider is not null)
         {
@@ -844,7 +836,7 @@ public sealed class VeyloraBodyguardManager
                 var tier = await VipTierProvider(accountId, CancellationToken.None).ConfigureAwait(false);
                 if (!string.IsNullOrWhiteSpace(tier))
                 {
-                    return true;
+                    return tier.Trim().ToLowerInvariant();
                 }
             }
             catch
@@ -857,16 +849,20 @@ public sealed class VeyloraBodyguardManager
         {
             try
             {
-                return await VipAccountChecker(accountId, CancellationToken.None).ConfigureAwait(false);
+                return await VipAccountChecker(accountId, CancellationToken.None).ConfigureAwait(false) ? "silver" : null;
             }
             catch
             {
-                return false;
+                return null;
             }
         }
 
-        return false;
+        return null;
     }
+
+    /// <summary>Checks whether the given account has an active VIP tier.</summary>
+    public static async ValueTask<bool> IsAccountVipAsync(Guid accountId)
+        => !string.IsNullOrWhiteSpace(await GetAccountVipTierAsync(accountId).ConfigureAwait(false));
 
     /// <summary>Fetches daily VIP/GP rental usage for display in `/rent`.</summary>
     public ValueTask<BodyguardDailyUsage> GetDailyUsageAsync(Guid accountId)
@@ -1009,7 +1005,7 @@ public sealed class VeyloraBodyguardManager
     {
         "wc" or "wcoin" or "wcoins" => "wc",
         "gp" or "goblin" or "goblinpoint" or "goblinpoints" => "gp",
-        "vip" => "vip",
+        "vip" or "free" => "vip",
         _ => null,
     };
 
