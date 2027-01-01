@@ -51,6 +51,55 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
     /// </summary>
     protected IAttackable? CurrentTarget { get; private set; }
 
+    // [VEYLORA-CUSTOM START: Rotate targets among active attackers for Golden & Boss monsters (#89)]
+    private readonly System.Collections.Generic.Dictionary<IAttackable, DateTime> _recentAttackers = new();
+    private int _attacksOnCurrentTarget;
+    private int _rotationCursor;
+
+    private bool IsRotatingTargetMonster()
+    {
+        var num = this.Npc.Definition.Number;
+        return num is 42 or 43 or 44 or 53 or 54 or 55 or 56 or 78 or 79 or 80 or 81 or 82 or 83
+            or 18 or 25 or 38 or 49 or 59 or 67 or 77 or 161 or 181 or 189 or 197 or 267 or 275 or 295 or 309 or 361 or 362 or 363;
+    }
+
+    private IAttackable? PickNextAttackerOrNearest()
+    {
+        var now = DateTime.UtcNow;
+        var cutoff = now.AddSeconds(-12);
+        var active = new System.Collections.Generic.List<IAttackable>();
+        var stale = new System.Collections.Generic.List<IAttackable>();
+        foreach (var kvp in this._recentAttackers)
+        {
+            var atk = kvp.Key;
+            if (kvp.Value < cutoff || !atk.IsAlive || atk is Player { IsInvisible: true } || atk.IsTeleporting
+                || !atk.IsInRange(this.Monster.Position, this.Monster.Definition.ViewRange + 2))
+            {
+                stale.Add(atk);
+            }
+            else
+            {
+                active.Add(atk);
+            }
+        }
+
+        foreach (var s in stale)
+        {
+            this._recentAttackers.Remove(s);
+        }
+
+        if (active.Count == 0)
+        {
+            return null;
+        }
+
+        // Order deterministically by nearest distance, then cycle through active attackers.
+        active.Sort((a, b) => a.GetDistanceTo(this.Npc).CompareTo(b.GetDistanceTo(this.Npc)));
+        this._rotationCursor = (this._rotationCursor + 1) % active.Count;
+        return active[this._rotationCursor];
+    }
+    // [VEYLORA-CUSTOM END]
+
     /// <inheritdoc/>
     public void Start()
     {
@@ -76,9 +125,20 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
     /// <inheritdoc/>
     public virtual void RegisterHit(IAttacker attacker)
     {
-        if (this.CurrentTarget is null && attacker is IAttackable attackable)
+        if (attacker is IAttackable attackable)
         {
-            this.CurrentTarget = attackable;
+            // [VEYLORA-CUSTOM START: Track recent attackers for Golden & Boss target rotation (#89)]
+            if (this.IsRotatingTargetMonster())
+            {
+                this._recentAttackers[attackable] = DateTime.UtcNow;
+            }
+            // [VEYLORA-CUSTOM END]
+
+            if (this.CurrentTarget is null)
+            {
+                this.CurrentTarget = attackable;
+                this._attacksOnCurrentTarget = 0;
+            }
         }
     }
 
@@ -254,6 +314,17 @@ public class BasicMonsterIntelligence : INpcIntelligence, IDisposable
             {
                 await this.Monster.AttackAsync(this.CurrentTarget).ConfigureAwait(false);
             }
+
+            // [VEYLORA-CUSTOM START: Switch target every 2 attacks for Golden & Boss monsters (#89)]
+            if (this.IsRotatingTargetMonster() && ++this._attacksOnCurrentTarget >= 2)
+            {
+                this._attacksOnCurrentTarget = 0;
+                if (this.PickNextAttackerOrNearest() is { } nextTarget)
+                {
+                    this.CurrentTarget = nextTarget;
+                }
+            }
+            // [VEYLORA-CUSTOM END]
 
             return;
         }
