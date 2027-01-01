@@ -55,8 +55,9 @@ internal sealed class PlayerItemDurability
 
         // The original implementation decreases a flat 2% per hit, regardless of the configured damage
         // per durability, and scales it with the trainable pet duration increase instead.
-        // [VEYLORA-CUSTOM: Reduce Dark Raven durability loss by 10x total (Bug #4 revize)]
-        var decrement = (damage * RavenDamageDecrementFactor / (hitsPerOneItemDurability + attributes[Stats.TrainablePetDurationIncrease])) * 0.1;
+        // [VEYLORA-CUSTOM: Reduce Dark Raven durability loss further and cap per-hit loss for high-reset damage (Bug #87)]
+        var rawDecrement = (damage * RavenDamageDecrementFactor / (hitsPerOneItemDurability + attributes[Stats.TrainablePetDurationIncrease])) * 0.01;
+        var decrement = Math.Min(rawDecrement, 0.005);
         await this.DecreaseItemDurabilityAsync(item, decrement).ConfigureAwait(false);
 
         if (item.Durability == 0.0)
