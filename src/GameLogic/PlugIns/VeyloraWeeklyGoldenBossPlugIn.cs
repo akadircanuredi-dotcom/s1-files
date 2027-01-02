@@ -143,12 +143,12 @@ public sealed class VeyloraWeeklyGoldenBossPlugIn : IPeriodicTaskPlugIn
             gameContext,
             lang => lang switch
             {
-                "tr" => $"[HAFTALIK BOSS] {bossLabel}, {mapLabel} haritasinda ortaya cikti! (6 saat sure)",
-                "ru" => $"[ЕЖЕНЕДЕЛЬНЫЙ БОСС] {bossLabel} появился в {mapLabel}! (время: 6 часов)",
-                "pl" => $"[TYGODNIOWY BOSS] {bossLabel} pojawił się w {mapLabel}! (czas: 6 godzin)",
-                "es" => $"[JEFE SEMANAL] {bossLabel} ha aparecido en {mapLabel}! (6 horas)",
-                "pt" => $"[CHEFE SEMANAL] {bossLabel} apareceu em {mapLabel}! (6 horas)",
-                _ => $"[WEEKLY BOSS] {bossLabel} has spawned in {mapLabel}! (6 hours)",
+                "tr" => $"[HAFTALIK BOSS] {bossLabel}, {mapLabel} haritasinda ortaya cikti! (kesilene kadar)",
+                "ru" => $"[ЕЖЕНЕДЕЛЬНЫЙ БОСС] {bossLabel} появился в {mapLabel}! (пока не будет убит)",
+                "pl" => $"[TYGODNIOWY BOSS] {bossLabel} pojawił się w {mapLabel}! (do zabicia)",
+                "es" => $"[JEFE SEMANAL] {bossLabel} ha aparecido en {mapLabel}! (hasta ser derrotado)",
+                "pt" => $"[CHEFE SEMANAL] {bossLabel} apareceu em {mapLabel}! (até ser derrotado)",
+                _ => $"[WEEKLY BOSS] {bossLabel} has spawned in {mapLabel}! (until slain)",
             }).ConfigureAwait(false);
     }
 
