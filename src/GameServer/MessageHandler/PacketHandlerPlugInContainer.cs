@@ -144,6 +144,13 @@ public class PacketHandlerPlugInContainer<THandler> : StrategyPlugInProvider<byt
             var hdr = packet.Length > 0 ? packet.Span[0] : (byte)0;
             var idx = hdr % 2 == 1 ? 2 : 3;
             var code = packet.Length > idx ? packet.Span[idx] : (byte)0;
+
+            // Ignore benign Season 1 client packet (e.g. Twisting Slash / Fire Slash) so VeyloraGuard does not disconnect players.
+            if (hdr == 0xC1 && code == 0x15 && packet.Length == 5)
+            {
+                return;
+            }
+
             if (VeyloraGuardService.RecordMalformedPacket(player, $"Unknown packet hdr=0x{hdr:X2} code=0x{code:X2} len={packet.Length}."))
             {
                 await VeyloraPunishmentService.ReportAsync(player, "MALFORMED_PACKET", $"Repeated unknown packets (last=0x{code:X2}).").ConfigureAwait(false);
