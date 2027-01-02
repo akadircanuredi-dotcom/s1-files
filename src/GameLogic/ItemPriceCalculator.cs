@@ -126,6 +126,9 @@ public class ItemPriceCalculator
             repairPrice *= 2.5f;
         }
 
+        // [VEYLORA-CUSTOM: Halve item repair cost (#112)]
+        repairPrice = Math.Max(1.0f, repairPrice * 0.5f);
+
         return RoundPrice((long)repairPrice);
     }
 

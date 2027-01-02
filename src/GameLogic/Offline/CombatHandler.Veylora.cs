@@ -78,12 +78,12 @@ public sealed partial class CombatHandler
         var attackSpeed = attrs?[Stats.AttackSpeed] ?? 0f;
         var magicSpeed = attrs?[Stats.MagicSpeed] ?? 0f;
         var speed = Math.Max(attackSpeed, magicSpeed);
-        if (speed < 40f)
+        if (speed < 60f)
         {
             return 3;
         }
 
-        if (speed < 90f)
+        if (speed < 180f)
         {
             return 2;
         }

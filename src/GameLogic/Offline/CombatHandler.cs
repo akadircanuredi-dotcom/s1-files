@@ -485,6 +485,8 @@ public sealed partial class CombatHandler
         if (skillEntry?.Skill is not { } skill)
         {
             await this.ExecutePhysicalAttackAsync(target).ConfigureAwait(false);
+            // [VEYLORA-CUSTOM: Apply stat-scaled attack cooldown to basic /offlevel attacks (#110)]
+            this._skillCooldownTicks = Math.Max(this._skillCooldownTicks, this.GetVeyloraAttackCooldownTicks());
             return;
         }
 
@@ -498,6 +500,12 @@ public sealed partial class CombatHandler
         else
         {
             await this.ExecuteTargetedSkillAttackAsync(target, skill).ConfigureAwait(false);
+        }
+
+        // [VEYLORA-CUSTOM: Apply stat-scaled attack cooldown to all non-combo /offlevel attacks (#110)]
+        if (!isCombo)
+        {
+            this._skillCooldownTicks = Math.Max(this._skillCooldownTicks, this.GetVeyloraAttackCooldownTicks());
         }
     }
 
